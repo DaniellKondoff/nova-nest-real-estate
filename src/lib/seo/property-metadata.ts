@@ -32,6 +32,28 @@ export function neighborhoodLabel(name: string | null | undefined): string | nul
   return village ? `село ${village[1]}` : `кв. ${clean}`;
 }
 
+/** Reduce "град Стара Загора, Кв.Казански " to "казански" for duplicate checks */
+function placeKey(value: string): string {
+  return value
+    .toLocaleLowerCase('bg')
+    .replace(/стара загора|град|гр\.|село|с\.|кв\.|квартал/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * Street address only when it says more than the neighborhood (admins often repeat the district or the city).
+ * Shared by the visible spec table and the JSON-LD so the markup never shows an address the page doesn't.
+ */
+export function usefulAddress(address: string | null | undefined, neighborhood: string | null | undefined): string | null {
+  const clean = address?.replace(/\s+/g, ' ').trim();
+  if (!clean) return null;
+  const a = placeKey(clean);
+  const n = neighborhood ? placeKey(neighborhood) : '';
+  if (!a || (n && (a.includes(n) || n.includes(a)))) return null;
+  return clean;
+}
+
 /** Normalizes shouted admin headlines ("ПРОДАВА 2-СТАЕН") to sentence case; mixed-case titles stay as typed */
 export function displayTitle(title: string): string {
   const clean = title.replace(/\s+/g, ' ').trim();

@@ -143,6 +143,15 @@ export default async function PropertyDetailPage({ params }: PageParams) {
                 </Link>
               </p>
             )}
+            {/* Visible counterpart of the LimitedAvailability offer in the listing JSON-LD */}
+            {property.status === "under_offer" && (
+              <p role="status" className="rounded-card border border-accent/40 bg-accent/10 p-4 font-semibold text-primary sm:p-5">
+                Имотът е резервиран – в процес на сделка.{" "}
+                <Link href="/properties/" className="text-accent-dark underline underline-offset-4">
+                  Вижте актуалните ни оферти
+                </Link>
+              </p>
+            )}
             <PropertyKeyFacts property={details} />
             <PropertyDescription description={property.description_bg ?? ""} title={property.title_bg} />
             <PropertyDetails property={details} />

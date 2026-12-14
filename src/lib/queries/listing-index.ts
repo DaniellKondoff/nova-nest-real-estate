@@ -69,6 +69,43 @@ export const getCachedListingIndex = unstable_cache(
   { tags: [LISTINGS_CACHE_TAG], revalidate: 3600 }
 );
 
+/** One listing page for the sitemap */
+export interface SitemapListingEntry {
+  id: number;
+  slug: string | null;
+  updatedAt: string | null;
+  primaryImageUrl: string | null;
+}
+
+/**
+ * Every listing page that is live and indexable: available + under offer (reserved listings stay
+ * indexed until the deal closes). Sold/rented pages are noindex and archived ones 404, so both are left out.
+ * Cached like the index and purged by the same tag on admin writes.
+ */
+export const SITEMAP_LISTING_STATUSES: Database["public"]["Enums"]["property_status"][] = ["available", "under_offer"];
+
+export const getCachedSitemapListings = unstable_cache(
+  async (): Promise<SitemapListingEntry[]> => {
+    const supabase = getStaticServerClient();
+    const { data, error } = await supabase
+      .from("properties")
+      .select("id, slug, updated_at, images:property_images(url, is_primary, sort_order)")
+      .in("status", SITEMAP_LISTING_STATUSES)
+      .order("updated_at", { ascending: false });
+    if (error) throw new Error(`Неуспешно зареждане на обявите за sitemap: ${error.message}`);
+
+    type Row = Pick<IndexRow, "id" | "slug" | "updated_at" | "images">;
+    return ((data ?? []) as unknown as Row[]).map((row) => {
+      const images = [...(row.images ?? [])].sort(
+        (a, b) => Number(b.is_primary) - Number(a.is_primary) || (a.sort_order ?? 0) - (b.sort_order ?? 0)
+      );
+      return { id: row.id, slug: row.slug, updatedAt: row.updated_at, primaryImageUrl: images[0]?.url ?? null };
+    });
+  },
+  ["sitemap-listings-v1"],
+  { tags: [LISTINGS_CACHE_TAG], revalidate: 3600 }
+);
+
 /** Number of available listings per neighborhood id */
 export function countByNeighborhood(listings: ListingIndexEntry[]): Map<number, number> {
   const counts = new Map<number, number>();

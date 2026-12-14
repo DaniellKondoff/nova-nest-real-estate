@@ -2,28 +2,10 @@ import React from "react";
 import type { PropertyWithDetails } from "@/types/property";
 import { formatPrice } from "./utils";
 import DetailSection from "./DetailSection";
+import { usefulAddress } from "@/lib/seo/property-metadata";
 
 export interface PropertyDetailsProps {
   property: PropertyWithDetails;
-}
-
-/** Reduce "град Стара Загора, Кв.Казански " to "казански" for duplicate checks */
-function placeKey(value: string): string {
-  return value
-    .toLocaleLowerCase("bg")
-    .replace(/стара загора|град|гр\.|село|с\.|кв\.|квартал/g, " ")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim();
-}
-
-/** Address only when it says more than the neighborhood (admins often repeat the district or the city) */
-function usefulAddress(address: string | null, neighborhood: string | null | undefined): string | null {
-  const clean = address?.replace(/\s+/g, " ").trim();
-  if (!clean) return null;
-  const a = placeKey(clean);
-  const n = neighborhood ? placeKey(neighborhood) : "";
-  if (!a || (n && (a.includes(n) || n.includes(a)))) return null;
-  return clean;
 }
 
 /**
