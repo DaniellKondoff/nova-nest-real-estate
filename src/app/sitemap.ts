@@ -8,7 +8,12 @@ import { absoluteUrl } from '@/lib/seo/config';
 import { site } from '@/config/site';
 import { propertyPath } from '@/lib/seo/property-slug';
 import { isNeighborhoodIndexable } from '@/lib/seo/neighborhood-metadata';
-import { countByNeighborhood, type ListingIndexEntry } from '@/lib/queries/listing-index';
+import {
+  countByNeighborhood,
+  getCachedSitemapListings,
+  type ListingIndexEntry,
+  type SitemapListingEntry,
+} from '@/lib/queries/listing-index';
 import { getLandingData } from '@/lib/queries/landing-data';
 import {
   filterListings,
@@ -35,6 +40,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Sitemap: failed to load listings', error);
     return { listings: [] as ListingIndexEntry[], neighborhoods: [], categories: [] };
   });
+  // Listing pages: available + under offer (both indexable); sold/rented (noindex) and archived (404) are excluded
+  const listingPages = await getCachedSitemapListings().catch((error) => {
+    console.error('Sitemap: failed to load listing pages', error);
+    return [] as SitemapListingEntry[];
+  });
 
   const lastListingChange = latest(listings);
   const counts = countByNeighborhood(listings);
@@ -47,7 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl(site.legal.privacyPolicyPath), lastModified: new Date(site.legal.privacyPolicyUpdated) },
   ];
 
-  const propertyPages: MetadataRoute.Sitemap = listings.map((l) => ({
+  const propertyPages: MetadataRoute.Sitemap = listingPages.map((l) => ({
     url: absoluteUrl(propertyPath(l.id, l.slug)),
     lastModified: l.updatedAt ? new Date(l.updatedAt) : undefined,
     images: l.primaryImageUrl ? [l.primaryImageUrl] : undefined,
