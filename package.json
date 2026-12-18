@@ -14,7 +14,9 @@
     "ci": "npm run type-check && npm run lint && npm run test:ci && npm run build",
     "test:ci": "vitest run",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "graph": "graphify extract . --code-only && graphify cluster-only . --no-label",
+    "graph:update": "graphify update ."
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.85.0",
