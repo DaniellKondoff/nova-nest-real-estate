@@ -277,10 +277,11 @@ export default function FeaturesManager() {
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
             {/* Category Filter */}
             <div className="flex items-center gap-2">
-              <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
+              <label htmlFor="features-category-filter" className="text-sm font-medium text-gray-700 whitespace-nowrap">
                 Филтър по категория:
               </label>
               <select
+                id="features-category-filter"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="px-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
@@ -301,10 +302,11 @@ export default function FeaturesManager() {
 
             {/* Sort Options */}
             <div className="flex items-center gap-2">
-              <label className="text-sm font-medium text-gray-700 whitespace-nowrap">
+              <label htmlFor="features-sort-by" className="text-sm font-medium text-gray-700 whitespace-nowrap">
                 Сортиране по:
               </label>
               <select
+                id="features-sort-by"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
                 className="px-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
@@ -355,10 +357,11 @@ export default function FeaturesManager() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="feature-name-bg" className="block text-sm font-medium text-gray-700 mb-1">
                   Име (български) *
                 </label>
                 <Input
+                  id="feature-name-bg"
                   value={formData.name_bg}
                   onChange={(e) => handleInputChange("name_bg", e.target.value)}
                   placeholder="Например: Паркинг"
@@ -370,10 +373,11 @@ export default function FeaturesManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="feature-name-en" className="block text-sm font-medium text-gray-700 mb-1">
                   Име (английски)
                 </label>
                 <Input
+                  id="feature-name-en"
                   value={formData.name_en}
                   onChange={(e) => handleInputChange("name_en", e.target.value)}
                   placeholder="Например: Parking"
@@ -381,10 +385,11 @@ export default function FeaturesManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="feature-category" className="block text-sm font-medium text-gray-700 mb-1">
                   Категория *
                 </label>
                 <select
+                  id="feature-category"
                   value={formData.category}
                   onChange={(e) => handleInputChange("category", e.target.value as FeatureFormData["category"])}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -398,10 +403,11 @@ export default function FeaturesManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="feature-icon" className="block text-sm font-medium text-gray-700 mb-1">
                   Икона (Lucide)
                 </label>
                 <Input
+                  id="feature-icon"
                   value={formData.icon}
                   onChange={(e) => handleInputChange("icon", e.target.value)}
                   placeholder="Например: car"
@@ -409,10 +415,11 @@ export default function FeaturesManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="feature-sort-order" className="block text-sm font-medium text-gray-700 mb-1">
                   Сортиращ ред
                 </label>
                 <Input
+                  id="feature-sort-order"
                   type="number"
                   min="0"
                   value={formData.sort_order}
@@ -555,12 +562,14 @@ export default function FeaturesManager() {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleEdit(feature)}
+                          aria-label={`Редактирай ${feature.name_bg}`}
                           className="text-blue-600 hover:text-blue-900"
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => openDeleteModal(feature)}
+                          aria-label={`Изтрий ${feature.name_bg}`}
                           className="text-red-600 hover:text-red-900"
                         >
                           <Trash2 className="h-4 w-4" />
