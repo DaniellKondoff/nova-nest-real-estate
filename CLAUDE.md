@@ -26,10 +26,11 @@ npm run build        # Production build with Turbopack
 npm run start        # Start production server
 npm run lint         # Run ESLint
 npm run type-check   # Run TypeScript type checking without emitting files
-npm run ci           # Run type-check, lint, and build (for CI/CD pipelines)
+npm run test         # Run the Vitest suite once (npm run test:watch to watch)
+npm run ci           # Run type-check, lint, tests, and build (for CI/CD pipelines)
 ```
 
-There is no automated test suite yet (`npm run test:ci` is a placeholder). Verify changes via `npm run type-check`, `npm run lint`, and manual testing in the browser.
+**Tests**: Vitest + React Testing Library + MSW in jsdom (`vitest.config.mts`, setup in `src/test/`). They run without Supabase. So far only the admin Features screen is covered (`src/components/admin/__tests__/FeaturesManager.characterisation.test.tsx`). Those are characterisation tests that pin today's behaviour for a refactor: they only use roles, labels and visible text, plus an in-memory fake of `/api/admin/features` (`src/test/fakes/features-backend.ts`). Never mock `fetch`, hooks or modules there, and never assert on CSS classes or internals. Tests named `quirk:` record odd current behaviour; change one only on purpose. Elsewhere, verify via `npm run type-check`, `npm run lint`, and manual testing in the browser.
 
 ### Environment Setup
 ```bash

@@ -29,6 +29,9 @@ jobs:
         
       - name: Run ESLint code quality checks
         run: npm run lint
+
+      - name: Run tests
+        run: npm run test:ci
         
       - name: Build Next.js application
         run: npm run build
