@@ -42,3 +42,6 @@ next-env.d.ts
 
 # script output
 /scripts/output/
+
+# graphify knowledge graph (local, rebuild with `npm run graph`)
+graphify-out/
