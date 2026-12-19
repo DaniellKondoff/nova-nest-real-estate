@@ -1,172 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { Plus, Edit2, Trash2, Eye, EyeOff } from "lucide-react";
-import {
-  categoryToDraft,
-  EMPTY_CATEGORY_DRAFT,
-  hasErrors,
-  suggestCategorySlug,
-  validateCategoryDraft,
-  type Category,
-  type CategoryDraft,
-  type CategoryDraftErrors,
-} from "@/modules/catalogue/categories";
+import { useCategoriesManager } from "@/modules/catalogue/categories";
 
 export default function CategoriesManager() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [formData, setFormData] = useState<CategoryDraft>(EMPTY_CATEGORY_DRAFT);
-  const [showForm, setShowForm] = useState(false);
-  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; category: Category | null }>({
-    isOpen: false,
-    category: null,
-  });
-  const [errors, setErrors] = useState<CategoryDraftErrors>({});
+  const { items: categories, loading, form, draft, errors, deleteTarget, changeField, ...manager } =
+    useCategoriesManager();
+  const isEditing = form.mode === "edit";
 
-  // Load categories
-  const loadCategories = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch("/api/admin/categories");
-      if (!response.ok) throw new Error("Failed to load categories");
-      const data = await response.json();
-      setCategories(data.categories || []);
-    } catch (error) {
-      console.error("Error loading categories:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadCategories();
-  }, []);
-
-  const handleInputChange = (field: keyof CategoryDraft, value: string | boolean) => {
-    setFormData(prev => {
-      const updated = { ...prev, [field]: value };
-      
-      // Auto-generate slug when Bulgarian name changes
-      if (field === "name_bg" && typeof value === "string") {
-        updated.slug = suggestCategorySlug(value);
-      }
-      
-      return updated;
-    });
-    
-    // Clear error for this field
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  const validateForm = (): boolean => {
-    const newErrors = validateCategoryDraft(formData);
-    setErrors(newErrors);
-    return !hasErrors(newErrors);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!validateForm()) return;
-    
-    try {
-      const url = editingCategory 
-        ? `/api/admin/categories/${editingCategory.id}`
-        : "/api/admin/categories";
-      
-      const method = editingCategory ? "PUT" : "POST";
-      
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to save category");
-      }
-      
-      await loadCategories();
-      resetForm();
-    } catch (error) {
-      console.error("Error saving category:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const handleEdit = (category: Category) => {
-    setEditingCategory(category);
-    setFormData(categoryToDraft(category));
-    setShowForm(true);
-  };
-
-  const handleDelete = async (category: Category) => {
-    try {
-      const response = await fetch(`/api/admin/categories/${category.id}`, {
-        method: "DELETE",
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to delete category");
-      }
-      
-      await loadCategories();
-    } catch (error) {
-      console.error("Error deleting category:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const toggleActive = async (category: Category) => {
-    try {
-      const response = await fetch(`/api/admin/categories/${category.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_active: !category.is_active }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update category");
-      }
-      
-      await loadCategories();
-    } catch (error) {
-      console.error("Error updating category:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const resetForm = () => {
-    setFormData(EMPTY_CATEGORY_DRAFT);
-    setEditingCategory(null);
-    setShowForm(false);
-    setErrors({});
-  };
-
-  const openDeleteModal = (category: Category) => {
-    setDeleteModal({ isOpen: true, category });
-  };
-
-  const closeDeleteModal = () => {
-    setDeleteModal({ isOpen: false, category: null });
-  };
-
-  const confirmDelete = () => {
-    if (deleteModal.category) {
-      handleDelete(deleteModal.category);
-      closeDeleteModal();
-    }
+    manager.submit();
   };
 
   if (loading) {
@@ -193,7 +41,7 @@ export default function CategoriesManager() {
           </Typography>
         </div>
         <Button
-          onClick={() => setShowForm(true)}
+          onClick={manager.openCreateForm}
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
         >
           <Plus className="h-4 w-4" />
@@ -202,10 +50,10 @@ export default function CategoriesManager() {
       </div>
 
       {/* Form */}
-      {showForm && (
+      {form.mode !== "closed" && (
         <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <Typography variant="h3" className="text-lg font-medium text-gray-900 mb-6">
-            {editingCategory ? "Редактиране на категория" : "Нова категория"}
+            {isEditing ? "Редактиране на категория" : "Нова категория"}
           </Typography>
           
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -216,8 +64,8 @@ export default function CategoriesManager() {
                 </label>
                 <Input
                   id="category-name-bg"
-                  value={formData.name_bg}
-                  onChange={(e) => handleInputChange("name_bg", e.target.value)}
+                  value={draft.name_bg}
+                  onChange={(e) => changeField("name_bg", e.target.value)}
                   placeholder="Например: Апартаменти"
                   className={errors.name_bg ? "border-red-500" : ""}
                 />
@@ -232,8 +80,8 @@ export default function CategoriesManager() {
                 </label>
                 <Input
                   id="category-name-en"
-                  value={formData.name_en}
-                  onChange={(e) => handleInputChange("name_en", e.target.value)}
+                  value={draft.name_en}
+                  onChange={(e) => changeField("name_en", e.target.value)}
                   placeholder="Например: Apartments"
                 />
               </div>
@@ -244,8 +92,8 @@ export default function CategoriesManager() {
                 </label>
                 <Input
                   id="category-slug"
-                  value={formData.slug}
-                  onChange={(e) => handleInputChange("slug", e.target.value)}
+                  value={draft.slug}
+                  onChange={(e) => changeField("slug", e.target.value)}
                   placeholder="apartments"
                   className={errors.slug ? "border-red-500" : ""}
                 />
@@ -260,8 +108,8 @@ export default function CategoriesManager() {
                 </label>
                 <Input
                   id="category-icon"
-                  value={formData.icon}
-                  onChange={(e) => handleInputChange("icon", e.target.value)}
+                  value={draft.icon}
+                  onChange={(e) => changeField("icon", e.target.value)}
                   placeholder="Например: home"
                 />
               </div>
@@ -271,8 +119,8 @@ export default function CategoriesManager() {
               <input
                 type="checkbox"
                 id="category-is-active"
-                checked={formData.is_active}
-                onChange={(e) => handleInputChange("is_active", e.target.checked)}
+                checked={draft.is_active}
+                onChange={(e) => changeField("is_active", e.target.checked)}
                 className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
               <label htmlFor="category-is-active" className="text-sm font-medium text-gray-700">
@@ -285,11 +133,11 @@ export default function CategoriesManager() {
                 type="submit" 
                 className="min-w-[160px] font-semibold bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition-colors"
               >
-                {editingCategory ? "Запази промените" : "Създай категория"}
+                {isEditing ? "Запази промените" : "Създай категория"}
               </Button>
               <Button 
                 type="button" 
-                onClick={resetForm}
+                onClick={manager.closeForm}
                 className="min-w-[100px] bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition-colors"
               >
                 Отказ
@@ -361,7 +209,7 @@ export default function CategoriesManager() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <button
-                        onClick={() => toggleActive(category)}
+                        onClick={() => manager.toggleActive(category)}
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           category.is_active
                             ? "bg-green-100 text-green-800"
@@ -384,14 +232,14 @@ export default function CategoriesManager() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleEdit(category)}
+                          onClick={() => manager.openEditForm(category)}
                           className="text-blue-600 hover:text-blue-900"
                           aria-label={`Редактирай ${category.name_bg}`}
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => openDeleteModal(category)}
+                          onClick={() => manager.requestDelete(category)}
                           className="text-red-600 hover:text-red-900"
                           aria-label={`Изтрий ${category.name_bg}`}
                         >
@@ -409,12 +257,12 @@ export default function CategoriesManager() {
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={deleteModal.isOpen}
-        propertyTitle={deleteModal.category?.name_bg || ""}
-        onCancel={closeDeleteModal}
-        onConfirm={confirmDelete}
+        isOpen={deleteTarget !== null}
+        propertyTitle={deleteTarget?.name_bg || ""}
+        onCancel={manager.cancelDelete}
+        onConfirm={manager.confirmDelete}
         title="Изтриване на категория"
-        message={`Сигурни ли сте, че искате да изтриете категорията "${deleteModal.category?.name_bg}"? Това действие не може да бъде отменено.`}
+        message={`Сигурни ли сте, че искате да изтриете категорията "${deleteTarget?.name_bg}"? Това действие не може да бъде отменено.`}
       />
     </div>
   );

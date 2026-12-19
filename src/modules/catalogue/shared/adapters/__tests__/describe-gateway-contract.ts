@@ -11,7 +11,8 @@ export interface GatewayContract<Term extends { id: number }, CreateBody, Update
   };
   /** At least two terms, in the order the server lists them. */
   seed: readonly [Term, Term, ...Term[]];
-  create: { body: CreateBody; stored: Partial<Term> };
+  /** Give `anotherBody` when the server refuses to store the same body twice, for example because of its slug. */
+  create: { body: CreateBody; anotherBody?: CreateBody; stored: Partial<Term> };
   /** A change to the first seed term that leaves its other fields alone. */
   update: { body: UpdateBody; stored: Term };
   messages: { notFound: string; inUse: string };
@@ -51,7 +52,7 @@ export function describeGatewayContract<Term extends { id: number }, CreateBody,
     it("gives every new term a different id", async () => {
       const { gateway } = setUp({ seed });
       await gateway.create(create.body);
-      await gateway.create(create.body);
+      await gateway.create(create.anotherBody ?? create.body);
 
       const ids = (await gateway.list()).map((term) => term.id);
       expect(new Set(ids).size).toBe(seed.length + 2);
