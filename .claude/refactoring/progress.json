@@ -129,7 +129,8 @@
       "status": "done",
       "finishedAt": "2026-12-19T18:58:42.189Z",
       "base": "8545027",
-      "dbChecked": false
+      "dbChecked": true,
+      "dbCheckedAt": "2026-12-19T19:57:26.669Z"
     }
   }
 }
