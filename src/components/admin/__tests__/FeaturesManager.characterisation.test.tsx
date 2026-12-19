@@ -119,6 +119,20 @@ describe("FeaturesManager – loading and list", () => {
     expect(within(rowOf("Тухла")).getByText("Тип сграда")).toBeInTheDocument();
   });
 
+  it("names every column of the table", async () => {
+    await renderScreen();
+
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
+      "Икона",
+      "Име (български)",
+      "Име (английски)",
+      "Категория",
+      "Сортиращ ред",
+      "Статус",
+      "Действия",
+    ]);
+  });
+
   it("shows the icon name, or a dash when there is no icon or English name", async () => {
     await renderScreen();
     expect(within(rowOf("Паркинг")).getByText("car")).toBeInTheDocument();
