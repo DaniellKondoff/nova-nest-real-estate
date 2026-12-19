@@ -92,6 +92,20 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "C5": {
+      "status": "done",
+      "finishedAt": "2026-12-19T18:33:12.169Z",
+      "base": "70a417f",
+      "score": 80.7,
+      "mutated": [
+        "src/components/admin/CategoriesManager.tsx",
+        "src/modules/catalogue/shared/domain/index.ts",
+        "src/modules/catalogue/categories/domain/category.ts",
+        "src/modules/catalogue/categories/domain/index.ts",
+        "src/modules/catalogue/categories/index.ts",
+        "src/modules/catalogue/shared/domain/slug.ts"
+      ]
     }
   }
 }

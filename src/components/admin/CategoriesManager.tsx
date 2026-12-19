@@ -6,45 +6,28 @@ import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { Plus, Edit2, Trash2, Eye, EyeOff } from "lucide-react";
-
-interface Category {
-  id: number;
-  name_bg: string;
-  name_en?: string;
-  slug: string;
-  icon?: string;
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-}
-
-interface CategoryFormData {
-  name_bg: string;
-  name_en: string;
-  slug: string;
-  icon: string;
-  is_active: boolean;
-}
-
-const initialFormData: CategoryFormData = {
-  name_bg: "",
-  name_en: "",
-  slug: "",
-  icon: "",
-  is_active: true,
-};
+import {
+  categoryToDraft,
+  EMPTY_CATEGORY_DRAFT,
+  hasErrors,
+  suggestCategorySlug,
+  validateCategoryDraft,
+  type Category,
+  type CategoryDraft,
+  type CategoryDraftErrors,
+} from "@/modules/catalogue/categories";
 
 export default function CategoriesManager() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [formData, setFormData] = useState<CategoryFormData>(initialFormData);
+  const [formData, setFormData] = useState<CategoryDraft>(EMPTY_CATEGORY_DRAFT);
   const [showForm, setShowForm] = useState(false);
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; category: Category | null }>({
     isOpen: false,
     category: null,
   });
-  const [errors, setErrors] = useState<Partial<CategoryFormData>>({});
+  const [errors, setErrors] = useState<CategoryDraftErrors>({});
 
   // Load categories
   const loadCategories = async () => {
@@ -65,23 +48,13 @@ export default function CategoriesManager() {
     loadCategories();
   }, []);
 
-  // Auto-generate slug from Bulgarian name
-  const generateSlug = (name: string) => {
-    return name
-      .toLowerCase()
-      .replace(/[^a-z0-9а-я\s]/g, "")
-      .replace(/\s+/g, "-")
-      .replace(/--+/g, "-")
-      .trim();
-  };
-
-  const handleInputChange = (field: keyof CategoryFormData, value: string | boolean) => {
+  const handleInputChange = (field: keyof CategoryDraft, value: string | boolean) => {
     setFormData(prev => {
       const updated = { ...prev, [field]: value };
       
       // Auto-generate slug when Bulgarian name changes
       if (field === "name_bg" && typeof value === "string") {
-        updated.slug = generateSlug(value);
+        updated.slug = suggestCategorySlug(value);
       }
       
       return updated;
@@ -94,22 +67,9 @@ export default function CategoriesManager() {
   };
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<CategoryFormData> = {};
-    
-    if (!formData.name_bg.trim()) {
-      newErrors.name_bg = "Българското име е задължително";
-    } else if (formData.name_bg.length > 50) {
-      newErrors.name_bg = "Българското име не може да бъде повече от 50 символа";
-    }
-    
-    if (!formData.slug.trim()) {
-      newErrors.slug = "Slug е задължителен";
-    } else if (!/^[a-z0-9-]+$/.test(formData.slug)) {
-      newErrors.slug = "Slug може да съдържа само малки букви, цифри и тирета";
-    }
-    
+    const newErrors = validateCategoryDraft(formData);
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return !hasErrors(newErrors);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -145,13 +105,7 @@ export default function CategoriesManager() {
 
   const handleEdit = (category: Category) => {
     setEditingCategory(category);
-    setFormData({
-      name_bg: category.name_bg,
-      name_en: category.name_en || "",
-      slug: category.slug,
-      icon: category.icon || "",
-      is_active: category.is_active,
-    });
+    setFormData(categoryToDraft(category));
     setShowForm(true);
   };
 
@@ -194,7 +148,7 @@ export default function CategoriesManager() {
   };
 
   const resetForm = () => {
-    setFormData(initialFormData);
+    setFormData(EMPTY_CATEGORY_DRAFT);
     setEditingCategory(null);
     setShowForm(false);
     setErrors({});

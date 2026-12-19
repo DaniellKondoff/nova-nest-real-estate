@@ -144,6 +144,38 @@ Lines refer to `CategoriesManager.tsx` after C1. Numbers are Stryker mutant ids 
 | --- | --- | --- | --- |
 | 39 | 8 | The first frame would show an empty table instead of "Зареждане...". The effect corrects it before a test can look | Hook test of the initial state (C6) |
 
+## After C5: domain and slug rule in the module
+
+The sections above describe the C4 baseline. C5 moved the form's types, rules and slug suggestion to `src/modules/catalogue/categories/domain/` and the slug rule to `shared/domain/slug.ts`. Stryker ran on the changed files with the unit tests and this suite.
+
+| File | Killed | Survived | No coverage | Score |
+| --- | --- | --- | --- | --- |
+| `CategoriesManager.tsx` | 123 | 31 | 4 | 77.8 % |
+| `categories/domain/category.ts` | 29 | 4 | 0 | 87.9 % |
+| `shared/domain/slug.ts` | 12 | 0 | 0 | 100 % |
+| Together | 164 | 35 | 4 | **80.79 %** |
+
+No timeouts; the score is the same with and without them. The gate needs 163, so there is 1 to spare. The component alone is under 80 % because its well-tested rules moved out and the console-only code stayed; C6 replaces that code with the shared hook and gateway.
+
+### Survivors (39)
+
+Lines refer to the files after C5. All are equivalent except the one marked real.
+
+| File and lines | Mutants | Count | Why |
+| --- | --- | --- | --- |
+| `CategoriesManager.tsx` 37, 95, 120, 140 | 13, 60-63, 77-80, 96-99 | 13 | Text of an error that is only written to the console |
+| `CategoriesManager.tsx` 40, 100, 124, 144 | 18, 64, 81, 100 | 4 | The `catch` block only logs; an empty one swallows the error just the same |
+| `CategoriesManager.tsx` 89, 134 | 54, 55, 88, 89 | 4 | `Content-Type` header. The routes read `request.json()` and never look at it |
+| `CategoriesManager.tsx` 39 | 17 | 1 | Fallback for a missing `categories` key. The route always sends one |
+| `CategoriesManager.tsx` 26, 162, 166 | 4, 108, 111 | 3 | `{}` behaves like a closed dialog, and confirm can't be clicked without a category |
+| `CategoriesManager.tsx` 49 | 23 | 1 | A constant dependency still runs the effect once |
+| `CategoriesManager.tsx` 56 | 33 | 1 | `name_bg` is always text |
+| `CategoriesManager.tsx` 64 | 37 | 1 | Clearing an error that isn't there changes nothing |
+| `CategoriesManager.tsx` 224, 252 | 130, 139 | 2 | Same message text, without its styling |
+| `CategoriesManager.tsx` 413 | 162-164, 166 | 4 | `propertyTitle` is not shown when the dialog gets a `message` |
+| `category.ts` 73, 76, 77 | 192, 197, 200, 201 | 4 | Dead steps in the slug, kept as they were: every run of spaces is already one hyphen and typed hyphens are gone, so `--+` and `trim()` find nothing, and `/\s/g` gives double hyphens that the next line merges |
+| `CategoriesManager.tsx` 22 | 2 | 1 | **Real, not testable here.** The first frame would show an empty table instead of "Зареждане...". A hook test of the initial state (C6) would catch it |
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running.
