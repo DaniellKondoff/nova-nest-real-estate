@@ -56,8 +56,9 @@
     "F9": {
       "status": "done",
       "legacy": true,
-      "dbChecked": false,
-      "note": "Before the harness: commit b3a02d9; manual Supabase check not confirmed yet"
+      "dbChecked": true,
+      "note": "Before the harness: commit b3a02d9; manual Supabase check not confirmed yet",
+      "dbCheckedAt": "2026-12-19T18:12:57.656Z"
     },
     "F10": {
       "status": "done",
