@@ -11,6 +11,7 @@ import {
   FEATURE_CATEGORIES,
   FEATURE_CATEGORY_LABELS,
   featureToDraft,
+  hasErrors,
   validateFeatureDraft,
   type Feature,
   type FeatureDraft,
@@ -94,7 +95,7 @@ export default function FeaturesManager() {
   const validateForm = (): boolean => {
     const newErrors = validateFeatureDraft(formData);
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return !hasErrors(newErrors);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

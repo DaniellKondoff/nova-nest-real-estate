@@ -1,3 +1,4 @@
+import { validateRequiredText, type FieldErrors } from "@/modules/catalogue/shared/domain";
 import type { FeatureCategory } from "./feature-category";
 
 /** A property feature ("характеристика"), as the admin API returns it. */
@@ -22,8 +23,7 @@ export interface FeatureDraft {
   sort_order: number;
 }
 
-/** One Bulgarian message per invalid field. */
-export type FeatureDraftErrors = Partial<Record<keyof FeatureDraft, string>>;
+export type FeatureDraftErrors = FieldErrors<FeatureDraft>;
 
 export const FEATURE_NAME_MAX_LENGTH = 100;
 export const FEATURE_SORT_ORDER_MIN = 0;
@@ -59,11 +59,11 @@ export function featureToDraft(feature: Feature): FeatureDraft {
 export function validateFeatureDraft(draft: FeatureDraft): FeatureDraftErrors {
   const errors: FeatureDraftErrors = {};
 
-  if (!draft.name_bg.trim()) {
-    errors.name_bg = FEATURE_MESSAGES.nameRequired;
-  } else if (draft.name_bg.length > FEATURE_NAME_MAX_LENGTH) {
-    errors.name_bg = FEATURE_MESSAGES.nameTooLong;
-  }
+  const nameError = validateRequiredText(draft.name_bg, FEATURE_NAME_MAX_LENGTH, {
+    required: FEATURE_MESSAGES.nameRequired,
+    tooLong: FEATURE_MESSAGES.nameTooLong,
+  });
+  if (nameError) errors.name_bg = nameError;
 
   if (draft.sort_order < FEATURE_SORT_ORDER_MIN) {
     errors.sort_order = FEATURE_MESSAGES.sortOrderNegative;
