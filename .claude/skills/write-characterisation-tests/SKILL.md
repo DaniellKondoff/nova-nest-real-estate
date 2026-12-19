@@ -11,14 +11,16 @@ This skill is the procedure. The `characterisation-tester` agent runs the same p
 
 ## Before you start
 
-Read these first:
+Run `git status --short` first. If there is uncommitted work, build on top of it, leave it as it is, and name it in the report. Never commit, stash or discard it.
+
+Then read:
 - `CLAUDE.md`, especially the "Tests" section and the commands. If `graphify-out/graph.json` exists, follow the graphify rule.
 - `docs/2-admin-managers-refactoring-plan.md`. Its "Test strategy" and "Quirks to pin before refactoring" sections, and the row for the step you are on, are part of the spec.
 - The reference suite `src/components/admin/__tests__/FeaturesManager.characterisation.test.tsx` and its fake `src/test/fakes/features-backend.ts`. They define the house style.
 - `stryker.config.json` and `stryker/ignore-noise.mjs`.
 
 Ground rules:
-- **Describe the code as it is.** Never fix a bug and never change behaviour. Never edit an existing characterisation test to make something pass. Odd behaviour gets a test whose name starts with `quirk:`.
+- **Describe the code as it is.** Never fix a bug and never change behaviour. Never edit an existing characterisation test to make something pass. The one edit allowed is making it faster, with the same name and the same assertions, and the report must say so. Odd behaviour gets a test whose name starts with `quirk:`.
 - **One production change is allowed:** accessible names that change nothing visually (stage 1). Anything else needs Daniel.
 - **Leave everything uncommitted.** Keep the CRLF line endings on Daniel's checkout and review diffs with `git diff --ignore-cr-at-eol`. Never commit, push or open a pull request.
 - Keep a running report in `docs/characterisation/<Component>.md` from the first stage on.
@@ -33,7 +35,7 @@ Ground rules:
 | 3. Characterisation suite | C3, N3 | `<Component>.characterisation.test.tsx` |
 | 4. Mutation baseline | F1, C4, N4 | score of at least 80 %, survivors documented |
 
-If you were asked for a single plan step, do only that stage (stage 0 always runs first, but only once), run its gate, report, and stop so Daniel can commit. If you were asked for the whole flow, run the stages in order and report at the end. F1 is stage 4 alone, because Features already has its suite.
+The default is the whole flow: run every stage the screen still needs, in order, without stopping between them, and report at the end. Only if you were asked for a single plan step (for example "C3"), do that stage alone (stage 0 runs first if its outline isn't in the report yet), run its gate, report, and stop. F1 is stage 4 alone, because Features already has its suite.
 
 ## Stage 0. Discover and example map
 
@@ -74,34 +76,44 @@ Test rules:
 5. One behaviour per test, named in plain English after the behaviour ("rejects a Bulgarian name over 50 characters and accepts exactly 50"). Odd behaviour is named `quirk: ...` and says what happens, not what should happen.
 6. Body order is setup, action, then a blank line, then assertion. No comments. Helpers keep bodies declarative (`renderScreen`, `openCreateForm`, `rowOf`, `listedNames`, `fillCategoryForm`). Reuse the reference suite's helper names where they fit.
 7. Seed data is frozen constants built with the seed builder. Every test seeds its own backend, and nothing mutable is shared.
-8. Use `userEvent.setup()` for each test. Wait with `findBy…` or `waitFor`, never with timers. Paste long text instead of typing it. Where jsdom can't do what a browser does, use a named helper with `fireEvent.change` and a doc comment explaining why (see `enterSortOrder`).
+8. Create the user in the render helper with `userEvent.setup({ delay: null })`, a new one for each test. Without `delay: null`, every step waits about 15 ms on Windows, which made the Features suite three times slower. Wait with `findBy…` or `waitFor`, never with timers. Paste long text instead of typing it. Where jsdom can't do what a browser does, use a named helper with `fireEvent.change` and a doc comment explaining why (see `enterSortOrder`).
 9. Merge or drop any two tests that pass or fail together.
 
 The tests are **not** skipped. Each one has to pass on the unchanged code. If one fails, you described the behaviour wrongly: re-read the code and fix the test, never the code.
 
-Gate: `npx vitest run <file>` green. The suite must stay under 5 s of test time, with no test over 400 ms; check with `--reporter=verbose` while nothing else is running. Set user-event up with `userEvent.setup({ delay: null })`, or its timer waits (about 15 ms per step on Windows) use up the budget. Then `npm test`, `npm run type-check` and `npm run lint`, all green.
+Gate: `npx vitest run <file>` green. The suite must stay under 5 s of test time, with no test over 400 ms. Measure with `--reporter=verbose` over 2 or 3 runs with nothing else running, because load inflates the times. Then `npm test`, `npm run type-check` and `npm run lint`, all green; these three don't depend on each other, so run them at the same time.
 
 ## Stage 4. Mutation baseline (F1, C4, N4)
 
-- Run `npm run test:mutation -- --mutate src/components/admin/<X>Manager.tsx --reporters clear-text,progress,html,json`. The config's default `mutate` covers only `src/modules/catalogue`, so always pass `--mutate` for the screen. The `json` reporter writes `reports/mutation/mutation.json` for you to read. Stryker is pinned to 9.6.x for Node 20, so don't upgrade it.
+Later refactoring steps marked **M** use this stage too, with every file they touched in one comma-separated `--mutate`.
+
+- Run `npm run test:mutation -- --mutate src/components/admin/<X>Manager.tsx --reporters clear-text,progress,html,json`. The config's default `mutate` covers only `src/modules/catalogue`, so always pass `--mutate` for the screen. The `json` reporter writes `reports/mutation/mutation.json` for you to read. Stryker is pinned to 9.6.x for Node 20, so don't upgrade it. Run it on its own: on a busy machine mutants time out, and Stryker counts a timeout as caught.
 - The ignorers already skip `className` attributes and `console.*` calls. Bulgarian text mutants stay in, because the tests read visible text. Don't add new ignorers or `// Stryker disable` comments without a reason written into the report.
 - Handle each surviving or no-coverage mutant one of three ways:
-  - **Missing test:** add or tighten a behaviour test under the same rules as stage 3. Never assert on internals just to kill a mutant.
-  - **Equivalent:** no difference a user or the backend could observe (for example, a mutated default that is overwritten before it is used). Record it in the report with a one-line reason.
+  - **Missing test:** add or tighten a behaviour test under the same rules as stage 3. Never assert on internals just to kill a mutant. If the gap is in a unit or contract test, fix it there.
+  - **Equivalent:** no difference a user or the backend could observe (for example, a mutated default that is overwritten before it is used, a comparator that returns 0 or 1 for ties and gives the same order, or an error text that only goes to the console). Record it in the report with a one-line reason.
   - **Real but not testable here:** for example, timing, or something jsdom can't do. Record it with the reason and say which kind of test would catch it.
-- Re-run after each batch, for up to 3 rounds. The gate is the config's `break: 80`. The score counts every mutant that isn't ignored, so an equivalent survivor still counts against it. If the score is under 80 % after 3 rounds, stop and report the remaining survivors.
-- Repeat the stage 3 gate after every round, and check that added tests keep the time budget.
+- Re-run after each batch, for up to 3 rounds. The gate is the config's `break: 80`. The score counts every mutant that isn't ignored, so an equivalent survivor still counts against it. If the score is under 80 % after 3 rounds, stop and report the remaining survivors. For several files, the gate is the combined score; report the score per file as well.
+- Report the score with and without timed-out mutants. If it only passes with them, the gate is not met. Say so when the margin is thin (under 1 point).
+- Repeat the stage 3 gate after every round, including the time budget.
+
+## When the real API routes are touched
+
+The suite talks to the MSW fake, so it can't notice a change in the real routes. Characterisation alone never touches them, but a refactoring step that does must also:
+- compare the old and new validation rules, messages, status codes and order of checks, and list every difference
+- run the old and new rules against the same generated inputs (missing, null, wrong type, both sides of every limit) in a throwaway script outside the repo, and expect identical results. The same works for any pure logic that moves, such as a sort.
 
 ## Report and hand-off
 
 `docs/characterisation/<Component>.md` holds:
-- the outline, with quirks marked and each plan quirk mapped to its test
+- the outline, with quirks marked, each plan quirk mapped to its test, and newly found quirks listed separately
 - the production changes (accessible names only), and the visual checks Daniel should make
-- the mutation score per round, the final score, and every survivor left, with its category and reason
-- the runtime: total suite time and the slowest test
+- the mutation score per round, the final score (with and without timeouts), and every survivor left, with its category and reason
+- the runtime: total suite time and the slowest test, before and after if a suite already existed
 - the decisions you made yourself, and what Daniel should look at first
+- a manual check list for Daniel on his real database: which tab, which actions, and what he should see
 
-End with a short summary: tests added, score, runtime, the files changed (`git status --short`), and the next plan step. Don't commit.
+End with a short summary: tests added, score, runtime, new quirks, the files changed (`git status --short`), the manual checks, and the next plan step. Don't commit.
 
 ## Anti-patterns to refuse
 

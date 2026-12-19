@@ -11,6 +11,7 @@ import {
   FEATURE_CATEGORIES,
   FEATURE_CATEGORY_LABELS,
   buildFeatureListView,
+  featureGateway,
   featureToDraft,
   hasErrors,
   validateFeatureDraft,
@@ -41,10 +42,7 @@ export default function FeaturesManager() {
   const loadFeatures = async () => {
     try {
       setLoading(true);
-      const response = await fetch("/api/admin/features");
-      if (!response.ok) throw new Error("Failed to load features");
-      const data = await response.json();
-      setFeatures(data.features || []);
+      setFeatures(await featureGateway.list());
     } catch (error) {
       console.error("Error loading features:", error);
     } finally {
@@ -83,23 +81,11 @@ export default function FeaturesManager() {
     if (!validateForm()) return;
     
     try {
-      const url = editingFeature 
-        ? `/api/admin/features/${editingFeature.id}`
-        : "/api/admin/features";
-      
-      const method = editingFeature ? "PUT" : "POST";
-      
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to save feature");
+      if (editingFeature) {
+        await featureGateway.update(editingFeature.id, formData);
+      } else {
+        await featureGateway.create(formData);
       }
-      
       await loadFeatures();
       resetForm();
     } catch (error) {
@@ -116,15 +102,7 @@ export default function FeaturesManager() {
 
   const handleDelete = async (feature: Feature) => {
     try {
-      const response = await fetch(`/api/admin/features/${feature.id}`, {
-        method: "DELETE",
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to delete feature");
-      }
-      
+      await featureGateway.remove(feature.id);
       await loadFeatures();
     } catch (error) {
       console.error("Error deleting feature:", error);
@@ -134,17 +112,7 @@ export default function FeaturesManager() {
 
   const toggleActive = async (feature: Feature) => {
     try {
-      const response = await fetch(`/api/admin/features/${feature.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_active: !feature.is_active }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to update feature");
-      }
-      
+      await featureGateway.update(feature.id, { is_active: !feature.is_active });
       await loadFeatures();
     } catch (error) {
       console.error("Error updating feature:", error);
