@@ -131,6 +131,19 @@
       "base": "8545027",
       "dbChecked": true,
       "dbCheckedAt": "2026-12-19T19:57:26.669Z"
+    },
+    "C9": {
+      "status": "done",
+      "finishedAt": "2026-12-19T20:08:13.680Z",
+      "base": "0c29f09",
+      "score": 95.4,
+      "mutated": [
+        "src/modules/catalogue/categories/**",
+        "src/modules/catalogue/shared/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }

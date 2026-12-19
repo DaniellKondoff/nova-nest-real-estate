@@ -287,7 +287,7 @@ Dynamic neighborhood pages with SEO optimization:
 
 ### 12. Modules (DDD + Hexagonal)
 
-The admin reference data (features, categories, neighborhoods) is moving into `src/modules/catalogue/`, one bounded context per kind of term plus a small `shared/` kernel. Plan and steps: `docs/2-admin-managers-refactoring-plan.md`. **Features is done**; Categories and Neighborhoods still live in `src/components/admin/*Manager.tsx` and their route files. Public pages read the same tables through `src/lib/queries/`, not through this module.
+The admin reference data (features, categories, neighborhoods) is moving into `src/modules/catalogue/`, one bounded context per kind of term plus a small `shared/` kernel. Plan and steps: `docs/2-admin-managers-refactoring-plan.md`. **Features and Categories are done**; Neighborhoods still lives in `src/components/admin/NeighborhoodsManager.tsx` and its route files. Public pages read the same tables through `src/lib/queries/`, not through this module.
 
 | Layer | Holds | May import |
 | --- | --- | --- |
@@ -299,23 +299,24 @@ The admin reference data (features, categories, neighborhoods) is moving into `s
 
 **Dependency rules** (ESLint errors, `eslint.config.mjs`): the table above, plus a context never imports another context (reuse goes through `shared/`), and code outside `src/modules` imports only `<context>/index.ts` (browser) or `<context>/server.ts` (route handlers). Don't work around them with a disable comment.
 
-**How a request flows**: `FeaturesManager` → `useFeaturesManager` → `useCatalogueManager` (shared state) → `featureGateway` (HTTP) → route handler (inline auth) → `makeFeatureService(supabase)` → `createCrudUseCases` (validate → exists → in use → write → refresh public pages) → Supabase repository.
+**How a request flows**: `FeaturesManager` → `useFeaturesManager` → `useCatalogueManager` (shared state) → `featureGateway` (HTTP) → route handler (inline auth) → `makeFeatureService(supabase)` → `createCrudUseCases` (validate → exists → slug free → in use → write → refresh public pages) → Supabase repository. Categories follows the same path with its own names.
 
 **Rules**:
 - Auth stays inline in every route handler ([pattern](#admin-route-auth-pattern)). Services get the Supabase client for data only and never check who the user is.
 - Failures are a `CatalogueError` with a `kind` and a Bulgarian message. `errorResponse()` turns it into the JSON answer; the HTTP gateway turns that back into a `CatalogueError`.
 - Each business rule and message lives once, in `domain/`. The Zod schemas in `adapters/next/` are built from it. The form and the API differ on purpose where they do today (the API accepts a name of only spaces).
 - Repositories list their columns; no `select("*")`.
+- Terms with a slug: the format and its messages are in `shared/domain/slug.ts`, "no two terms share a slug" is the optional `uniqueSlug` policy of `createCrudUseCases`, and the suggestion made from the name stays in the context (`suggestCategorySlug`, filled in through `onFieldChange`).
 - Put code in `shared/` only when at least two contexts use it the same way. If shared code needs to know which context it serves, move that part back into the context.
-- Known bugs are kept during the refactoring: errors only go to the console, and changing a feature doesn't refresh the public pages (`nextFeatureCache`). Fix them only after phase 4 of the plan.
+- Known bugs are kept during the refactoring: errors only go to the console, changing a feature doesn't refresh the public pages (`nextFeatureCache`; categories do, through the `categories` tag), and renaming a category replaces its stored slug, which landing pages look it up by. Fix them only after phase 4 of the plan.
 
 **Tests**:
 - Characterisation tests import only `@/components/admin/<X>Manager` (a one-line re-export) and the fakes in `src/test/fakes/`, never `src/modules`. They are not edited to make a refactoring step pass.
 - Domain, use cases and state: plain unit tests with the fakes from `shared/adapters/in-memory/`. `describeGatewayContract()` runs against both the HTTP and the in-memory gateway.
-- Repositories: the real Supabase client against `src/test/fakes/features-database.ts`, which answers like Supabase's HTTP API.
+- Repositories: the real Supabase client against an in-memory database that answers like Supabase's HTTP API: `src/test/fakes/features-database.ts`, and for categories `categories-database.ts` next to the service test.
 - `npm run test:mutation` covers this module by default and fails under 80%.
 
-**Adding a context**: write the characterisation suite first (the `characterisation-tester` agent), then copy the shape of `features/`: `domain/` → `adapters/http/` gateway → `ui/` hook on `useCatalogueManager` → `ui/` components from `shared/ui/` → `adapters/supabase/` + `adapters/next/` → `index.ts` and `server.ts`.
+**Adding a context**: write the characterisation suite first (the `characterisation-tester` agent), then copy the shape of `categories/` (or `features/` when the list has filters and sorting): `domain/` → `adapters/http/` gateway → `ui/` hook on `useCatalogueManager` → `ui/` components from `shared/ui/` → `adapters/supabase/` + `adapters/next/` → `index.ts` and `server.ts`.
 
 ## Important Implementation Notes
 

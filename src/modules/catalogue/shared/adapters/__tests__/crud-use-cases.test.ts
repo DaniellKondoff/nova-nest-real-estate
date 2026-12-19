@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createInMemoryRepository } from "@/modules/catalogue/shared/adapters/in-memory";
 import { createCrudUseCases } from "@/modules/catalogue/shared/application/crud-use-cases";
+import type { SlugLookup } from "@/modules/catalogue/shared/application/ports.server";
 import { CatalogueError } from "@/modules/catalogue/shared/domain";
 
 type Term = { id: number; name: string; icon: string | null };
@@ -157,6 +158,9 @@ describe("crud use cases – unique slug", () => {
       toTerm: (id, data) => ({ id, ...data }),
       applyUpdate: (page, data) => ({ ...page, ...data }),
     });
+    const lookup: SlugLookup = {
+      findIdBySlug: async (slug) => (await repository.list()).find((page) => page.slug === slug)?.id ?? null,
+    };
     const useCases = createCrudUseCases({
       repository,
       usage: { isUsed: async () => false },
@@ -164,15 +168,9 @@ describe("crud use cases – unique slug", () => {
       parseCreate: parse<PageData>,
       parseUpdate: parse<Partial<PageData>>,
       messages: { notFound: "Няма такъв", inUse: "Използва се" },
-      uniqueSlug: {
-        lookup: {
-          findIdBySlug: async (slug) => (await repository.list()).find((page) => page.slug === slug)?.id ?? null,
-        },
-        slugOf: (page) => page.slug,
-        takenMessage: "Заето",
-      },
+      uniqueSlug: { lookup, slugOf: (page) => page.slug, takenMessage: "Заето" },
     });
-    return { repository, useCases };
+    return { repository, lookup, useCases };
   }
 
   it("creates a term with a free slug", async () => {
@@ -199,6 +197,13 @@ describe("crud use cases – unique slug", () => {
     expect(await useCases.update(HOME.id, { slug: "home", title: "Първа" })).toMatchObject({ title: "Първа" });
     expect(await useCases.update(HOME.id, { slug: "start" })).toMatchObject({ slug: "start" });
     expect(await useCases.update(HOME.id, { title: "Начална" })).toMatchObject({ slug: "start", title: "Начална" });
+  });
+
+  it("saves an update without a slug even when slugs can't be looked up", async () => {
+    const { lookup, useCases } = setUpPages();
+    lookup.findIdBySlug = () => Promise.reject(BROKEN);
+
+    expect(await useCases.update(HOME.id, { title: "Начална" })).toEqual({ ...HOME, title: "Начална" });
   });
 
   it("reports an invalid body first, then an unknown id, then a taken slug", async () => {

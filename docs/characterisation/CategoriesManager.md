@@ -184,6 +184,34 @@ A throwaway test compared the old and new markup in nine states (loading, empty,
 
 One difference outside the screen's own markup: the old, always mounted delete dialog set `overflow: unset` on `<body>` as soon as the tab re-rendered. `DeleteTermDialog` mounts only when it opens, so the body keeps its `overflow-x: clip` from `globals.css` until the first dialog opens. It can only show when the page is wider than the window. The Features tab uses the same dialog.
 
+## After the refactoring (C9)
+
+The whole context, server included, now lives in `src/modules/catalogue/categories/`. Mutation run over `categories/**` and `shared/**`, without tests: **95.47 %** (548 of 574), timeouts not counted as caught. Categories 96.04 % (194 of 202), shared 95.16 % (354 of 372). Two small files are under 80 % on their own: `responses.ts` (11 of 15) and `CatalogueTable.tsx` (7 of 9).
+
+| Round | Killed | Survived | Timeouts | Score without timeouts |
+| --- | --- | --- | --- | --- |
+| 1 | 546 | 28 | 0 | 95.12 % |
+| 2 | 548 | 24 | 2 | 95.47 % |
+
+Round 1 showed one missing test: an update without a slug must not look one up. It is now in `crud-use-cases.test.ts` and kills both mutants. The 2 timeouts in round 2 survived in round 1, so they are listed below with the survivors.
+
+None of these 26 makes a difference an admin or an API caller could notice:
+
+| File | Count | Why |
+| --- | --- | --- |
+| `category.ts` | 4 | Dead steps in the slug suggestion, kept as they were (see C5) |
+| `supabase-category-repository.ts` | 2 | Ascending is the Supabase default |
+| `supabase-category-usage.ts` | 1 | Only the number of rows is used, not their columns |
+| `useCategoriesManager.ts` | 1 | Console label |
+| `responses.ts` | 4 | Only decide whether a failure is written to the server log |
+| `useCatalogueManager.ts` | 3 | The `catch` blocks only log |
+| `useCatalogueManager.ts` | 2 | Guards for a missing switch or dialog; without them the error is caught and nothing is stored |
+| `useCatalogueManager.ts` | 2 | Effect dependencies that never change |
+| `http-catalogue-gateway.ts` | 3 | An empty method is sent as GET; a JSON header on a request without a body; `undefined` instead of `null` for an unreadable body. The first two are the timeouts |
+| `CatalogueTable.tsx` | 2 | A class string, and the width of the empty-list cell |
+| `TextField.tsx` | 1 | Same message text, without its styling |
+| `in-memory-gateway.ts` | 1 | A default that matches no id |
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running.
