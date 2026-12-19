@@ -47,11 +47,21 @@ const BRICK = feature({
   sort_order: 4,
   created_at: "2026-01-04T00:00:00Z",
 });
+const GARDEN = feature({
+  id: 5,
+  name_bg: "Градина",
+  category: "exterior",
+  sort_order: 5,
+  created_at: "2026-01-05T00:00:00Z",
+});
 const ALL = [PARKING, ELEVATOR, AIRCON, BRICK];
+
+/** user-event waits for a timer between steps, about 15 ms each on Windows. The screen has no timing of its own, so skip it. */
+const setupUser = () => userEvent.setup({ delay: null });
 
 async function renderScreen(seed: StoredFeature[] = ALL, options?: { usedIds?: number[] }) {
   const backend = installFeaturesBackend(seed, options);
-  const user = userEvent.setup();
+  const user = setupUser();
   render(<FeaturesManager />);
   await screen.findByRole("table");
   return { backend, user };
@@ -210,6 +220,49 @@ describe("FeaturesManager – filter and sort", () => {
     expect(listedNames()).toEqual(["Асансьор"]);
     expect(screen.getByLabelText("Филтър по категория:")).toHaveDisplayValue("Сграда (1)");
   });
+
+  it("the direction button says which way the list is sorted, and a second click goes back", async () => {
+    const { user } = await renderScreen();
+    expect(screen.getByRole("button", { name: "↑" })).toHaveAccessibleDescription("Сортиране възходящо");
+
+    await user.click(screen.getByRole("button", { name: "↑" }));
+    expect(screen.getByRole("button", { name: "↓" })).toHaveAccessibleDescription("Сортиране низходящо");
+    expect(listedNames()).toEqual(["Тухла", "климатик", "Асансьор", "Паркинг"]);
+
+    await user.click(screen.getByRole("button", { name: "↓" }));
+    expect(screen.getByRole("button", { name: "↑" })).toHaveAccessibleDescription("Сортиране възходящо");
+    expect(listedNames()).toEqual(["Паркинг", "Асансьор", "климатик", "Тухла"]);
+  });
+
+  it("offers 'Изчисти филтри' when only the category filter is set", async () => {
+    const { user } = await renderScreen();
+    await user.selectOptions(screen.getByLabelText("Филтър по категория:"), "Сграда (1)");
+
+    expect(screen.getByRole("button", { name: "Изчисти филтри" })).toBeInTheDocument();
+  });
+
+  it("offers 'Изчисти филтри' when only the sort field is changed", async () => {
+    const { user } = await renderScreen();
+    await user.selectOptions(screen.getByLabelText("Сортиране по:"), "Име (български)");
+
+    expect(screen.getByRole("button", { name: "Изчисти филтри" })).toBeInTheDocument();
+  });
+
+  it("offers 'Изчисти филтри' when only the sort direction is changed", async () => {
+    const { user } = await renderScreen();
+    await user.click(screen.getByRole("button", { name: "↑" }));
+
+    expect(screen.getByRole("button", { name: "Изчисти филтри" })).toBeInTheDocument();
+  });
+
+  it("keeps features of the same category in server order, in both directions", async () => {
+    const { user } = await renderScreen([PARKING, ELEVATOR, GARDEN]);
+    await user.selectOptions(screen.getByLabelText("Сортиране по:"), "Категория");
+    expect(listedNames()).toEqual(["Асансьор", "Паркинг", "Градина"]);
+
+    await user.click(screen.getByRole("button", { name: "↑" }));
+    expect(listedNames()).toEqual(["Паркинг", "Градина", "Асансьор"]);
+  });
 });
 
 describe("FeaturesManager – create", () => {
@@ -246,7 +299,8 @@ describe("FeaturesManager – create", () => {
     await openCreateForm(user);
     const name = screen.getByLabelText("Име (български) *");
 
-    await user.type(name, "а".repeat(101));
+    await user.click(name);
+    await user.paste("а".repeat(101));
     await user.click(screen.getByRole("button", { name: "Създай характеристика" }));
     expect(screen.getByText("Българското име не може да бъде повече от 100 символа")).toBeInTheDocument();
     expect(backend.all()).toHaveLength(0);
@@ -350,6 +404,32 @@ describe("FeaturesManager – create", () => {
     expect(screen.getByLabelText("Име (български) *")).toHaveValue("");
     expect(backend.all()).toHaveLength(0);
   });
+
+  it("stores the form's defaults when only the Bulgarian name is filled in", async () => {
+    const { user, backend } = await renderScreen([]);
+    await openCreateForm(user);
+    await user.type(screen.getByLabelText("Име (български) *"), "Гараж");
+    await user.click(screen.getByRole("button", { name: "Създай характеристика" }));
+
+    await waitFor(() =>
+      expect(backend.find("Гараж")).toMatchObject({ category: "interior", sort_order: 0, is_active: true })
+    );
+  });
+
+  it("quirk: when the reload after a save fails, the form closes and the old list stays without the new feature", async () => {
+    const { user, backend } = await renderScreen([PARKING]);
+    backend.failNext("GET", 500);
+    await openCreateForm(user);
+    await user.type(screen.getByLabelText("Име (български) *"), "Гараж");
+    await user.click(screen.getByRole("button", { name: "Създай характеристика" }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Нова характеристика" })).not.toBeInTheDocument();
+      expect(listedNames()).toEqual(["Паркинг"]);
+    });
+    expect(backend.find("Гараж")).toBeDefined();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });
 
 describe("FeaturesManager – edit", () => {
@@ -391,6 +471,15 @@ describe("FeaturesManager – edit", () => {
     expect(screen.getByRole("heading", { name: "Редактиране на характеристика" })).toBeInTheDocument();
     expect(screen.getByLabelText("Име (български) *")).toHaveValue("Паркинг");
   });
+
+  it("shows a missing English name and icon as empty fields", async () => {
+    const { user } = await renderScreen();
+    await user.click(screen.getByRole("button", { name: "Редактирай климатик" }));
+
+    expect(screen.getByLabelText("Име (английски)")).toHaveValue("");
+    expect(screen.getByLabelText("Икона (Lucide)")).toHaveValue("");
+    expect(screen.getByLabelText("Активна характеристика")).not.toBeChecked();
+  });
 });
 
 describe("FeaturesManager – activation", () => {
@@ -404,6 +493,19 @@ describe("FeaturesManager – activation", () => {
     await user.click(within(rowOf("Паркинг")).getByRole("button", { name: "Неактивна" }));
     await waitFor(() => expect(within(rowOf("Паркинг")).getByRole("button", { name: "Активна" })).toBeInTheDocument());
     expect(backend.find("Паркинг")!.is_active).toBe(true);
+  });
+
+  it("quirk: a failed change leaves the feature as it was with no message, and clicking again works", async () => {
+    const { user, backend } = await renderScreen();
+    backend.failNext("PUT", 500);
+    await user.click(within(rowOf("Паркинг")).getByRole("button", { name: "Активна" }));
+    expect(within(rowOf("Паркинг")).getByRole("button", { name: "Активна" })).toBeInTheDocument();
+    expect(backend.find("Паркинг")!.is_active).toBe(true);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.click(within(rowOf("Паркинг")).getByRole("button", { name: "Активна" }));
+    await waitFor(() => expect(within(rowOf("Паркинг")).getByRole("button", { name: "Неактивна" })).toBeInTheDocument());
+    expect(backend.find("Паркинг")!.is_active).toBe(false);
   });
 });
 

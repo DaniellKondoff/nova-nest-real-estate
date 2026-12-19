@@ -79,7 +79,7 @@ Test rules:
 
 The tests are **not** skipped. Each one has to pass on the unchanged code. If one fails, you described the behaviour wrongly: re-read the code and fix the test, never the code.
 
-Gate: `npx vitest run <file>` green. The suite must stay under 5 s of test time, with no test over 300 ms; check with `--reporter=verbose`. Then `npm test`, `npm run type-check` and `npm run lint`, all green.
+Gate: `npx vitest run <file>` green. The suite must stay under 5 s of test time, with no test over 400 ms; check with `--reporter=verbose` while nothing else is running. Set user-event up with `userEvent.setup({ delay: null })`, or its timer waits (about 15 ms per step on Windows) use up the budget. Then `npm test`, `npm run type-check` and `npm run lint`, all green.
 
 ## Stage 4. Mutation baseline (F1, C4, N4)
 
