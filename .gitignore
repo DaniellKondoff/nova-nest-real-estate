@@ -45,3 +45,7 @@ next-env.d.ts
 
 # graphify knowledge graph (local, rebuild with `npm run graph`)
 graphify-out/
+
+# mutation testing (Stryker) reports and sandboxes
+/reports/
+.stryker-tmp/

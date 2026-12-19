@@ -27,6 +27,7 @@ npm run start        # Start production server
 npm run lint         # Run ESLint
 npm run type-check   # Run TypeScript type checking without emitting files
 npm run test         # Run the Vitest suite once (npm run test:watch to watch)
+npm run test:mutation -- --mutate <file>  # Stryker mutation run on one file (80% break threshold, see stryker.config.json)
 npm run ci           # Run type-check, lint, tests, and build (for CI/CD pipelines)
 ```
 

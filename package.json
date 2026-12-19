@@ -15,6 +15,7 @@
     "test:ci": "vitest run",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:mutation": "stryker run",
     "graph": "graphify extract . --code-only && graphify cluster-only . --no-label",
     "graph:update": "graphify update ."
   },
@@ -46,6 +47,9 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@stryker-mutator/api": "~9.6.1",
+    "@stryker-mutator/core": "~9.6.1",
+    "@stryker-mutator/vitest-runner": "~9.6.1",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.15",
     "@testing-library/dom": "^10.4.2",
