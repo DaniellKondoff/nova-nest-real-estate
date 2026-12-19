@@ -23,11 +23,18 @@ export interface CategoryDraft {
 
 export type CategoryDraftErrors = FieldErrors<CategoryDraft>;
 
+/** What the API stores. An optional text that is missing or "" means there is none. */
+export type CategoryData = Omit<CategoryDraft, "name_en" | "icon"> & Partial<Pick<CategoryDraft, "name_en" | "icon">>;
+
 export const CATEGORY_NAME_MAX_LENGTH = 50;
 
 export const CATEGORY_MESSAGES = {
   nameRequired: "Българското име е задължително",
   nameTooLong: `Българското име не може да бъде повече от ${CATEGORY_NAME_MAX_LENGTH} символа`,
+  idInvalid: "Невалиден ID на категория",
+  notFound: "Категорията не е намерена",
+  slugTaken: "Категория с този slug вече съществува",
+  inUse: "Не можете да изтриете категория, която има свързани имоти",
 } as const;
 
 export const EMPTY_CATEGORY_DRAFT: Readonly<CategoryDraft> = {

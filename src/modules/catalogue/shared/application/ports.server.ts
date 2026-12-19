@@ -13,6 +13,11 @@ export interface CatalogueRepository<Term, CreateData, UpdateData> {
   delete(id: number): Promise<void>;
 }
 
+/** Finds the term that has a slug. Repositories of terms with a slug implement it too. */
+export interface SlugLookup {
+  findIdBySlug(slug: string): Promise<number | null>;
+}
+
 /** Whether any listing refers to a term. */
 export interface ListingUsage {
   isUsed(id: number): Promise<boolean>;

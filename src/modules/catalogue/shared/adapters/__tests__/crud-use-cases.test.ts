@@ -143,6 +143,73 @@ describe("crud use cases – remove", () => {
   });
 });
 
+describe("crud use cases – unique slug", () => {
+  type Page = { id: number; slug: string; title: string };
+  type PageData = Omit<Page, "id">;
+
+  const HOME: Page = { id: 1, slug: "home", title: "Начало" };
+  const ABOUT: Page = { id: 2, slug: "about", title: "За нас" };
+  const SLUG_TAKEN = { kind: "slug-taken", message: "Заето" };
+
+  function setUpPages() {
+    const repository = createInMemoryRepository<Page, PageData, Partial<PageData>>({
+      seed: [HOME, ABOUT],
+      toTerm: (id, data) => ({ id, ...data }),
+      applyUpdate: (page, data) => ({ ...page, ...data }),
+    });
+    const useCases = createCrudUseCases({
+      repository,
+      usage: { isUsed: async () => false },
+      cache: { invalidate() {} },
+      parseCreate: parse<PageData>,
+      parseUpdate: parse<Partial<PageData>>,
+      messages: { notFound: "Няма такъв", inUse: "Използва се" },
+      uniqueSlug: {
+        lookup: {
+          findIdBySlug: async (slug) => (await repository.list()).find((page) => page.slug === slug)?.id ?? null,
+        },
+        slugOf: (page) => page.slug,
+        takenMessage: "Заето",
+      },
+    });
+    return { repository, useCases };
+  }
+
+  it("creates a term with a free slug", async () => {
+    expect(await setUpPages().useCases.create({ slug: "contact", title: "Контакти" })).toMatchObject({ id: 3 });
+  });
+
+  it("stores nothing when the slug of a new term is taken", async () => {
+    const { repository, useCases } = setUpPages();
+
+    await expect(useCases.create({ slug: "home", title: "Друго" })).rejects.toMatchObject(SLUG_TAKEN);
+    expect(await repository.list()).toEqual([HOME, ABOUT]);
+  });
+
+  it("changes nothing when an update takes the slug of another term", async () => {
+    const { repository, useCases } = setUpPages();
+
+    await expect(useCases.update(HOME.id, { slug: "about" })).rejects.toMatchObject(SLUG_TAKEN);
+    expect(await repository.list()).toEqual([HOME, ABOUT]);
+  });
+
+  it("lets an update send the term's own slug, a free slug or no slug", async () => {
+    const { useCases } = setUpPages();
+
+    expect(await useCases.update(HOME.id, { slug: "home", title: "Първа" })).toMatchObject({ title: "Първа" });
+    expect(await useCases.update(HOME.id, { slug: "start" })).toMatchObject({ slug: "start" });
+    expect(await useCases.update(HOME.id, { title: "Начална" })).toMatchObject({ slug: "start", title: "Начална" });
+  });
+
+  it("reports an invalid body first, then an unknown id, then a taken slug", async () => {
+    const { useCases } = setUpPages();
+
+    await expect(useCases.create("невалидно")).rejects.toMatchObject(INVALID);
+    await expect(useCases.update(UNKNOWN_ID, "невалидно")).rejects.toMatchObject(INVALID);
+    await expect(useCases.update(UNKNOWN_ID, { slug: "about" })).rejects.toMatchObject(NOT_FOUND);
+  });
+});
+
 describe("in-memory repository", () => {
   it("gives every new term a different id, also when it starts empty", async () => {
     const repository = createInMemoryRepository<Term, Data, Partial<Data>>({

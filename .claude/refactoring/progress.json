@@ -124,6 +124,12 @@
         "src/modules/catalogue/categories/ui/CategoryForm.tsx",
         "src/modules/catalogue/categories/ui/category-columns.tsx"
       ]
+    },
+    "C8": {
+      "status": "done",
+      "finishedAt": "2026-12-19T18:58:42.189Z",
+      "base": "8545027",
+      "dbChecked": false
     }
   }
 }

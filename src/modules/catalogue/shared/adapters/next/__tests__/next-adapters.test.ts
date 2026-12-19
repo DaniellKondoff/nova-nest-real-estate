@@ -2,7 +2,28 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { CatalogueError, type CatalogueErrorKind } from "@/modules/catalogue/shared/domain";
-import { errorResponse, parseId, parseWith, requiredTextSchema } from "..";
+import { errorResponse, parseId, parseWith, requiredTextSchema, slugSchema } from "..";
+
+describe("slugSchema", () => {
+  const messagesFor = (value: unknown) => slugSchema.safeParse(value).error?.issues.map((issue) => issue.message);
+
+  it("accepts small Latin letters, digits and hyphens", () => {
+    expect(slugSchema.parse("dvustaen-2")).toBe("dvustaen-2");
+  });
+
+  it("rejects other characters, also a slug of only spaces", () => {
+    const invalid = ["Slug може да съдържа само малки букви, цифри и тирета"];
+    expect(messagesFor("Гараж")).toEqual(invalid);
+    expect(messagesFor("   ")).toEqual(invalid);
+  });
+
+  it("reports an empty slug as missing first, then as invalid", () => {
+    expect(messagesFor("")).toEqual([
+      "Slug е задължителен",
+      "Slug може да съдържа само малки букви, цифри и тирета",
+    ]);
+  });
+});
 
 describe("errorResponse", () => {
   it.each<[CatalogueErrorKind, number]>([
