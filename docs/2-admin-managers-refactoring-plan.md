@@ -197,7 +197,7 @@ src/app/api/admin/<x>/route.ts, [id]/route.ts
                        inline auth (unchanged), then parse -> service.<useCase>() -> toResponse()
 ```
 
-**Dependency rules** (enforced by ESLint `no-restricted-imports` overrides in `eslint.config.mjs`, set as errors for `src/modules/**`):
+**Dependency rules** (enforced by ESLint `import/no-restricted-paths` overrides in `eslint.config.mjs`, set as errors for `src/modules/**`):
 
 1. `domain/` imports nothing outside its own `domain/` and `shared/domain/`: no React, Next, Supabase, Zod or `@/lib`.
 2. `application/` imports only `domain/` (own and shared). Ports are types; no `fetch`, no Supabase.
@@ -243,18 +243,20 @@ Three layers of tests, each with a different job. The characterisation suites ar
 
 ## Step-by-step plan
 
-The phases follow the bounded contexts: each phase takes one context (Features, then Categories, then Neighborhoods) all the way from tests to server, in small steps. After each phase one screen and its API are fully on the new architecture, and the other two are untouched. Phase 0 prepares the tooling and starts from master \`eabf267\`; phase 4 wraps up.
+The phases follow the bounded contexts: each phase takes one context (Features, then Categories, then Neighborhoods) all the way from tests to server, in small steps. After each phase one screen and its API are fully on the new architecture, and the other two are untouched. Phase 0 prepares the tooling and starts from master `eabf267`; phase 4 wraps up.
 
 33 steps in 5 phases. The shared kernel grows only when a context needs it: Features creates it, Categories adds the slug rule and the slug-uniqueness policy, Neighborhoods only uses what is there.
 
 **Gate for every step**: `npm test` green with no characterisation test edited, `npm run type-check`, `npm run lint` (including the module boundary rules from step 0.2), and a click-through of the touched tab on Настройки. Steps marked **M** also run Stryker on the files they touched and need a score of at least 80 %. Steps marked **DB** also need Daniel’s manual CRUD check against Supabase on his local dev server.
 
-### Phase 0: Foundations (tooling only)
+### Phase 0: Foundations (tooling only), done
+
+**Done** on 19 Dec 2026, commit `095de42` on `dev/ai-refactoring`. Stryker is pinned to `~9.6.1` because 10.x needs Node 22 and CI runs Node 20. The layer rules use `import/no-restricted-paths` zones plus `no-restricted-imports` for framework packages; all 10 deliberately bad imports in throw-away files were caught. Run a mutation test with `npm run test:mutation -- --mutate <file>`.
 
 | # | Step | What changes | Proof |
 | --- | --- | --- | --- |
 | 0.1 | Stryker set-up | Dev deps `@stryker-mutator/core` + `@stryker-mutator/vitest-runner`; `stryker.config.json`; script `test:mutation`; ignore plugin for `className` and `console.error`; `reports/` git-ignored | A dry run on one small file works |
-| 0.2 | Module boundary lint | `no-restricted-imports` overrides in `eslint.config.mjs`, as errors, for the 6 dependency rules under `src/modules/catalogue/**` (they apply as soon as the first file lands there) | Lint green; a throw-away file with a bad import (React in `domain/`) fails, then is removed |
+| 0.2 | Module boundary lint | import/no-restricted-paths zones + `no-restricted-imports` overrides in `eslint.config.mjs`, as errors, for the 6 dependency rules under `src/modules/catalogue/**` (they apply as soon as the first file lands there) | Lint green; a throw-away file with a bad import (React in `domain/`) fails, then is removed |
 
 ### Phase 1: Features context
 
@@ -297,10 +299,10 @@ Run the `characterisation-tester` agent for C1 to C4. Quirks to pin are in the Q
 | N2 | In-memory backend | `neighborhoods-backend.ts`: order by `name_bg`, slug-conflict 400s, `"" → null`, the `0 → null` coordinate quirk | Used by N3 |
 | N3 | Characterisation suite | `NeighborhoodsManager.characterisation.test.tsx`, about 25 tests | Green on unchanged code, under 5 s |
 | N4 **M** | Mutation baseline | Stryker on `NeighborhoodsManager.tsx` | ≥ 80 %, survivors documented |
-| N5 **M** | Neighborhoods domain | Move `generateSlug` from `@/lib/utils` into `shared/domain/slug.ts` and re-export it there (4 other callers keep working). `catalogue/neighborhoods/domain`: `Neighborhood` (no `any`: `Json` for amenities and transport\_info), `NeighborhoodDraft` (strings as in the form), `coordinates.ts`, `validateNeighborhoodDraft`, `toNeighborhoodBody` keeping the \` |  |
+| N5 **M** | Neighborhoods domain | Move `generateSlug` from `@/lib/utils` into `shared/domain/slug.ts` and re-export it there (4 other callers keep working). `catalogue/neighborhoods/domain`: `Neighborhood` (no `any`: `Json` for amenities and transport\_info), `NeighborhoodDraft` (strings as in the form), `coordinates.ts`, `validateNeighborhoodDraft`, `toNeighborhoodBody` keeping today’s mapping (an empty field is sent as undefined) and sending coordinates only when both are filled | Unit tests, including the “can’t clear a field on edit” quirk at body level |
 | N6 | Neighborhoods state | `neighborhoodGateway`, `useNeighborhoodsManager` (no `toggleActive`, `onFieldChange` name\_en → slug) | Contract + characterisation green |
 | N7 **M** | Neighborhoods UI on the kit | `NeighborhoodForm` (textarea, number inputs, SEO row), `neighborhood-columns` (coordinates as `toFixed(4)`, hidden when 0), composition root, re-export | Characterisation green + visual check |
-| N8 **DB** | Neighborhoods server | `SupabaseNeighborhoodRepository` with all 12 columns listed, usage via `properties.neighborhood_id`, tag `neighborhoods`, insert keeps \` |  |
+| N8 **DB** | Neighborhoods server | `SupabaseNeighborhoodRepository` with all 12 columns listed, usage via `properties.neighborhood_id`, tag `neighborhoods`, insert keeps today’s falsy-to-null mapping (so 0 coordinates become null); routes delegate | Unit tests + manual check incl. coordinates |
 | N9 **M** | Close the Neighborhoods context | Stryker over `catalogue/neighborhoods/**`; update the CLAUDE.md section | ≥ 80 %; Daniel’s review |
 
 ### Phase 4: Wrap-up
