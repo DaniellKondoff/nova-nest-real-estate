@@ -6,55 +6,28 @@ import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { Plus, Edit2, Trash2, Eye, EyeOff } from "lucide-react";
-
-interface Feature {
-  id: number;
-  name_bg: string;
-  name_en?: string;
-  category: "interior" | "exterior" | "building" | "location" | "buildingType";
-  icon?: string;
-  is_active: boolean;
-  sort_order: number;
-  created_at: string;
-}
-
-interface FeatureFormData {
-  name_bg: string;
-  name_en: string;
-  category: "interior" | "exterior" | "building" | "location" | "buildingType";
-  icon: string;
-  is_active: boolean;
-  sort_order: number;
-}
-
-const initialFormData: FeatureFormData = {
-  name_bg: "",
-  name_en: "",
-  category: "interior",
-  icon: "",
-  is_active: true,
-  sort_order: 0,
-};
-
-const categoryLabels = {
-  interior: "Интериор",
-  exterior: "Екстериор", 
-  building: "Сграда",
-  location: "Локация",
-  buildingType: "Тип сграда"
-};
+import {
+  EMPTY_FEATURE_DRAFT,
+  FEATURE_CATEGORIES,
+  FEATURE_CATEGORY_LABELS,
+  featureToDraft,
+  validateFeatureDraft,
+  type Feature,
+  type FeatureDraft,
+  type FeatureDraftErrors,
+} from "@/modules/catalogue/features";
 
 export default function FeaturesManager() {
   const [features, setFeatures] = useState<Feature[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingFeature, setEditingFeature] = useState<Feature | null>(null);
-  const [formData, setFormData] = useState<FeatureFormData>(initialFormData);
+  const [formData, setFormData] = useState<FeatureDraft>(EMPTY_FEATURE_DRAFT);
   const [showForm, setShowForm] = useState(false);
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; feature: Feature | null }>({
     isOpen: false,
     feature: null,
   });
-  const [errors, setErrors] = useState<Partial<Record<keyof FeatureFormData, string>>>({});
+  const [errors, setErrors] = useState<FeatureDraftErrors>({});
   
   // Filter and sort states
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -109,7 +82,7 @@ export default function FeaturesManager() {
       }
     });
 
-  const handleInputChange = (field: keyof FeatureFormData, value: string | boolean | number) => {
+  const handleInputChange = (field: keyof FeatureDraft, value: string | boolean | number) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     
     // Clear error for this field
@@ -119,18 +92,7 @@ export default function FeaturesManager() {
   };
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<Record<keyof FeatureFormData, string>> = {};
-    
-    if (!formData.name_bg.trim()) {
-      newErrors.name_bg = "Българското име е задължително";
-    } else if (formData.name_bg.length > 100) {
-      newErrors.name_bg = "Българското име не може да бъде повече от 100 символа";
-    }
-    
-    if (formData.sort_order < 0) {
-      newErrors.sort_order = "Сортиращият ред не може да бъде отрицателен";
-    }
-    
+    const newErrors = validateFeatureDraft(formData);
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -168,14 +130,7 @@ export default function FeaturesManager() {
 
   const handleEdit = (feature: Feature) => {
     setEditingFeature(feature);
-    setFormData({
-      name_bg: feature.name_bg,
-      name_en: feature.name_en || "",
-      category: feature.category,
-      icon: feature.icon || "",
-      is_active: feature.is_active,
-      sort_order: feature.sort_order,
-    });
+    setFormData(featureToDraft(feature));
     setShowForm(true);
   };
 
@@ -218,7 +173,7 @@ export default function FeaturesManager() {
   };
 
   const resetForm = () => {
-    setFormData(initialFormData);
+    setFormData(EMPTY_FEATURE_DRAFT);
     setEditingFeature(null);
     setShowForm(false);
     setErrors({});
@@ -289,11 +244,11 @@ export default function FeaturesManager() {
                 <option value="all">
                   Всички категории ({features.length})
                 </option>
-                {Object.entries(categoryLabels).map(([value, label]) => {
-                  const count = features.filter(f => f.category === value).length;
+                {FEATURE_CATEGORIES.map((category) => {
+                  const count = features.filter(f => f.category === category).length;
                   return (
-                    <option key={value} value={value}>
-                      {label} ({count})
+                    <option key={category} value={category}>
+                      {FEATURE_CATEGORY_LABELS[category]} ({count})
                     </option>
                   );
                 })}
@@ -391,12 +346,12 @@ export default function FeaturesManager() {
                 <select
                   id="feature-category"
                   value={formData.category}
-                  onChange={(e) => handleInputChange("category", e.target.value as FeatureFormData["category"])}
+                  onChange={(e) => handleInputChange("category", e.target.value as FeatureDraft["category"])}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
-                  {Object.entries(categoryLabels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
+                  {FEATURE_CATEGORIES.map((category) => (
+                    <option key={category} value={category}>
+                      {FEATURE_CATEGORY_LABELS[category]}
                     </option>
                   ))}
                 </select>
@@ -528,7 +483,7 @@ export default function FeaturesManager() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {categoryLabels[feature.category]}
+                        {FEATURE_CATEGORY_LABELS[feature.category]}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

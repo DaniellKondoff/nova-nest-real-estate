@@ -1,16 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/supabase/server";
 import { z } from "zod";
+import {
+  FEATURE_CATEGORIES,
+  FEATURE_MESSAGES,
+  FEATURE_NAME_MAX_LENGTH,
+  FEATURE_SORT_ORDER_MIN,
+} from "@/modules/catalogue/features";
 
 const FeatureUpdateSchema = z.object({
-  name_bg: z.string().min(1, "Българското име е задължително").max(100, "Българското име не може да бъде повече от 100 символа").optional(),
+  name_bg: z.string().min(1, FEATURE_MESSAGES.nameRequired).max(FEATURE_NAME_MAX_LENGTH, FEATURE_MESSAGES.nameTooLong).optional(),
   name_en: z.string().optional(),
-  category: z.enum(["interior", "exterior", "building", "location", "buildingType"], {
-    message: "Невалидна категория"
+  category: z.enum(FEATURE_CATEGORIES, {
+    message: FEATURE_MESSAGES.categoryInvalid
   }).optional(),
   icon: z.string().optional(),
   is_active: z.boolean().optional(),
-  sort_order: z.number().int().min(0).optional(),
+  sort_order: z.number().int().min(FEATURE_SORT_ORDER_MIN).optional(),
 });
 
 export async function GET(
