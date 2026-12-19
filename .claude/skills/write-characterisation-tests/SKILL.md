@@ -11,7 +11,9 @@ This skill is the procedure for working with Daniel in a session. The `character
 
 ## Before you start
 
-Run `git status --short` first. If there is uncommitted work, build on top of it, leave it as it is, and name it in the report. Never commit, stash or discard it.
+Run `git status --short` and `node .claude/refactoring/harness.mjs status` first. If your step (or range) is already active, resume it: build on its uncommitted work, leave it as it is, and name it in the report. Never commit, stash or discard it. Otherwise start it with `harness start C1..C4` / `N1..N4` for the whole flow, `harness start <id>` for one step, or `harness start F1`. If `start` refuses (plan order, an uncommitted previous step), stop and report.
+
+The harness and its hooks (see `.claude/skills/refactor-catalogue-step/references/harness.md`) keep the active steps to the screen's component, fake, suite and report, and refuse `vi.mock`, test ids, class assertions, skipped tests and `src/modules` imports in characterisation suites. When all stages pass, run `harness gate` (tests, type-check, lint and Stryker on the screen; the score counts **without** timeouts) and `harness finish`, and leave the changes uncommitted.
 
 Then read:
 - `CLAUDE.md`, especially the "Tests" section and the commands. If `graphify-out/graph.json` exists, follow the graphify rule.
@@ -113,7 +115,7 @@ The suite talks to the MSW fake, so it can't notice a change in the real routes.
 - the decisions you made yourself, and what Daniel should look at first
 - a manual check list for Daniel on his real database: which tab, which actions, and what he should see
 
-End with a short summary: tests added, score, runtime, new quirks, the files changed (`git status --short`), the manual checks, and the next plan step. Don't commit.
+End with a short summary: tests added, score, runtime, new quirks, the files changed (`git status --short`), the manual checks, and the next plan step. Don't commit, and don't run `harness record` or `abort`: those are Daniel's.
 
 ## Anti-patterns to refuse
 

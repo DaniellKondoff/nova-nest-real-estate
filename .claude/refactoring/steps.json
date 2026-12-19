@@ -1,0 +1,43 @@
+{
+  "$comment": "Step table for docs/2-admin-managers-refactoring-plan.md, read by .claude/refactoring/harness.mjs and .claude/hooks/refactor-guard.mjs. Order = execution order. 'edit' lists the refactor-scope files a step may change; macros: MOD (src/modules/catalogue/<context>/**), SHARED, UI (<X>Manager.tsx), ROUTES, TEST (characterisation suite), FAKE (MSW backend), REPORT (docs/characterisation/<X>Manager.md). Files outside the refactor scope (CLAUDE.md, docs/*.md, other app code) are not restricted by step. Keep in step with the plan when it changes.",
+  "plan": "docs/2-admin-managers-refactoring-plan.md",
+  "steps": [
+    { "id": "0.1", "context": "all", "kind": "tooling", "title": "Stryker set-up", "edit": [] },
+    { "id": "0.2", "context": "all", "kind": "tooling", "title": "Module boundary lint", "edit": [] },
+
+    { "id": "F1", "context": "features", "kind": "baseline", "mutation": true, "title": "Mutation baseline", "edit": ["TEST", "FAKE", "REPORT"], "mutate": ["UI"] },
+    { "id": "F2", "context": "features", "kind": "refactor", "mutation": true, "title": "Features domain", "edit": ["MOD", "SHARED", "UI", "ROUTES", "REPORT"] },
+    { "id": "F3", "context": "features", "kind": "refactor", "mutation": true, "title": "Shared domain kernel", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "F4", "context": "features", "kind": "refactor", "mutation": true, "title": "Features list view", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "F5", "context": "features", "kind": "refactor", "title": "Browser port + HTTP adapter", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "F6", "context": "features", "kind": "refactor", "mutation": true, "title": "Manager state", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "F7", "context": "features", "kind": "refactor", "mutation": true, "title": "UI kit + Features UI split", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "F8", "context": "features", "kind": "refactor", "mutation": true, "title": "Shared server pieces", "edit": ["MOD", "SHARED", "REPORT"] },
+    { "id": "F9", "context": "features", "kind": "server", "db": true, "title": "Features server", "edit": ["MOD", "SHARED", "ROUTES", "REPORT"] },
+    { "id": "F10", "context": "features", "kind": "close", "mutation": true, "title": "Close the Features context", "edit": ["MOD", "SHARED", "REPORT"], "mutate": ["src/modules/catalogue/features/**", "src/modules/catalogue/shared/**"] },
+
+    { "id": "C1", "context": "categories", "kind": "a11y", "group": "categories-characterisation", "title": "Accessible names", "edit": ["UI", "REPORT"] },
+    { "id": "C2", "context": "categories", "kind": "fake", "group": "categories-characterisation", "title": "In-memory backend", "edit": ["FAKE", "REPORT"] },
+    { "id": "C3", "context": "categories", "kind": "suite", "group": "categories-characterisation", "title": "Characterisation suite", "edit": ["TEST", "FAKE", "REPORT"] },
+    { "id": "C4", "context": "categories", "kind": "baseline", "mutation": true, "group": "categories-characterisation", "title": "Mutation baseline", "edit": ["TEST", "FAKE", "REPORT"], "mutate": ["UI"] },
+    { "id": "C5", "context": "categories", "kind": "refactor", "mutation": true, "title": "Categories domain + Slug in the kernel", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "C6", "context": "categories", "kind": "refactor", "title": "Categories state", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "C7", "context": "categories", "kind": "refactor", "mutation": true, "title": "Categories UI on the kit", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "C8", "context": "categories", "kind": "server", "db": true, "title": "Categories server + slug policy", "edit": ["MOD", "SHARED", "ROUTES", "REPORT"] },
+    { "id": "C9", "context": "categories", "kind": "close", "mutation": true, "title": "Close the Categories context", "edit": ["MOD", "SHARED", "REPORT"], "mutate": ["src/modules/catalogue/categories/**", "src/modules/catalogue/shared/**"] },
+
+    { "id": "N1", "context": "neighborhoods", "kind": "a11y", "group": "neighborhoods-characterisation", "title": "Accessible names", "edit": ["UI", "REPORT"] },
+    { "id": "N2", "context": "neighborhoods", "kind": "fake", "group": "neighborhoods-characterisation", "title": "In-memory backend", "edit": ["FAKE", "REPORT"] },
+    { "id": "N3", "context": "neighborhoods", "kind": "suite", "group": "neighborhoods-characterisation", "title": "Characterisation suite", "edit": ["TEST", "FAKE", "REPORT"] },
+    { "id": "N4", "context": "neighborhoods", "kind": "baseline", "mutation": true, "group": "neighborhoods-characterisation", "title": "Mutation baseline", "edit": ["TEST", "FAKE", "REPORT"], "mutate": ["UI"] },
+    { "id": "N5", "context": "neighborhoods", "kind": "refactor", "mutation": true, "title": "Neighborhoods domain", "edit": ["MOD", "SHARED", "UI", "REPORT", "src/lib/utils.ts"] },
+    { "id": "N6", "context": "neighborhoods", "kind": "refactor", "title": "Neighborhoods state", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "N7", "context": "neighborhoods", "kind": "refactor", "mutation": true, "title": "Neighborhoods UI on the kit", "edit": ["MOD", "SHARED", "UI", "REPORT"] },
+    { "id": "N8", "context": "neighborhoods", "kind": "server", "db": true, "title": "Neighborhoods server", "edit": ["MOD", "SHARED", "ROUTES", "REPORT"] },
+    { "id": "N9", "context": "neighborhoods", "kind": "close", "mutation": true, "title": "Close the Neighborhoods context", "edit": ["MOD", "SHARED", "REPORT"], "mutate": ["src/modules/catalogue/neighborhoods/**", "src/modules/catalogue/shared/**"] },
+
+    { "id": "W1", "context": "all", "kind": "wrapup", "title": "Settings page smoke test", "edit": ["src/app/admin/settings/__tests__/**"] },
+    { "id": "W2", "context": "all", "kind": "wrapup", "mutation": true, "title": "Remove dead code", "edit": ["MOD:features", "MOD:categories", "MOD:neighborhoods", "SHARED", "UI:features", "UI:categories", "UI:neighborhoods", "ROUTES:features", "ROUTES:categories", "ROUTES:neighborhoods", "REPORT:features", "REPORT:categories", "REPORT:neighborhoods"], "mutate": ["src/modules/catalogue/**"] },
+    { "id": "W3", "context": "all", "kind": "wrapup", "title": "Document", "edit": ["REPORT:features", "REPORT:categories", "REPORT:neighborhoods"] }
+  ]
+}

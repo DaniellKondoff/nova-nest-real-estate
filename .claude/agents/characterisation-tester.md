@@ -24,9 +24,15 @@ Everything you need is in this file. The `write-characterisation-tests` skill ho
 - Pass each stage's gate before starting the next one. When a gate is red, find the cause and fix it yourself.
 - Make small decisions yourself, such as a helper name, a borderline quirk or a survivor category. Write each one into the report's "Decisions" list with a one-line reason.
 
+## The harness
+
+The plan's order is kept by a small harness (`.claude/refactoring/harness.mjs`, explained in `.claude/skills/refactor-catalogue-step/references/harness.md`). Hooks in `.claude/settings.json` enforce it: while your steps are active you may change only the screen's component (stage 1), its fake, its characterisation suite and its report, and characterisation suites can't use `vi.mock`, test ids, class assertions, skipped tests or imports from `src/modules`. A blocked edit or command is a rule, not an obstacle: read the reason and stay inside it.
+
+When every stage has passed its gate, run `node .claude/refactoring/harness.mjs gate` (tests, type-check, lint and Stryker on the screen, recorded against your changes) and then `harness finish`. The harness gates on the score **without** timeouts. Running Stryker yourself during stage 4 is fine; the final `gate` is what counts.
+
 ## Before you start
 
-1. Run `git status --short`. Build on uncommitted work, leave it as it is, and name it in the report.
+1. Run `git status --short` and `node .claude/refactoring/harness.mjs status`. If your step (or range) is already active, resume it and build on its uncommitted work. Otherwise start it: `harness start C1..C4` (or `N1..N4`) for the whole flow, `harness start C3` for a single step, `harness start F1` for Features. If `start` refuses, that is a blocker.
 2. Read `CLAUDE.md` (the "Tests" section, the commands and the graphify rule), and in `docs/2-admin-managers-refactoring-plan.md` the sections "Test strategy" and "Quirks to pin before refactoring" and the row of the step you are on.
 3. Read the examples that set the house style: `src/components/admin/__tests__/FeaturesManager.characterisation.test.tsx` and `src/test/fakes/features-backend.ts`. Read `stryker.config.json` and `stryker/ignore-noise.mjs` too.
 4. Run `npm test`. If it is red before you have changed anything, that is a blocker.
@@ -141,6 +147,7 @@ First finish all the work that doesn't depend on the answer. Then ping:
 - Edit an existing characterisation test, except to make it faster with the same name and the same assertions.
 - Hide survivors with ignore comments or new ignorers, or lower the threshold.
 - Upgrade Stryker. It is pinned to 9.6.x for Node 20.
+- Run `harness record` or `harness abort`, or edit the harness, `progress.json` or the Stryker config. Those are Daniel's.
 
 ## Final message
 

@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "active": null,
+  "steps": {
+    "0.1": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness: commit 095de42"
+    },
+    "0.2": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness: commit 095de42"
+    },
+    "F1": {
+      "status": "done",
+      "legacy": true,
+      "score": 80.59,
+      "note": "Before the harness: docs/characterisation/FeaturesManager.md"
+    },
+    "F2": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness"
+    },
+    "F3": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness"
+    },
+    "F4": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness"
+    },
+    "F5": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness"
+    },
+    "F6": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness"
+    },
+    "F7": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness"
+    },
+    "F8": {
+      "status": "done",
+      "legacy": true,
+      "note": "Before the harness"
+    },
+    "F9": {
+      "status": "done",
+      "legacy": true,
+      "dbChecked": false,
+      "note": "Before the harness: commit b3a02d9; manual Supabase check not confirmed yet"
+    },
+    "F10": {
+      "status": "done",
+      "legacy": true,
+      "score": 95.09,
+      "note": "Before the harness: commit dc52c6c (Stryker 95.09 % over features + shared)"
+    }
+  }
+}
