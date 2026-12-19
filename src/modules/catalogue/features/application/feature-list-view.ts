@@ -14,6 +14,18 @@ export interface FeatureListQuery {
   direction: SortDirection;
 }
 
+/** The server's own order, without a filter. */
+export const DEFAULT_FEATURE_LIST_QUERY: Readonly<FeatureListQuery> = {
+  category: "all",
+  sortBy: "sort_order",
+  direction: "asc",
+};
+
+export const isDefaultFeatureListQuery = ({ category, sortBy, direction }: FeatureListQuery) =>
+  category === DEFAULT_FEATURE_LIST_QUERY.category &&
+  sortBy === DEFAULT_FEATURE_LIST_QUERY.sortBy &&
+  direction === DEFAULT_FEATURE_LIST_QUERY.direction;
+
 export interface FeatureListView {
   /** The features to show, filtered and sorted. */
   items: Feature[];

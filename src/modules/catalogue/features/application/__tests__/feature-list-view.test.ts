@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import type { Feature } from "@/modules/catalogue/features/domain";
-import { buildFeatureListView, type FeatureListQuery } from "..";
+import {
+  buildFeatureListView,
+  DEFAULT_FEATURE_LIST_QUERY,
+  isDefaultFeatureListQuery,
+  type FeatureListQuery,
+} from "..";
 
 const feature = (overrides: Partial<Feature> & Pick<Feature, "id" | "name_bg">): Feature => ({
   category: "interior",
@@ -117,4 +122,17 @@ describe("buildFeatureListView – counts", () => {
       buildingType: 1,
     });
   });
+});
+
+describe("isDefaultFeatureListQuery", () => {
+  it("is true for no filter, by sort order, ascending", () => {
+    expect(isDefaultFeatureListQuery({ category: "all", sortBy: "sort_order", direction: "asc" })).toBe(true);
+  });
+
+  it.each([{ category: "building" }, { sortBy: "name_bg" }, { direction: "desc" }] as const)(
+    "is false when only one part differs: %o",
+    (change) => {
+      expect(isDefaultFeatureListQuery({ ...DEFAULT_FEATURE_LIST_QUERY, ...change })).toBe(false);
+    }
+  );
 });

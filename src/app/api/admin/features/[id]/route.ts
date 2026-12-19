@@ -6,7 +6,7 @@ import {
   FEATURE_MESSAGES,
   FEATURE_NAME_MAX_LENGTH,
   FEATURE_SORT_ORDER_MIN,
-} from "@/modules/catalogue/features";
+} from "@/modules/catalogue/features/server";
 
 const FeatureUpdateSchema = z.object({
   name_bg: z.string().min(1, FEATURE_MESSAGES.nameRequired).max(FEATURE_NAME_MAX_LENGTH, FEATURE_MESSAGES.nameTooLong).optional(),

@@ -1,145 +1,47 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { Plus, Edit2, Trash2, Eye, EyeOff } from "lucide-react";
 import {
-  EMPTY_FEATURE_DRAFT,
   FEATURE_CATEGORIES,
   FEATURE_CATEGORY_LABELS,
-  buildFeatureListView,
-  featureGateway,
-  featureToDraft,
-  hasErrors,
-  validateFeatureDraft,
-  type Feature,
-  type FeatureDraft,
-  type FeatureDraftErrors,
+  useFeaturesManager,
+  type FeatureCategory,
   type FeatureListQuery,
 } from "@/modules/catalogue/features";
 
 export default function FeaturesManager() {
-  const [features, setFeatures] = useState<Feature[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [editingFeature, setEditingFeature] = useState<Feature | null>(null);
-  const [formData, setFormData] = useState<FeatureDraft>(EMPTY_FEATURE_DRAFT);
-  const [showForm, setShowForm] = useState(false);
-  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; feature: Feature | null }>({
-    isOpen: false,
-    feature: null,
-  });
-  const [errors, setErrors] = useState<FeatureDraftErrors>({});
-  
-  // Filter and sort states
-  const [selectedCategory, setSelectedCategory] = useState<FeatureListQuery["category"]>("all");
-  const [sortBy, setSortBy] = useState<FeatureListQuery["sortBy"]>("sort_order");
-  const [sortOrder, setSortOrder] = useState<FeatureListQuery["direction"]>("asc");
+  const {
+    loading,
+    items: features,
+    list: { items: visibleFeatures, countByCategory },
+    query,
+    changeQuery,
+    resetQuery,
+    isDefaultQuery,
+    form,
+    draft,
+    errors,
+    openCreateForm,
+    openEditForm,
+    changeField,
+    submit,
+    closeForm,
+    toggleActive,
+    deleteTarget,
+    requestDelete,
+    cancelDelete,
+    confirmDelete,
+  } = useFeaturesManager();
+  const isEditing = form.mode === "edit";
 
-  // Load features
-  const loadFeatures = async () => {
-    try {
-      setLoading(true);
-      setFeatures(await featureGateway.list());
-    } catch (error) {
-      console.error("Error loading features:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadFeatures();
-  }, []);
-
-  const { items: visibleFeatures, countByCategory } = buildFeatureListView(features, {
-    category: selectedCategory,
-    sortBy,
-    direction: sortOrder,
-  });
-
-  const handleInputChange = (field: keyof FeatureDraft, value: string | boolean | number) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    
-    // Clear error for this field
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  const validateForm = (): boolean => {
-    const newErrors = validateFeatureDraft(formData);
-    setErrors(newErrors);
-    return !hasErrors(newErrors);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    
-    if (!validateForm()) return;
-    
-    try {
-      if (editingFeature) {
-        await featureGateway.update(editingFeature.id, formData);
-      } else {
-        await featureGateway.create(formData);
-      }
-      await loadFeatures();
-      resetForm();
-    } catch (error) {
-      console.error("Error saving feature:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const handleEdit = (feature: Feature) => {
-    setEditingFeature(feature);
-    setFormData(featureToDraft(feature));
-    setShowForm(true);
-  };
-
-  const handleDelete = async (feature: Feature) => {
-    try {
-      await featureGateway.remove(feature.id);
-      await loadFeatures();
-    } catch (error) {
-      console.error("Error deleting feature:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const toggleActive = async (feature: Feature) => {
-    try {
-      await featureGateway.update(feature.id, { is_active: !feature.is_active });
-      await loadFeatures();
-    } catch (error) {
-      console.error("Error updating feature:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const resetForm = () => {
-    setFormData(EMPTY_FEATURE_DRAFT);
-    setEditingFeature(null);
-    setShowForm(false);
-    setErrors({});
-  };
-
-  const openDeleteModal = (feature: Feature) => {
-    setDeleteModal({ isOpen: true, feature });
-  };
-
-  const closeDeleteModal = () => {
-    setDeleteModal({ isOpen: false, feature: null });
-  };
-
-  const confirmDelete = () => {
-    if (deleteModal.feature) {
-      handleDelete(deleteModal.feature);
-      closeDeleteModal();
-    }
+    submit();
   };
 
   if (loading) {
@@ -166,7 +68,7 @@ export default function FeaturesManager() {
           </Typography>
         </div>
         <Button
-          onClick={() => setShowForm(true)}
+          onClick={openCreateForm}
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
         >
           <Plus className="h-4 w-4" />
@@ -185,8 +87,8 @@ export default function FeaturesManager() {
               </label>
               <select
                 id="features-category-filter"
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value as typeof selectedCategory)}
+                value={query.category}
+                onChange={(e) => changeQuery({ category: e.target.value as FeatureListQuery["category"] })}
                 className="px-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
               >
                 <option value="all">
@@ -207,8 +109,8 @@ export default function FeaturesManager() {
               </label>
               <select
                 id="features-sort-by"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                value={query.sortBy}
+                onChange={(e) => changeQuery({ sortBy: e.target.value as FeatureListQuery["sortBy"] })}
                 className="px-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
               >
                 <option value="sort_order">Сортиращ ред</option>
@@ -217,11 +119,11 @@ export default function FeaturesManager() {
                 <option value="created_at">Дата на създаване</option>
               </select>
               <button
-                onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+                onClick={() => changeQuery({ direction: query.direction === "asc" ? "desc" : "asc" })}
                 className="px-3 py-1.5 border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm font-medium"
-                title={`Сортиране ${sortOrder === "asc" ? "възходящо" : "низходящо"}`}
+                title={`Сортиране ${query.direction === "asc" ? "възходящо" : "низходящо"}`}
               >
-                {sortOrder === "asc" ? "↑" : "↓"}
+                {query.direction === "asc" ? "↑" : "↓"}
               </button>
             </div>
           </div>
@@ -231,13 +133,9 @@ export default function FeaturesManager() {
             <div className="text-sm text-gray-600">
               Показване на {visibleFeatures.length} от {features.length} характеристики
             </div>
-            {(selectedCategory !== "all" || sortBy !== "sort_order" || sortOrder !== "asc") && (
+            {!isDefaultQuery && (
               <button
-                onClick={() => {
-                  setSelectedCategory("all");
-                  setSortBy("sort_order");
-                  setSortOrder("asc");
-                }}
+                onClick={resetQuery}
                 className="text-sm text-blue-600 hover:text-blue-800 font-medium"
               >
                 Изчисти филтри
@@ -248,10 +146,10 @@ export default function FeaturesManager() {
       </div>
 
       {/* Form */}
-      {showForm && (
+      {form.mode !== "closed" && (
         <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <Typography variant="h3" className="text-lg font-medium text-gray-900 mb-6">
-            {editingFeature ? "Редактиране на характеристика" : "Нова характеристика"}
+            {isEditing ? "Редактиране на характеристика" : "Нова характеристика"}
           </Typography>
           
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -262,8 +160,8 @@ export default function FeaturesManager() {
                 </label>
                 <Input
                   id="feature-name-bg"
-                  value={formData.name_bg}
-                  onChange={(e) => handleInputChange("name_bg", e.target.value)}
+                  value={draft.name_bg}
+                  onChange={(e) => changeField("name_bg", e.target.value)}
                   placeholder="Например: Паркинг"
                   className={errors.name_bg ? "border-red-500" : ""}
                 />
@@ -278,8 +176,8 @@ export default function FeaturesManager() {
                 </label>
                 <Input
                   id="feature-name-en"
-                  value={formData.name_en}
-                  onChange={(e) => handleInputChange("name_en", e.target.value)}
+                  value={draft.name_en}
+                  onChange={(e) => changeField("name_en", e.target.value)}
                   placeholder="Например: Parking"
                 />
               </div>
@@ -290,8 +188,8 @@ export default function FeaturesManager() {
                 </label>
                 <select
                   id="feature-category"
-                  value={formData.category}
-                  onChange={(e) => handleInputChange("category", e.target.value as FeatureDraft["category"])}
+                  value={draft.category}
+                  onChange={(e) => changeField("category", e.target.value as FeatureCategory)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   {FEATURE_CATEGORIES.map((category) => (
@@ -308,8 +206,8 @@ export default function FeaturesManager() {
                 </label>
                 <Input
                   id="feature-icon"
-                  value={formData.icon}
-                  onChange={(e) => handleInputChange("icon", e.target.value)}
+                  value={draft.icon}
+                  onChange={(e) => changeField("icon", e.target.value)}
                   placeholder="Например: car"
                 />
               </div>
@@ -322,8 +220,8 @@ export default function FeaturesManager() {
                   id="feature-sort-order"
                   type="number"
                   min="0"
-                  value={formData.sort_order}
-                  onChange={(e) => handleInputChange("sort_order", parseInt(e.target.value) || 0)}
+                  value={draft.sort_order}
+                  onChange={(e) => changeField("sort_order", parseInt(e.target.value) || 0)}
                   placeholder="0"
                   className={errors.sort_order ? "border-red-500" : ""}
                 />
@@ -337,8 +235,8 @@ export default function FeaturesManager() {
               <input
                 type="checkbox"
                 id="is_active"
-                checked={formData.is_active}
-                onChange={(e) => handleInputChange("is_active", e.target.checked)}
+                checked={draft.is_active}
+                onChange={(e) => changeField("is_active", e.target.checked)}
                 className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
               <label htmlFor="is_active" className="text-sm font-medium text-gray-700">
@@ -351,11 +249,11 @@ export default function FeaturesManager() {
                 type="submit" 
                 className="min-w-[160px] font-semibold bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition-colors"
               >
-                {editingFeature ? "Запази промените" : "Създай характеристика"}
+                {isEditing ? "Запази промените" : "Създай характеристика"}
               </Button>
               <Button 
                 type="button" 
-                onClick={resetForm}
+                onClick={closeForm}
                 className="min-w-[100px] bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition-colors"
               >
                 Отказ
@@ -461,14 +359,14 @@ export default function FeaturesManager() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleEdit(feature)}
+                          onClick={() => openEditForm(feature)}
                           aria-label={`Редактирай ${feature.name_bg}`}
                           className="text-blue-600 hover:text-blue-900"
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => openDeleteModal(feature)}
+                          onClick={() => requestDelete(feature)}
                           aria-label={`Изтрий ${feature.name_bg}`}
                           className="text-red-600 hover:text-red-900"
                         >
@@ -486,12 +384,12 @@ export default function FeaturesManager() {
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={deleteModal.isOpen}
-        propertyTitle={deleteModal.feature?.name_bg || ""}
-        onCancel={closeDeleteModal}
+        isOpen={deleteTarget !== null}
+        propertyTitle={deleteTarget?.name_bg || ""}
+        onCancel={cancelDelete}
         onConfirm={confirmDelete}
         title="Изтриване на характеристика"
-        message={`Сигурни ли сте, че искате да изтриете характеристиката "${deleteModal.feature?.name_bg}"? Това действие не може да бъде отменено.`}
+        message={`Сигурни ли сте, че искате да изтриете характеристиката "${deleteTarget?.name_bg}"? Това действие не може да бъде отменено.`}
       />
     </div>
   );
