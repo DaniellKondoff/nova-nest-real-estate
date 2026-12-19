@@ -7,7 +7,7 @@ description: Pin down what an existing screen does today with behaviour-only cha
 
 Characterisation tests describe what the code does **today**, odd parts included, so it can be refactored without changing behaviour. They are not a spec of what it should do. Every test passes on the unchanged code from the start. Their strength is proven by mutation testing, not by watching them fail first.
 
-This skill is the procedure. The `characterisation-tester` agent runs the same procedure on its own. The reasoning behind the rules is in [references/sources.md](references/sources.md).
+This skill is the procedure for working with Daniel in a session. The `characterisation-tester` agent (`.claude/agents/characterisation-tester.md`) holds the same procedure in full and runs it on its own. When a rule changes, change it in both files. The reasoning behind the rules is in [references/sources.md](references/sources.md).
 
 ## Before you start
 
@@ -88,7 +88,7 @@ Gate: `npx vitest run <file>` green. The suite must stay under 5 s of test time,
 Later refactoring steps marked **M** use this stage too, with every file they touched in one comma-separated `--mutate`.
 
 - Run `npm run test:mutation -- --mutate src/components/admin/<X>Manager.tsx --reporters clear-text,progress,html,json`. The config's default `mutate` covers only `src/modules/catalogue`, so always pass `--mutate` for the screen. The `json` reporter writes `reports/mutation/mutation.json` for you to read. Stryker is pinned to 9.6.x for Node 20, so don't upgrade it. Run it on its own: on a busy machine mutants time out, and Stryker counts a timeout as caught.
-- The ignorers already skip `className` attributes and `console.*` calls. Bulgarian text mutants stay in, because the tests read visible text. Don't add new ignorers or `// Stryker disable` comments without a reason written into the report.
+- The ignorers already skip `className` attributes and `console.*` calls. Bulgarian text mutants stay in, because the tests read visible text. Don't add new ignorers or `// Stryker disable` comments.
 - Handle each surviving or no-coverage mutant one of three ways:
   - **Missing test:** add or tighten a behaviour test under the same rules as stage 3. Never assert on internals just to kill a mutant. If the gap is in a unit or contract test, fix it there.
   - **Equivalent:** no difference a user or the backend could observe (for example, a mutated default that is overwritten before it is used, a comparator that returns 0 or 1 for ties and gives the same order, or an error text that only goes to the console). Record it in the report with a one-line reason.
