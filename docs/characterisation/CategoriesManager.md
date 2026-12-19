@@ -176,6 +176,14 @@ Lines refer to the files after C5. All are equivalent except the one marked real
 | `category.ts` 73, 76, 77 | 192, 197, 200, 201 | 4 | Dead steps in the slug, kept as they were: every run of spaces is already one hyphen and typed hyphens are gone, so `--+` and `trim()` find nothing, and `/\s/g` gives double hyphens that the next line merges |
 | `CategoriesManager.tsx` 22 | 2 | 1 | **Real, not testable here.** The first frame would show an empty table instead of "Зареждане...". A hook test of the initial state (C6) would catch it |
 
+## After C7: UI on the shared kit
+
+C7 split the screen into `CategoryForm`, `category-columns` and the `CategoriesManager` composition root in `src/modules/catalogue/categories/ui/`; `src/components/admin/CategoriesManager.tsx` is a one-line re-export. Stryker ran on the changed files: 54 of 54 mutants killed, **100 %**, no timeouts and no survivors.
+
+A throwaway test compared the old and new markup in nine states (loading, empty, list, new form, form with errors, after typing, edit form, delete dialog, dialog closed). Inside `<body>` everything is the same.
+
+One difference outside the screen's own markup: the old, always mounted delete dialog set `overflow: unset` on `<body>` as soon as the tab re-rendered. `DeleteTermDialog` mounts only when it opens, so the body keeps its `overflow-x: clip` from `globals.css` until the first dialog opens. It can only show when the page is wider than the window. The Features tab uses the same dialog.
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running.

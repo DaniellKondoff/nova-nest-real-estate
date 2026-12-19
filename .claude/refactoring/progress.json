@@ -111,6 +111,19 @@
       "status": "done",
       "finishedAt": "2026-12-19T18:49:13.941Z",
       "base": "475f084"
+    },
+    "C7": {
+      "status": "done",
+      "finishedAt": "2026-12-19T18:53:23.593Z",
+      "base": "ce5f419",
+      "score": 100,
+      "mutated": [
+        "src/components/admin/CategoriesManager.tsx",
+        "src/modules/catalogue/categories/index.ts",
+        "src/modules/catalogue/categories/ui/CategoriesManager.tsx",
+        "src/modules/catalogue/categories/ui/CategoryForm.tsx",
+        "src/modules/catalogue/categories/ui/category-columns.tsx"
+      ]
     }
   }
 }
