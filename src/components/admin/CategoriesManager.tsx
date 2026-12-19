@@ -257,10 +257,11 @@ export default function CategoriesManager() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="category-name-bg" className="block text-sm font-medium text-gray-700 mb-1">
                   Име (български) *
                 </label>
                 <Input
+                  id="category-name-bg"
                   value={formData.name_bg}
                   onChange={(e) => handleInputChange("name_bg", e.target.value)}
                   placeholder="Например: Апартаменти"
@@ -272,10 +273,11 @@ export default function CategoriesManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="category-name-en" className="block text-sm font-medium text-gray-700 mb-1">
                   Име (английски)
                 </label>
                 <Input
+                  id="category-name-en"
                   value={formData.name_en}
                   onChange={(e) => handleInputChange("name_en", e.target.value)}
                   placeholder="Например: Apartments"
@@ -283,10 +285,11 @@ export default function CategoriesManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="category-slug" className="block text-sm font-medium text-gray-700 mb-1">
                   Slug *
                 </label>
                 <Input
+                  id="category-slug"
                   value={formData.slug}
                   onChange={(e) => handleInputChange("slug", e.target.value)}
                   placeholder="apartments"
@@ -298,10 +301,11 @@ export default function CategoriesManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="category-icon" className="block text-sm font-medium text-gray-700 mb-1">
                   Икона (Lucide)
                 </label>
                 <Input
+                  id="category-icon"
                   value={formData.icon}
                   onChange={(e) => handleInputChange("icon", e.target.value)}
                   placeholder="Например: home"
@@ -312,12 +316,12 @@ export default function CategoriesManager() {
             <div className="flex items-center space-x-2">
               <input
                 type="checkbox"
-                id="is_active"
+                id="category-is-active"
                 checked={formData.is_active}
                 onChange={(e) => handleInputChange("is_active", e.target.checked)}
                 className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
               />
-              <label htmlFor="is_active" className="text-sm font-medium text-gray-700">
+              <label htmlFor="category-is-active" className="text-sm font-medium text-gray-700">
                 Активна категория
               </label>
             </div>
@@ -428,12 +432,14 @@ export default function CategoriesManager() {
                         <button
                           onClick={() => handleEdit(category)}
                           className="text-blue-600 hover:text-blue-900"
+                          aria-label={`Редактирай ${category.name_bg}`}
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => openDeleteModal(category)}
                           className="text-red-600 hover:text-red-900"
+                          aria-label={`Изтрий ${category.name_bg}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

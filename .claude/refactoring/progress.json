@@ -65,6 +65,33 @@
       "legacy": true,
       "score": 95.09,
       "note": "Before the harness: commit dc52c6c (Stryker 95.09 % over features + shared)"
+    },
+    "C1": {
+      "status": "done",
+      "finishedAt": "2026-12-19T18:23:31.114Z",
+      "base": "9f25851"
+    },
+    "C2": {
+      "status": "done",
+      "finishedAt": "2026-12-19T18:23:31.115Z",
+      "base": "9f25851"
+    },
+    "C3": {
+      "status": "done",
+      "finishedAt": "2026-12-19T18:23:31.115Z",
+      "base": "9f25851"
+    },
+    "C4": {
+      "status": "done",
+      "finishedAt": "2026-12-19T18:23:31.115Z",
+      "base": "9f25851",
+      "score": 81.6,
+      "mutated": [
+        "src/components/admin/CategoriesManager.tsx",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }
