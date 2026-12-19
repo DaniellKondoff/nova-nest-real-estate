@@ -25,6 +25,9 @@ export interface FeatureDraft {
 
 export type FeatureDraftErrors = FieldErrors<FeatureDraft>;
 
+/** What the API stores. An optional text that is missing or "" means there is none. */
+export type FeatureData = Omit<FeatureDraft, "name_en" | "icon"> & Partial<Pick<FeatureDraft, "name_en" | "icon">>;
+
 export const FEATURE_NAME_MAX_LENGTH = 100;
 export const FEATURE_SORT_ORDER_MIN = 0;
 
@@ -33,6 +36,9 @@ export const FEATURE_MESSAGES = {
   nameTooLong: `Българското име не може да бъде повече от ${FEATURE_NAME_MAX_LENGTH} символа`,
   categoryInvalid: "Невалидна категория",
   sortOrderNegative: "Сортиращият ред не може да бъде отрицателен",
+  idInvalid: "Невалиден ID на характеристика",
+  notFound: "Характеристиката не е намерена",
+  inUse: "Не можете да изтриете характеристика, която се използва в имоти",
 } as const;
 
 export const EMPTY_FEATURE_DRAFT: Readonly<FeatureDraft> = {
