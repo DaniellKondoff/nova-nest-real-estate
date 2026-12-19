@@ -10,12 +10,14 @@ import {
   EMPTY_FEATURE_DRAFT,
   FEATURE_CATEGORIES,
   FEATURE_CATEGORY_LABELS,
+  buildFeatureListView,
   featureToDraft,
   hasErrors,
   validateFeatureDraft,
   type Feature,
   type FeatureDraft,
   type FeatureDraftErrors,
+  type FeatureListQuery,
 } from "@/modules/catalogue/features";
 
 export default function FeaturesManager() {
@@ -31,9 +33,9 @@ export default function FeaturesManager() {
   const [errors, setErrors] = useState<FeatureDraftErrors>({});
   
   // Filter and sort states
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [sortBy, setSortBy] = useState<"name_bg" | "category" | "sort_order" | "created_at">("sort_order");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [selectedCategory, setSelectedCategory] = useState<FeatureListQuery["category"]>("all");
+  const [sortBy, setSortBy] = useState<FeatureListQuery["sortBy"]>("sort_order");
+  const [sortOrder, setSortOrder] = useState<FeatureListQuery["direction"]>("asc");
 
   // Load features
   const loadFeatures = async () => {
@@ -54,34 +56,11 @@ export default function FeaturesManager() {
     loadFeatures();
   }, []);
 
-  // Filter and sort features
-  const filteredAndSortedFeatures = features
-    .filter(feature => {
-      if (selectedCategory === "all") return true;
-      return feature.category === selectedCategory;
-    })
-    .sort((a, b) => {
-      let aValue: any = a[sortBy];
-      let bValue: any = b[sortBy];
-      
-      // Handle string comparison
-      if (typeof aValue === "string" && typeof bValue === "string") {
-        aValue = aValue.toLowerCase();
-        bValue = bValue.toLowerCase();
-      }
-      
-      // Handle date comparison
-      if (sortBy === "created_at") {
-        aValue = new Date(aValue).getTime();
-        bValue = new Date(bValue).getTime();
-      }
-      
-      if (sortOrder === "asc") {
-        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-      } else {
-        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-      }
-    });
+  const { items: visibleFeatures, countByCategory } = buildFeatureListView(features, {
+    category: selectedCategory,
+    sortBy,
+    direction: sortOrder,
+  });
 
   const handleInputChange = (field: keyof FeatureDraft, value: string | boolean | number) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -239,20 +218,17 @@ export default function FeaturesManager() {
               <select
                 id="features-category-filter"
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => setSelectedCategory(e.target.value as typeof selectedCategory)}
                 className="px-3 py-1.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
               >
                 <option value="all">
                   Всички категории ({features.length})
                 </option>
-                {FEATURE_CATEGORIES.map((category) => {
-                  const count = features.filter(f => f.category === category).length;
-                  return (
-                    <option key={category} value={category}>
-                      {FEATURE_CATEGORY_LABELS[category]} ({count})
-                    </option>
-                  );
-                })}
+                {FEATURE_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {FEATURE_CATEGORY_LABELS[category]} ({countByCategory[category]})
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -285,7 +261,7 @@ export default function FeaturesManager() {
           {/* Results Count and Clear Filter */}
           <div className="ml-auto flex items-center gap-4">
             <div className="text-sm text-gray-600">
-              Показване на {filteredAndSortedFeatures.length} от {features.length} характеристики
+              Показване на {visibleFeatures.length} от {features.length} характеристики
             </div>
             {(selectedCategory !== "all" || sortBy !== "sort_order" || sortOrder !== "asc") && (
               <button
@@ -451,7 +427,7 @@ export default function FeaturesManager() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredAndSortedFeatures.length === 0 ? (
+              {visibleFeatures.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center text-gray-500">
                     {features.length === 0 
@@ -461,7 +437,7 @@ export default function FeaturesManager() {
                   </td>
                 </tr>
               ) : (
-                filteredAndSortedFeatures.map((feature) => (
+                visibleFeatures.map((feature) => (
                   <tr key={feature.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       {feature.icon ? (
