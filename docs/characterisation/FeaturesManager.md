@@ -122,3 +122,28 @@ Most of the time was waiting. By default user-event waits for a zero-delay timer
 
 1. The two new quirks: a failed reload after a save hides the new feature with no message, and a failed activation change shows nothing.
 2. The new budget of 5 s per suite and 400 ms per test. The plan's "Test strategy" table still says 300 ms.
+
+## After the refactoring (F10)
+
+The sections above describe the single component as it was in F1. Since then the screen moved to `src/modules/catalogue/`. One characterisation test was added on the way, for the table's column headings (F7), so there are 41.
+
+Mutation run over `features/**` and `shared/**`, without tests: **95.09 %** (601 of 632), no timeouts. Features 95.50 %, shared 94.75 %. Two small files are under 80 % on their own: `responses.ts` (11 of 15) and `CatalogueTable.tsx` (7 of 9).
+
+None of the 31 survivors makes a difference an admin or an API caller could notice:
+
+| File | Count | Why |
+| --- | --- | --- |
+| `responses.ts` | 4 | Only decide whether a failure is written to the server log |
+| `useCatalogueManager.ts` | 3 | The `catch` blocks only log |
+| `useCatalogueManager.ts` | 2 | Guards for a missing switch or dialog; without them the error is caught and nothing is stored |
+| `useCatalogueManager.ts` | 2 | Effect dependencies that never change |
+| `useFeaturesManager.ts` | 1 | Console label |
+| `feature-list-view.ts` | 5 | 0 or 1 for ties, and upper instead of lower case, give the same order |
+| `FeaturesToolbar.tsx` | 3 | Two class strings; `""` instead of `"desc"` still sorts descending |
+| `CatalogueTable.tsx` | 2 | A class string, and the width of the empty-list cell |
+| `TextField.tsx` | 1 | Same message text, without its styling |
+| `feature.ts` | 1 | An undefined error counts as no error |
+| `http-catalogue-gateway.ts` | 3 | An empty method is sent as GET; a JSON header on a request without a body; `undefined` instead of `null` for an unreadable body |
+| `in-memory-gateway.ts` | 1 | A default that matches no id |
+| `supabase-feature-repository.ts` | 2 | Ascending is the Supabase default |
+| `supabase-feature-usage.ts` | 1 | Only the number of rows is used, not their columns |

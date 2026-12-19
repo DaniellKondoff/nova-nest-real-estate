@@ -258,7 +258,9 @@ The phases follow the bounded contexts: each phase takes one context (Features, 
 | 0.1 | Stryker set-up | Dev deps `@stryker-mutator/core` + `@stryker-mutator/vitest-runner`; `stryker.config.json`; script `test:mutation`; ignore plugin for `className` and `console.error`; `reports/` git-ignored | A dry run on one small file works |
 | 0.2 | Module boundary lint | import/no-restricted-paths zones + `no-restricted-imports` overrides in `eslint.config.mjs`, as errors, for the 6 dependency rules under `src/modules/catalogue/**` (they apply as soon as the first file lands there) | Lint green; a throw-away file with a bad import (React in `domain/`) fails, then is removed |
 
-### Phase 1: Features context
+### Phase 1: Features context, done
+
+**Done** on 19 Dec 2026, commits `f1a311d` (F1) to `b3a02d9` (F9) on `dev/ai-refactoring`, then F10. Mutation score over `features/**` and `shared/**`: 95.09 %, no timeouts; survivors are explained in `docs/characterisation/FeaturesManager.md`. Differences from the steps below: `features/server.ts` came in F6 instead of F9, number fields use `TextField`, `TextArea` waits for Neighborhoods, the shared form card `TermForm` was added, and the slug check is not in the use cases until Categories needs it (C5 to C8).
 
 Starts from master: the characterisation suite and its fake backend from PR #27 are the only Features work reused. The step 3 and 4 commits on `refactor/features-step3-domain` are not cherry-picked; the domain and list view are built again here, in the target folders. This phase also creates the shared kernel and UI kit the other two contexts reuse.
 

@@ -31,7 +31,7 @@ npm run test:mutation -- --mutate <file>  # Stryker mutation run on one file (80
 npm run ci           # Run type-check, lint, tests, and build (for CI/CD pipelines)
 ```
 
-**Tests**: Vitest + React Testing Library + MSW in jsdom (`vitest.config.mts`, setup in `src/test/`). They run without Supabase. So far only the admin Features screen is covered (`src/components/admin/__tests__/FeaturesManager.characterisation.test.tsx`). Those are characterisation tests that pin today's behaviour for a refactor: they only use roles, labels and visible text, plus an in-memory fake of `/api/admin/features` (`src/test/fakes/features-backend.ts`). Never mock `fetch`, hooks or modules there, and never assert on CSS classes or internals. Tests named `quirk:` record odd current behaviour; change one only on purpose. Elsewhere, verify via `npm run type-check`, `npm run lint`, and manual testing in the browser.
+**Tests**: Vitest + React Testing Library + MSW in jsdom (`vitest.config.mts`, setup in `src/test/`). They run without Supabase. Two kinds exist so far: unit tests next to the code in `src/modules/catalogue/**/__tests__/` (see [Modules](#12-modules-ddd--hexagonal)), and characterisation tests of the admin Features screen (`src/components/admin/__tests__/FeaturesManager.characterisation.test.tsx`). Characterisation tests pin today's behaviour for a refactor: they only use roles, labels and visible text, plus an in-memory fake of `/api/admin/features` (`src/test/fakes/features-backend.ts`). Never mock `fetch`, hooks or modules there, and never assert on CSS classes or internals. Tests named `quirk:` record odd current behaviour; change one only on purpose. Elsewhere, verify via `npm run type-check`, `npm run lint`, and manual testing in the browser.
 
 ### Environment Setup
 ```bash
@@ -284,6 +284,38 @@ Dynamic neighborhood pages with SEO optimization:
 ```typescript
 (supabase.from("crm_contacts" as any) as any).select(...)
 ```
+
+### 12. Modules (DDD + Hexagonal)
+
+The admin reference data (features, categories, neighborhoods) is moving into `src/modules/catalogue/`, one bounded context per kind of term plus a small `shared/` kernel. Plan and steps: `docs/2-admin-managers-refactoring-plan.md`. **Features is done**; Categories and Neighborhoods still live in `src/components/admin/*Manager.tsx` and their route files. Public pages read the same tables through `src/lib/queries/`, not through this module.
+
+| Layer | Holds | May import |
+| --- | --- | --- |
+| `domain/` | Types, labels, rules and Bulgarian messages. Pure TypeScript | Own `domain/`, `shared/domain/` |
+| `application/` | Read models, use cases, ports (interfaces) | `domain/`, `application/` (own and shared) |
+| `adapters/http/` | Browser gateway that calls `/api/admin/*` | Anything except `ui/` |
+| `adapters/supabase/`, `adapters/next/` | Server only: repository, usage check, Zod schemas, service | Anything except `ui/` |
+| `ui/` | Hooks and components | Everything except `adapters/supabase/`, `adapters/next/`, `server.ts` |
+
+**Dependency rules** (ESLint errors, `eslint.config.mjs`): the table above, plus a context never imports another context (reuse goes through `shared/`), and code outside `src/modules` imports only `<context>/index.ts` (browser) or `<context>/server.ts` (route handlers). Don't work around them with a disable comment.
+
+**How a request flows**: `FeaturesManager` → `useFeaturesManager` → `useCatalogueManager` (shared state) → `featureGateway` (HTTP) → route handler (inline auth) → `makeFeatureService(supabase)` → `createCrudUseCases` (validate → exists → in use → write → refresh public pages) → Supabase repository.
+
+**Rules**:
+- Auth stays inline in every route handler ([pattern](#admin-route-auth-pattern)). Services get the Supabase client for data only and never check who the user is.
+- Failures are a `CatalogueError` with a `kind` and a Bulgarian message. `errorResponse()` turns it into the JSON answer; the HTTP gateway turns that back into a `CatalogueError`.
+- Each business rule and message lives once, in `domain/`. The Zod schemas in `adapters/next/` are built from it. The form and the API differ on purpose where they do today (the API accepts a name of only spaces).
+- Repositories list their columns; no `select("*")`.
+- Put code in `shared/` only when at least two contexts use it the same way. If shared code needs to know which context it serves, move that part back into the context.
+- Known bugs are kept during the refactoring: errors only go to the console, and changing a feature doesn't refresh the public pages (`nextFeatureCache`). Fix them only after phase 4 of the plan.
+
+**Tests**:
+- Characterisation tests import only `@/components/admin/<X>Manager` (a one-line re-export) and the fakes in `src/test/fakes/`, never `src/modules`. They are not edited to make a refactoring step pass.
+- Domain, use cases and state: plain unit tests with the fakes from `shared/adapters/in-memory/`. `describeGatewayContract()` runs against both the HTTP and the in-memory gateway.
+- Repositories: the real Supabase client against `src/test/fakes/features-database.ts`, which answers like Supabase's HTTP API.
+- `npm run test:mutation` covers this module by default and fails under 80%.
+
+**Adding a context**: write the characterisation suite first (the `characterisation-tester` agent), then copy the shape of `features/`: `domain/` → `adapters/http/` gateway → `ui/` hook on `useCatalogueManager` → `ui/` components from `shared/ui/` → `adapters/supabase/` + `adapters/next/` → `index.ts` and `server.ts`.
 
 ## Important Implementation Notes
 
