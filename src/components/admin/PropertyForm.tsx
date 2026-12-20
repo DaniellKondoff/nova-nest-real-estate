@@ -19,6 +19,7 @@ import {
   CURRENT_YEAR,
   EMPTY_PROPERTY_DRAFT,
   LAYOUT_FIELDS,
+  groupFeatures,
   isPlotCategory as isPlot,
   propertyFormSchema,
   propertyToDraft,
@@ -602,28 +603,13 @@ export default function PropertyForm({
               }
             };
 
-            // Group features by category
-            const groupedFeatures = features.reduce((acc, feature) => {
-              if (!acc[feature.category]) {
-                acc[feature.category] = [];
-              }
-              acc[feature.category].push(feature);
-              return acc;
-            }, {} as Record<string, PropertyFeature[]>);
-
-            const categoryLabels: Record<string, string> = {
-              interior: "Интериор",
-              exterior: "Екстериор",
-              building: "Сграда",
-              location: "Локация",
-            };
 
             return (
               <div className="space-y-6">
-                {Object.entries(groupedFeatures).map(([category, categoryFeatures]) => (
+                {groupFeatures(features).map(({ key: category, label, features: categoryFeatures }) => (
                   <div key={category} role="group" aria-labelledby={`features-${category}`}>
                     <h3 id={`features-${category}`} className="text-sm font-medium text-gray-700 mb-3">
-                      {categoryLabels[category] || category}
+                      {label}
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {categoryFeatures.map((feature) => {

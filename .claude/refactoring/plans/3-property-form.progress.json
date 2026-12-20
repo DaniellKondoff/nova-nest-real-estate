@@ -154,6 +154,17 @@
         "src/modules/listings/property/domain/property.ts",
         "src/modules/listings/property/index.ts"
       ]
+    },
+    "PR2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:03:21.990Z",
+      "base": "92b9a0d",
+      "score": 93.1,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/property/domain/index.ts",
+        "src/modules/listings/property/domain/feature-groups.ts"
+      ]
     }
   }
 }
