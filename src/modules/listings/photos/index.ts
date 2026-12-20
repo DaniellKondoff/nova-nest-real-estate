@@ -2,5 +2,6 @@
 export type * from "./application";
 export * from "./domain";
 export { httpPhotoGateway as photoGateway } from "./adapters/http/http-photo-gateway";
-export { compressPhoto } from "./adapters/storage/compress";
+
 export { supabasePhotoStorage as photoStorage } from "./adapters/storage/supabase-photo-storage";
+export { useGalleryDraft, type GalleryDraftState } from "./ui/useGalleryDraft";

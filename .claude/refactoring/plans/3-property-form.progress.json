@@ -73,6 +73,18 @@
       "status": "done",
       "finishedAt": "2026-12-20T15:48:03.091Z",
       "base": "25ffd3a"
+    },
+    "PH3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:52:23.334Z",
+      "base": "13c167e",
+      "score": 84.1,
+      "mutated": [
+        "src/components/admin/ImageUpload.tsx",
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/photos/index.ts",
+        "src/modules/listings/photos/ui/useGalleryDraft.ts"
+      ]
     }
   }
 }

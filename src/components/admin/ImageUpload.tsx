@@ -1,55 +1,26 @@
 "use client";
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState } from "react";
 import { Upload, X, Loader2 } from "lucide-react";
 import Image from "next/image";
-import { MAX_PHOTOS, checkPhotoFiles, compressPhoto, isNewPhotoPrimary, type PropertyPhoto } from "@/modules/listings/photos";
+import { MAX_PHOTOS, isNewPhotoPrimary, photoCount, type GalleryDraftState } from "@/modules/listings/photos";
 
-interface ImageUploadProps {
-  images: readonly File[];
-  existingImages: readonly PropertyPhoto[];
-  onImagesAdd: (files: File[]) => void;
-  onImageRemove: (index: number) => void;
-  onExistingImageDelete: (imageId: number) => void;
-}
-
-export default function ImageUpload({
-  images,
-  existingImages,
-  onImagesAdd,
-  onImageRemove,
-  onExistingImageDelete,
-}: ImageUploadProps) {
+export default function ImageUpload({ photos }: { photos: GalleryDraftState }) {
+  const { gallery, isCompressing, pickProblem: error } = photos;
+  const { kept: existingImages, added: images } = gallery;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isCompressing, setIsCompressing] = useState(false);
 
-  const totalImages = existingImages.length + images.length;
+  const totalImages = photoCount(gallery);
 
   // Handle file selection
-  const handleFiles = useCallback(
-    async (fileList: FileList | null) => {
-      if (!fileList) return;
-
-      const newFiles = Array.from(fileList);
-      const problem = checkPhotoFiles(newFiles, totalImages);
-      setError(problem);
-      if (problem) return;
-
-      setIsCompressing(true);
-      try {
-        onImagesAdd(await Promise.all(newFiles.map(compressPhoto)));
-      } finally {
-        setIsCompressing(false);
-      }
-    },
-    [totalImages, onImagesAdd]
-  );
+  const handleFiles = (fileList: FileList | null) => {
+    if (fileList) void photos.pick(Array.from(fileList));
+  };
 
   // Handle input change
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    void handleFiles(e.target.files);
+    handleFiles(e.target.files);
     // Reset input value to allow selecting the same file again
     e.target.value = "";
   };
@@ -69,7 +40,7 @@ export default function ImageUpload({
     e.preventDefault();
     setIsDragging(false);
     if (isCompressing) return;
-    void handleFiles(e.dataTransfer.files);
+    handleFiles(e.dataTransfer.files);
   };
 
   // Handle click to browse
@@ -78,11 +49,6 @@ export default function ImageUpload({
     fileInputRef.current?.click();
   };
 
-  // Remove image
-  const removeImage = (index: number) => {
-    onImageRemove(index);
-    setError(null);
-  };
 
   return (
     <div className="space-y-6">
@@ -114,7 +80,7 @@ export default function ImageUpload({
 
                 <button
                   type="button"
-                  onClick={() => onExistingImageDelete(image.id)}
+                  onClick={() => photos.removeStored(image.id)}
                   className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
                   title="Изтрий"
                   aria-label={`Изтрий снимка ${index + 1}`}
@@ -223,7 +189,7 @@ export default function ImageUpload({
                   {/* Delete Button */}
                   <button
                     type="button"
-                    onClick={() => removeImage(index)}
+                    onClick={() => photos.removeNew(index)}
                     className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
                     title="Изтрий"
                     aria-label={`Изтрий ${file.name}`}

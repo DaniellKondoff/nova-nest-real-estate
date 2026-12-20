@@ -10,14 +10,11 @@ import type { PropertyCategory, PropertyWithDetails } from "@/types/property";
 import type { StaraZagoraNeighborhood } from "@/types/search";
 import type { Tables } from "@/types/database.generated";
 import {
-  addPhotoFiles,
   checkGallery,
-  openGallery,
   photoGateway,
   photoStorage,
   planPhotoRecords,
-  removeNewPhoto,
-  removeStoredPhoto,
+  useGalleryDraft,
 } from "@/modules/listings/photos";
 import ImageUpload from "./ImageUpload";
 
@@ -70,7 +67,8 @@ export default function PropertyForm({
   submitLabel = "Добави имот",
 }: PropertyFormProps) {
   const router = useRouter();
-  const [gallery, setGallery] = useState(() => openGallery<File>(initialData?.images));
+  const photos = useGalleryDraft(initialData?.images);
+  const { gallery } = photos;
   const [imageError, setImageError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -736,13 +734,7 @@ export default function PropertyForm({
           Снимки <span className="text-red-500">*</span>
         </h2>
 
-        <ImageUpload
-          images={gallery.added}
-          existingImages={gallery.kept}
-          onImagesAdd={(files) => setGallery((current) => addPhotoFiles({ ...current, added: gallery.added }, files))}
-          onImageRemove={(index) => setGallery((current) => removeNewPhoto(current, index))}
-          onExistingImageDelete={(id) => setGallery((current) => removeStoredPhoto(current, id))}
-        />
+        <ImageUpload photos={photos} />
 
         {imageError && (
           <p role="alert" className="mt-4 text-sm text-red-600">{imageError}</p>
