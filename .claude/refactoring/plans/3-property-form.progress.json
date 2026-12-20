@@ -137,6 +137,23 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "PR1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:00:47.725Z",
+      "base": "957b400",
+      "score": 91.1,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/property/adapters/form/property-form-schema.ts",
+        "src/modules/listings/property/domain/index.ts",
+        "src/modules/listings/property/domain/layout.ts",
+        "src/modules/listings/property/domain/plot.ts",
+        "src/modules/listings/property/domain/property-draft.ts",
+        "src/modules/listings/property/domain/property-rules.ts",
+        "src/modules/listings/property/domain/property.ts",
+        "src/modules/listings/property/index.ts"
+      ]
     }
   }
 }

@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Loader2 } from "lucide-react";
 import type { PropertyCategory, PropertyWithDetails } from "@/types/property";
 import type { StaraZagoraNeighborhood } from "@/types/search";
@@ -16,40 +15,18 @@ import {
   planPhotoRecords,
   useGalleryDraft,
 } from "@/modules/listings/photos";
+import {
+  CURRENT_YEAR,
+  EMPTY_PROPERTY_DRAFT,
+  LAYOUT_FIELDS,
+  isPlotCategory as isPlot,
+  propertyFormSchema,
+  propertyToDraft,
+  type PropertyDraft,
+} from "@/modules/listings/property";
 import ImageUpload from "./ImageUpload";
 
 type PropertyFeature = Tables<"property_features">;
-
-// Use a constant for current year to avoid hydration issues
-const CURRENT_YEAR = 2025;
-
-// Property form schema - allows NaN values for optional number fields
-const PropertyFormSchema = z.object({
-  title_bg: z.string().min(3, "Въведете заглавие.").max(200, "Максимум 200 символа"),
-  title_en: z.string().max(200, "Максимум 200 символа").optional().nullable(),
-  description_bg: z.string().min(20, "Минимум 20 символа").max(5000, "Максимум 5000 символа"),
-  description_en: z.string().max(5000, "Максимум 5000 символа").optional().nullable(),
-  address_bg: z.string().min(3, "Въведете адрес"),
-  price_eur: z.union([z.number().min(1, "Цената трябва да е поне 1 EUR"), z.nan()]),
-  price_bgn: z.union([z.number().min(0), z.nan()]).optional().nullable(),
-  operation_type: z.enum(["sale", "rent"]),
-  status: z.enum(["available", "under_offer", "sold", "rented", "archived"]),
-  category_id: z.union([z.number().int().positive({ message: "Изберете тип имот" }), z.nan()]),
-  neighborhood_id: z.union([z.number().int().positive({ message: "Изберете квартал" }), z.nan()]),
-  area_sqm: z.union([z.number().min(0), z.nan()]).optional().nullable(),
-  // For Plot category, validation is handled by custom validate functions in register
-  rooms: z.union([z.number().int(), z.nan()]).optional().nullable(),
-  bedrooms: z.union([z.number().int(), z.nan()]).optional().nullable(),
-  bathrooms: z.union([z.number().int(), z.nan()]).optional().nullable(),
-  floor: z.union([z.number().int(), z.nan()]).optional().nullable(),
-  total_floors: z.union([z.number().int(), z.nan()]).optional().nullable(),
-  year_built: z.union([z.number().int(), z.nan()]).optional().nullable(),
-  latitude: z.union([z.number(), z.nan()]).optional().nullable(),
-  longitude: z.union([z.number(), z.nan()]).optional().nullable(),
-  features: z.array(z.number()).optional(),
-});
-
-type PropertyFormData = z.infer<typeof PropertyFormSchema>;
 
 interface PropertyFormProps {
   initialData?: PropertyWithDetails;
@@ -76,7 +53,7 @@ export default function PropertyForm({
   const isEditMode = !!initialData;
 
   // Get feature IDs from initialData
-  const initialFeatureIds = initialData?.features?.map((f: any) => f.id) || [];
+  const initialFeatureIds = initialData?.features?.map((feature) => feature.id) || [];
 
   const {
     register,
@@ -86,71 +63,27 @@ export default function PropertyForm({
     formState: { errors },
     trigger,
     clearErrors,
-  } = useForm<PropertyFormData>({
+  } = useForm<PropertyDraft>({
     mode: "onChange",
-    resolver: zodResolver(PropertyFormSchema),
-    defaultValues: initialData ? {
-      title_bg: initialData.property.title_bg,
-      title_en: initialData.property.title_en || "",
-      description_bg: initialData.property.description_bg || "",
-      description_en: initialData.property.description_en || "",
-      address_bg: initialData.property.address_bg || "",
-      price_eur: initialData.property.price_eur || undefined,
-      price_bgn: initialData.property.price_bgn || undefined,
-      operation_type: initialData.property.operation_type,
-      status: initialData.property.status,
-      category_id: initialData.property.category_id,
-      neighborhood_id: initialData.property.neighborhood_id,
-      area_sqm: initialData.property.area_sqm || undefined,
-      rooms: initialData.property.rooms || undefined,
-      bedrooms: initialData.property.bedrooms || undefined,
-      bathrooms: initialData.property.bathrooms || undefined,
-      floor: initialData.property.floor || undefined,
-      total_floors: initialData.property.total_floors || undefined,
-      year_built: initialData.property.year_built || undefined,
-      latitude: initialData.property.latitude || undefined,
-      longitude: initialData.property.longitude || undefined,
-      features: initialFeatureIds,
-    } : {
-      operation_type: "sale",
-      status: "available",
-      features: [],
-    },
+    resolver: zodResolver(propertyFormSchema),
+    defaultValues: initialData ? propertyToDraft(initialData.property, initialFeatureIds) : EMPTY_PROPERTY_DRAFT,
   });
 
   // Watch category_id to determine if it's a plot category
   const watchedCategoryId = watch("category_id");
   
-  // Check if the selected category is "Парцел" (Plot)
-  const isPlotCategory = useMemo(() => {
-    if (!watchedCategoryId || !categories.length) return false;
-    const selectedCategory = categories.find(cat => cat.id === watchedCategoryId);
-    return selectedCategory?.name_bg === "Парцел" || selectedCategory?.name_bg === "Парцели";
-  }, [watchedCategoryId, categories]);
+  const isPlotCategory = isPlot(categories.find((category) => category.id === watchedCategoryId));
 
   // Re-validate form when category changes
   useEffect(() => {
     if (watchedCategoryId) {
-      const fieldsToValidate = ['rooms', 'bedrooms', 'bathrooms', 'floor', 'total_floors', 'year_built'];
-      
-      if (isPlotCategory) {
-        // For Plot category, clear any existing errors for these fields
-        fieldsToValidate.forEach(field => {
-          clearErrors(field as keyof PropertyFormData);
-        });
-      } else {
-        // For other categories, trigger validation
-        fieldsToValidate.forEach(field => {
-          trigger(field as keyof PropertyFormData);
-        });
-      }
+      const layoutFields = LAYOUT_FIELDS.map(({ name }) => name);
+      if (isPlotCategory) clearErrors(layoutFields);
+      else void trigger(layoutFields);
     }
   }, [isPlotCategory, trigger, watchedCategoryId, clearErrors]);
 
-  const handleFormSubmit = async (data: PropertyFormData) => {
-    // Custom validation for Plot category - this is handled by the dynamic schema
-    // The form will automatically use the correct validation rules based on isPlotCategory
-
+  const handleFormSubmit = async (data: PropertyDraft) => {
     // Validate images (need at least one - existing or new)
     const photoProblem = checkGallery(gallery);
     setImageError(photoProblem);
