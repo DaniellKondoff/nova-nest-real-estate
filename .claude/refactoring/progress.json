@@ -1,37 +1,6 @@
 {
   "version": 1,
-  "active": {
-    "ids": [
-      "N5"
-    ],
-    "startedAt": "2026-12-20T08:53:38.458Z",
-    "head": "8c0cc03",
-    "gate": {
-      "checks": {
-        "ok": true,
-        "fingerprint": "ec25b6beb83ab99b",
-        "at": "2026-12-20T08:59:55.964Z",
-        "problems": []
-      },
-      "mutation": {
-        "ok": false,
-        "fingerprint": "1a23e4a367864236",
-        "at": "2026-12-20T08:58:34.439Z",
-        "files": [
-          "src/components/admin/NeighborhoodsManager.tsx",
-          "src/lib/utils.ts",
-          "src/modules/catalogue/shared/domain/slug.ts",
-          "src/modules/catalogue/neighborhoods/domain/coordinates.ts",
-          "src/modules/catalogue/neighborhoods/domain/index.ts",
-          "src/modules/catalogue/neighborhoods/domain/neighborhood.ts",
-          "src/modules/catalogue/neighborhoods/index.ts"
-        ],
-        "score": 64.2,
-        "scoreWithTimeouts": 64.2,
-        "survived": 141
-      }
-    }
-  },
+  "active": null,
   "steps": {
     "0.1": {
       "status": "done",
@@ -202,6 +171,14 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "N5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T09:09:06.157Z",
+      "base": "8c0cc03",
+      "score": 90.86,
+      "mutated": [],
+      "legacy": true
     }
   }
 }

@@ -167,13 +167,14 @@ The sections above describe the N4 baseline. N5 moved the form's types, rules an
 | `neighborhoods/domain/coordinates.ts` | 39 | 0 | 0 | 100 % |
 | `neighborhoods/domain/neighborhood.ts` | 66 | 0 | 0 | 100 % |
 | `shared/domain/slug.ts` | 24 | 4 | 0 | 85.7 % |
-| Catalogue files together | 253 | 31 | 3 | **88.15 %** |
-| `src/lib/utils.ts` | 0 | 16 | 91 | 0 % |
-| Every changed file | 253 | 47 | 94 | **64.2 %** |
+| `src/lib/utils.ts` | 105 | 2 | 0 | 98.1 % |
+| Together | 358 | 33 | 3 | **90.86 %** |
 
-No timeouts. The gate counts every changed file, so it is red: `utils.ts` only lost `generateSlug`, but its other functions (dates, inquiry labels, class names) have no unit tests.
+No timeouts. `utils.ts` only lost `generateSlug`, but Stryker mutates whole files and its other functions (dates, inquiry labels, class names) had no unit tests, so the first run scored 64.2 %. Daniel approved `src/lib/__tests__/utils.test.ts`, which pins what they do today.
 
-### Survivors in the catalogue files (34)
+The code was committed before this second run, and the harness mutates only uncommitted files. The score therefore comes from running `npm run test:mutation` directly on the five files; `progress.json` holds no score for N5.
+
+### Survivors (36)
 
 Lines refer to the files after N5. All are equivalent except the one marked real.
 
@@ -189,6 +190,7 @@ Lines refer to the files after N5. All are equivalent except the one marked real
 | `NeighborhoodsManager.tsx` 205, 221, 237, 271, 289 | 106, 113, 120, 129, 136 | 5 | Same message text, without its styling |
 | `NeighborhoodsManager.tsx` 442 | 160-162, 164 | 4 | `propertyTitle` is not shown when the dialog gets a `message` |
 | `slug.ts` 18, 22, 24 | 392, 397, 403, 405 | 4 | Overlapping steps in the slug, kept as they were: outer spaces become hyphens that the last line trims, and runs of hyphens are already merged into one |
+| `utils.ts` 65 | 249, 250 | 2 | The status `closed` has the same classes as the default |
 | `NeighborhoodsManager.tsx` 23 | 2 | 1 | **Real, not testable here.** The first frame would show an empty table instead of "Зареждане...". A hook test of the initial state (N6) would catch it |
 
 ## Runtime
