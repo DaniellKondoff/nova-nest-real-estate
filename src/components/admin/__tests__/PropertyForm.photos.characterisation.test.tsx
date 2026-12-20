@@ -241,10 +241,10 @@ describe("PropertyForm, photos – stored photos", () => {
 });
 
 describe("PropertyForm – features", () => {
-  it("quirk: groups follow the first feature of each, and the building type group shows its internal key", () => {
+  it("has the groups of the Характеристики screen, in the same order", () => {
     openCreateForm();
 
-    expect(groupHeadings()).toEqual(["buildingType", "Екстериор", "Интериор", "Локация", "Сграда"]);
+    expect(groupHeadings()).toEqual(["Интериор", "Екстериор", "Сграда", "Локация", "Тип сграда"]);
     expect(
       within(screen.getByRole("group", { name: "Екстериор" }))
         .getAllByRole("checkbox")

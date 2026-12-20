@@ -1,11 +1,3 @@
-/** Headings of the feature groups. A group without one shows its key. */
-const FEATURE_GROUP_LABELS: Readonly<Record<string, string>> = {
-  interior: "Интериор",
-  exterior: "Екстериор",
-  building: "Сграда",
-  location: "Локация",
-};
-
 export interface FeatureGroup<Feature> {
   /** The category key its features share. */
   key: string;
@@ -13,14 +5,11 @@ export interface FeatureGroup<Feature> {
   features: Feature[];
 }
 
-/** The features by category. A group takes the place of its first feature in the list. */
-export function groupFeatures<Feature extends { category: string }>(features: readonly Feature[]): FeatureGroup<Feature>[] {
-  const groups = new Map<string, FeatureGroup<Feature>>();
-  for (const feature of features) {
-    const key = feature.category;
-    const group = groups.get(key) ?? { key, label: FEATURE_GROUP_LABELS[key] ?? key, features: [] };
-    group.features.push(feature);
-    groups.set(key, group);
-  }
-  return [...groups.values()];
-}
+/** The features by category, in the order of the given categories. A category without features has no group. */
+export const groupFeatures = <Feature extends { category: string }>(
+  features: readonly Feature[],
+  categories: readonly { key: string; label: string }[]
+): FeatureGroup<Feature>[] =>
+  categories
+    .map((category) => ({ ...category, features: features.filter((feature) => feature.category === category.key) }))
+    .filter((group) => group.features.length > 0);

@@ -1,4 +1,5 @@
 import { useController } from "react-hook-form";
+import { FEATURE_CATEGORIES, FEATURE_CATEGORY_LABELS, type FeatureCategory } from "@/modules/catalogue/features";
 import { groupFeatures } from "@/modules/listings/property";
 import { FormSection } from "../fields";
 import type { PropertyFormFields } from "../usePropertyForm";
@@ -7,8 +8,11 @@ import type { PropertyFormFields } from "../usePropertyForm";
 export interface FeatureChoice {
   id: number;
   name_bg: string;
-  category: string;
+  category: FeatureCategory;
 }
+
+/** The same groups as on the Характеристики screen. */
+const GROUPS = FEATURE_CATEGORIES.map((key) => ({ key, label: FEATURE_CATEGORY_LABELS[key] }));
 
 export function FeaturesSection({ form, features }: { form: PropertyFormFields; features: readonly FeatureChoice[] }) {
   const { field } = useController({ name: "features", control: form.control });
@@ -19,7 +23,7 @@ export function FeaturesSection({ form, features }: { form: PropertyFormFields; 
   return (
     <FormSection title="Характеристики">
       <div className="space-y-6">
-        {groupFeatures(features).map((group) => (
+        {groupFeatures(features, GROUPS).map((group) => (
           <div key={group.key} role="group" aria-labelledby={`features-${group.key}`}>
             <h3 id={`features-${group.key}`} className="text-sm font-medium text-gray-700 mb-3">
               {group.label}

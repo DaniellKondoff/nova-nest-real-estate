@@ -372,6 +372,17 @@
         "src/modules/listings/editor/ui/usePropertyForm.ts",
         "src/modules/listings/property/domain/plot.ts"
       ]
+    },
+    "LX6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:32:35.466Z",
+      "base": "027197a",
+      "score": 97,
+      "mutated": [
+        "src/modules/catalogue/features/index.ts",
+        "src/modules/listings/editor/ui/sections/FeaturesSection.tsx",
+        "src/modules/listings/property/domain/feature-groups.ts"
+      ]
     }
   }
 }

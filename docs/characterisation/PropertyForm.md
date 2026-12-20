@@ -45,6 +45,8 @@ The outline and the quirk lists below describe the form before these fixes.
 
 - **LX5, a plot is known by its slug (quirk 9).** The category with the slug `parcel` is a plot, whatever its name. That is the slug `src/lib/seo/landing.ts` uses for it.
 
+- **LX6, feature groups from the catalogue (quirk 10).** The form shows the five groups of the Характеристики screen, in the same order and with the same names.
+
 ## What the plan got wrong
 
 **The range messages of the six layout fields never appear.** "Брой стаи трябва да е между 1 и 20" and the five like it are in per-field `validate` functions. React Hook Form doesn't run those when the form has a schema (`resolver`), and this form has one. So today:
