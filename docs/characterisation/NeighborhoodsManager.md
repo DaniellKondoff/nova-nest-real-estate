@@ -228,6 +228,46 @@ N7 split the screen into `NeighborhoodsManager`, `NeighborhoodForm` and `neighbo
 
 The survivor is equivalent: `TextField.tsx` 31 shows the same message text, without its styling.
 
+## After the refactoring (N9)
+
+The whole context, server included, now lives in `src/modules/catalogue/neighborhoods/`. Mutation run over `neighborhoods/**` and `shared/**`, without tests: **96.24 %** (665 of 691), timeouts not counted as caught. Neighborhoods 98.99 % (296 of 299), shared 94.13 % (369 of 392).
+
+| Round | Killed | Survived | Timeouts | Score without timeouts |
+| --- | --- | --- | --- | --- |
+| 1 | 664 | 23 | 4 | 96.09 % |
+| 2 | 665 | 23 | 3 | 96.24 % |
+
+Two small files are under 80 % on their own: `responses.ts` (11 of 15) and `CatalogueTable.tsx` (7 of 9), the same as in C9. No test was missing, so this step changes no code and no tests. Nothing changed in the code between the rounds either: only the number of timeouts moved.
+
+All timeouts are in `http-catalogue-gateway.ts`. Two of them (an empty method, and a JSON header on a request without a body) survived in C9, so they are listed below with the survivors. The others drop or empty the JSON header, which the test "sends changes as JSON" checks; one of them timed out in round 1 and was killed in round 2.
+
+None of these 25 makes a difference an admin or an API caller could notice:
+
+| File | Count | Why |
+| --- | --- | --- |
+| `supabase-neighborhood-repository.ts` | 1 | Ascending is the Supabase default |
+| `supabase-neighborhood-usage.ts` | 1 | Only the number of rows is used, not their columns |
+| `useNeighborhoodsManager.ts` | 1 | Console label |
+| `slug.ts` | 4 | Overlapping steps in the slug, kept as they were (see N5) |
+| `responses.ts` | 4 | Only decide whether a failure is written to the server log |
+| `useCatalogueManager.ts` | 3 | The `catch` blocks only log |
+| `useCatalogueManager.ts` | 2 | Guards for a missing switch or dialog; without them the error is caught and nothing is stored |
+| `useCatalogueManager.ts` | 2 | Effect dependencies that never change |
+| `http-catalogue-gateway.ts` | 1 | `undefined` instead of `null` for an unreadable body |
+| `http-catalogue-gateway.ts` | 2 | The timeouts: an empty method is sent as GET, and a JSON header on a request without a body |
+| `CatalogueTable.tsx` | 2 | A class string, and the width of the empty-list cell |
+| `TextField.tsx` | 1 | Same message text, without its styling |
+| `in-memory-gateway.ts` | 1 | A default that matches no id |
+
+Line counts, without tests:
+
+| | Before N5 | After N8 |
+| --- | --- | --- |
+| `NeighborhoodsManager.tsx` | 548 | 1 (re-export) |
+| `api/admin/neighborhoods/route.ts` | 181 | 79 |
+| `api/admin/neighborhoods/[id]/route.ts` | 260 | 89 |
+| `catalogue/neighborhoods/` | - | 621 |
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running, with the verbose reporter.

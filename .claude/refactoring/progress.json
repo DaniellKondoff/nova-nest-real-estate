@@ -208,6 +208,19 @@
       "base": "73864d9",
       "dbChecked": true,
       "dbCheckedAt": "2026-12-20T12:08:22.222Z"
+    },
+    "N9": {
+      "status": "done",
+      "finishedAt": "2026-12-20T12:24:21.641Z",
+      "base": "fb0ebdd",
+      "score": 96.2,
+      "mutated": [
+        "src/modules/catalogue/neighborhoods/**",
+        "src/modules/catalogue/shared/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }
