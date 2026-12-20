@@ -18,6 +18,7 @@ import {
   neighborhood,
   type StoredNeighborhood,
 } from "@/test/fakes/neighborhoods-backend";
+import { holdRequests } from "@/test/hold-requests";
 
 const CENTER = neighborhood({
   id: 1,
@@ -200,18 +201,16 @@ describe("NeighborhoodsManager – loading and list", () => {
     await expectError(LOAD_FAILED);
   });
 
-  it("quirk: every reload replaces the whole screen with the loading message, and an open form comes back with its values", async () => {
+  it("a reload keeps the list and an open form on the screen", async () => {
     const { user, backend } = await renderScreen();
     const releaseList = backend.holdList();
     await openCreateForm(user);
     await fill(user, NAME, "Казански");
     await confirmDelete(user, "Самара");
+    await waitFor(() => expect(listedNames()).toEqual(["Лозенец", "Център"]));
 
-    expect(await screen.findByText("Зареждане...")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(createForm()).not.toBeInTheDocument();
+    expect(screen.queryByText("Зареждане...")).not.toBeInTheDocument();
     releaseList();
-    await waitForList();
     expect(createForm()).toBeInTheDocument();
     expect(screen.getByLabelText(NAME)).toHaveValue("Казански");
   });
@@ -721,24 +720,36 @@ describe("NeighborhoodsManager – edit", () => {
     );
   });
 
-  it("quirk: 'Добави квартал' while editing keeps the form in edit mode", async () => {
+  it("'Добави квартал' while editing opens an empty form", async () => {
     const { user } = await renderScreen();
     await openEditForm(user, "Център");
     await openCreateForm(user);
 
-    expect(editForm()).toBeInTheDocument();
-    expect(screen.getByLabelText(NAME)).toHaveValue("Център");
+    expect(createForm()).toBeInTheDocument();
+    expect(formValues()).toEqual(FIELDS.map(() => ""));
   });
 
-  it("quirk: error messages from a rejected form stay when another neighborhood is opened", async () => {
+  it("can't be saved again while a save is under way", async () => {
+    const { user } = await renderScreen();
+    const release = holdRequests("put", "*/api/admin/neighborhoods/:id");
+    await openEditForm(user, "Център");
+    expect(screen.getByRole("button", { name: "Запази промените" })).toBeEnabled();
+    await submitChanges(user);
+    expect(screen.getByRole("button", { name: "Запази промените" })).toBeDisabled();
+
+    release();
+    await waitFor(() => expect(editForm()).not.toBeInTheDocument());
+  });
+
+  it("error messages from a rejected form go away when another neighborhood is opened", async () => {
     const { user } = await renderScreen();
     await openCreateForm(user);
     await submitNew(user);
     await openEditForm(user, "Център");
 
     expect(screen.getByLabelText(NAME)).toHaveValue("Център");
-    expect(screen.getByText(NAME_REQUIRED)).toBeInTheDocument();
-    expect(screen.getByText(SLUG_REQUIRED)).toBeInTheDocument();
+    expect(screen.queryByText(NAME_REQUIRED)).not.toBeInTheDocument();
+    expect(screen.queryByText(SLUG_REQUIRED)).not.toBeInTheDocument();
   });
 
   it("another neighborhood's slug is refused with a message and the form stays open", async () => {
@@ -802,6 +813,19 @@ describe("NeighborhoodsManager – delete", () => {
     expect(backend.all()).toEqual([LOZENETS, SAMARA]);
   });
 
+  it("the dialog waits for the delete to finish, and can't be closed meanwhile", async () => {
+    const { user } = await renderScreen();
+    const release = holdRequests("delete", "*/api/admin/neighborhoods/:id");
+    await confirmDelete(user, "Център");
+    await user.keyboard("{Escape}");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Изтрий" })).toBeDisabled();
+    expect(listedNames()).toContain("Център");
+
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(listedNames()).not.toContain("Център");
+  });
+
   it("a neighborhood with listings is not deleted; the dialog closes and a message says why", async () => {
     const { user, backend } = await renderScreen(ALL, { usedIds: [CENTER.id] });
     await confirmDelete(user, "Център");
@@ -824,29 +848,23 @@ describe("NeighborhoodsManager – delete", () => {
     await waitFor(() => expect(listedNames()).toEqual(["Лозенец", "Самара"]));
   });
 
-  it("quirk: when the reload after a delete fails, the error is shown but the deleted neighborhood stays in the list", async () => {
+  it("when the reload after a delete fails, the error is shown and the deleted neighborhood is gone from the list", async () => {
     const { user, backend } = await renderScreen();
-    const releaseList = backend.holdList();
     backend.failNext("GET", 500);
     await confirmDelete(user, "Център");
-    expect(await screen.findByText("Зареждане...")).toBeInTheDocument();
-    expect(backend.find("Център")).toBeUndefined();
-    releaseList();
-
-    await waitForList();
-    expect(listedNames()).toEqual(["Лозенец", "Самара", "Център"]);
     await expectError(LOAD_FAILED);
+
+    expect(listedNames()).toEqual(["Лозенец", "Самара"]);
+    expect(backend.find("Център")).toBeUndefined();
   });
 
-  it("quirk: deleting the neighborhood being edited leaves its form open, and saving it says it is gone", async () => {
+  it("deleting the neighborhood being edited closes its form", async () => {
     const { user, backend } = await renderScreen();
     await openEditForm(user, "Център");
     await confirmDelete(user, "Център");
     await waitFor(() => expect(listedNames()).toEqual(["Лозенец", "Самара"]));
-    await submitChanges(user);
-    await expectError("Кварталът не е намерен");
 
-    expect(editForm()).toBeInTheDocument();
+    expect(editForm()).not.toBeInTheDocument();
     expect(backend.all()).toEqual([LOZENETS, SAMARA]);
   });
 });

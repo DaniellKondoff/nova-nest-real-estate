@@ -367,7 +367,7 @@ Behaviour fixes come only once phase 4 is done. Each one flips the matching `qui
 2. _Done (X2), for all three through `createNextPublicCache(tag)`; Features also refresh the ISR pages, because listing pages show feature names._ Revalidate public pages after catalogue changes: Features gets `revalidateTag("features")`; Categories and Neighborhoods also call `revalidatePublicPages()`, because landing and neighborhood pages are ISR. Only the `PublicCache` adapters change.
 3. _Done (X3)._ Slugs: suggest a Latin slug from the Bulgarian name for categories (transliterate), and never auto-change the slug of an existing category or neighborhood; changing it needs an explicit edit with a warning that the public URL changes.
 4. Neighborhoods: clearing an optional field on edit really clears it.
-5. "Добави …" while editing starts a fresh form; no full-screen spinner on reload; the delete dialog stays open with a spinner until the delete is done.
+5. _Done (X4)._ "Добави …" while editing starts a fresh form; no full-screen spinner on reload; the delete dialog stays open with a spinner until the delete is done.
 6. Optional: re-embed a neighborhood after its description changes.
 
 **Decisions for Daniel before the agent starts** (the plan assumes the first option of each):

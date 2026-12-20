@@ -4,6 +4,7 @@ import { CheckboxField, TermForm, TextField } from "@/modules/catalogue/shared/u
 
 interface CategoryFormProps {
   isEditing: boolean;
+  isSaving: boolean;
   /** The slug of the category being edited, as it is stored. */
   storedSlug?: string;
   draft: CategoryDraft;
@@ -15,6 +16,7 @@ interface CategoryFormProps {
 
 export function CategoryForm({
   isEditing,
+  isSaving,
   storedSlug,
   draft,
   errors,
@@ -26,6 +28,7 @@ export function CategoryForm({
     <TermForm
       title={isEditing ? "Редактиране на категория" : "Нова категория"}
       submitLabel={isEditing ? "Запази промените" : "Създай категория"}
+      isSaving={isSaving}
       onSubmit={onSubmit}
       onCancel={onCancel}
     >

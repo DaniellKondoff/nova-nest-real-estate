@@ -30,6 +30,7 @@ export function CategoriesManager() {
       {form.mode !== "closed" && (
         <CategoryForm
           isEditing={form.mode === "edit"}
+          isSaving={manager.saving}
           storedSlug={manager.editedTerm?.slug}
           draft={manager.draft}
           errors={manager.errors}
@@ -56,6 +57,7 @@ export function CategoriesManager() {
         name={manager.deleteTarget?.name_bg}
         title="Изтриване на категория"
         kind="категорията"
+        isDeleting={manager.deleting}
         onCancel={manager.cancelDelete}
         onConfirm={manager.confirmDelete}
       />

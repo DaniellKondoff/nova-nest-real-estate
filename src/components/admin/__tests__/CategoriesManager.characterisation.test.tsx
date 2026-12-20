@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { AdminToastProvider } from "@/components/admin/AdminToast";
 import CategoriesManager from "@/components/admin/CategoriesManager";
 import { category, installCategoriesBackend, type StoredCategory } from "@/test/fakes/categories-backend";
+import { holdRequests } from "@/test/hold-requests";
 
 const APARTMENTS = category({
   id: 1,
@@ -187,18 +188,18 @@ describe("CategoriesManager – loading and list", () => {
     await expectError("Грешка");
   });
 
-  it("quirk: every reload replaces the whole screen with the loading message, and an open form comes back with its values", async () => {
+  it("a reload keeps the list and an open form on the screen", async () => {
     const { user, backend } = await renderScreen();
     const releaseList = backend.holdList();
     await openCreateForm(user);
     await fill(user, NAME, "Гаражи");
     await toggle(user, "Къщи", "Активна");
+    await waitFor(() => expect(backend.find("Къщи")!.is_active).toBe(false));
 
-    expect(await screen.findByText("Зареждане...")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(createForm()).not.toBeInTheDocument();
+    expect(screen.queryByText("Зареждане...")).not.toBeInTheDocument();
+    expect(listedNames()).toEqual(["Къщи", "Апартаменти", "Парцели"]);
     releaseList();
-    await waitForList();
+    await waitForStatus("Къщи", "Неактивна");
     expect(createForm()).toBeInTheDocument();
     expect(screen.getByLabelText(NAME)).toHaveValue("Гаражи");
   });
@@ -547,24 +548,47 @@ describe("CategoriesManager – edit", () => {
     expect(backend.find("Апартаменти")).toEqual(APARTMENTS);
   });
 
-  it("quirk: 'Добави категория' while editing keeps the form in edit mode", async () => {
+  it("'Добави категория' while editing opens an empty form", async () => {
     const { user } = await renderScreen();
     await openEditForm(user, "Апартаменти");
     await openCreateForm(user);
 
-    expect(editForm()).toBeInTheDocument();
-    expect(screen.getByLabelText(NAME)).toHaveValue("Апартаменти");
+    expect(createForm()).toBeInTheDocument();
+    expect(screen.getByLabelText(NAME)).toHaveValue("");
   });
 
-  it("quirk: error messages from a rejected form stay when another category is opened", async () => {
+  it("error messages from a rejected form go away when another category is opened", async () => {
     const { user } = await renderScreen();
     await openCreateForm(user);
     await submitNew(user);
     await openEditForm(user, "Апартаменти");
 
     expect(screen.getByLabelText(NAME)).toHaveValue("Апартаменти");
-    expect(screen.getByText(NAME_REQUIRED)).toBeInTheDocument();
-    expect(screen.getByText(SLUG_REQUIRED)).toBeInTheDocument();
+    expect(screen.queryByText(NAME_REQUIRED)).not.toBeInTheDocument();
+    expect(screen.queryByText(SLUG_REQUIRED)).not.toBeInTheDocument();
+  });
+
+  it("an edited slug that is not valid shows the error instead of the warning", async () => {
+    const { user } = await renderScreen();
+    await openEditForm(user, "Апартаменти");
+    await fill(user, SLUG, "Жилища");
+    expect(screen.getByText(ADDRESS_CHANGES)).toBeInTheDocument();
+    await submitChanges(user);
+
+    expect(screen.getByText(SLUG_INVALID)).toBeInTheDocument();
+    expect(screen.queryByText(ADDRESS_CHANGES)).not.toBeInTheDocument();
+  });
+
+  it("can't be saved again while a save is under way", async () => {
+    const { user } = await renderScreen();
+    const release = holdRequests("put", "*/api/admin/categories/:id");
+    await openEditForm(user, "Апартаменти");
+    expect(screen.getByRole("button", { name: "Запази промените" })).toBeEnabled();
+    await submitChanges(user);
+    expect(screen.getByRole("button", { name: "Запази промените" })).toBeDisabled();
+
+    release();
+    await waitFor(() => expect(editForm()).not.toBeInTheDocument());
   });
 
   it("another category's slug is refused with a message and the form stays open", async () => {
@@ -665,6 +689,19 @@ describe("CategoriesManager – delete", () => {
     expect(backend.find("Апартаменти")).toBeUndefined();
   });
 
+  it("the dialog waits for the delete to finish, and can't be closed meanwhile", async () => {
+    const { user } = await renderScreen();
+    const release = holdRequests("delete", "*/api/admin/categories/:id");
+    await confirmDelete(user, "Апартаменти");
+    await user.keyboard("{Escape}");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Изтрий" })).toBeDisabled();
+    expect(listedNames()).toContain("Апартаменти");
+
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(listedNames()).not.toContain("Апартаменти");
+  });
+
   it("a category with listings is not deleted; the dialog closes and a message says why", async () => {
     const { user, backend } = await renderScreen(ALL, { usedIds: [APARTMENTS.id] });
     await confirmDelete(user, "Апартаменти");
@@ -687,29 +724,23 @@ describe("CategoriesManager – delete", () => {
     await waitFor(() => expect(listedNames()).toEqual(["Къщи", "Парцели"]));
   });
 
-  it("quirk: when the reload after a delete fails, the error is shown but the deleted category stays in the list", async () => {
+  it("when the reload after a delete fails, the error is shown and the deleted category is gone from the list", async () => {
     const { user, backend } = await renderScreen();
-    const releaseList = backend.holdList();
     backend.failNext("GET", 500);
     await confirmDelete(user, "Апартаменти");
-    expect(await screen.findByText("Зареждане...")).toBeInTheDocument();
-    expect(backend.find("Апартаменти")).toBeUndefined();
-    releaseList();
-
-    await waitForList();
-    expect(listedNames()).toEqual(["Къщи", "Апартаменти", "Парцели"]);
     await expectError("Грешка");
+
+    expect(listedNames()).toEqual(["Къщи", "Парцели"]);
+    expect(backend.find("Апартаменти")).toBeUndefined();
   });
 
-  it("quirk: deleting the category being edited leaves its form open, and saving it says it is gone", async () => {
+  it("deleting the category being edited closes its form", async () => {
     const { user, backend } = await renderScreen();
     await openEditForm(user, "Апартаменти");
     await confirmDelete(user, "Апартаменти");
     await waitFor(() => expect(listedNames()).toEqual(["Къщи", "Парцели"]));
-    await submitChanges(user);
-    await expectError("Категорията не е намерена");
 
-    expect(editForm()).toBeInTheDocument();
+    expect(editForm()).not.toBeInTheDocument();
     expect(backend.all()).toEqual([HOUSES, PLOTS]);
   });
 });

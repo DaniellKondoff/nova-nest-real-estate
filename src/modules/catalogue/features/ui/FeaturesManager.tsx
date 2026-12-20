@@ -40,6 +40,7 @@ export function FeaturesManager() {
       {form.mode !== "closed" && (
         <FeatureForm
           isEditing={form.mode === "edit"}
+          isSaving={manager.saving}
           draft={manager.draft}
           errors={manager.errors}
           onChange={manager.changeField}
@@ -67,6 +68,7 @@ export function FeaturesManager() {
         name={manager.deleteTarget?.name_bg}
         title="Изтриване на характеристика"
         kind="характеристиката"
+        isDeleting={manager.deleting}
         onCancel={manager.cancelDelete}
         onConfirm={manager.confirmDelete}
       />

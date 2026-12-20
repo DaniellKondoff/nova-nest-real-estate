@@ -1,10 +1,18 @@
 import { Button } from "@/components/ui/button";
 
-export function FormActions({ submitLabel, onCancel }: { submitLabel: string; onCancel: () => void }) {
+interface FormActionsProps {
+  submitLabel: string;
+  /** A save is under way, so a second one can't start. */
+  isSaving: boolean;
+  onCancel: () => void;
+}
+
+export function FormActions({ submitLabel, isSaving, onCancel }: FormActionsProps) {
   return (
     <div className="flex items-center gap-4 pt-6 border-t border-gray-200">
       <Button
         type="submit"
+        disabled={isSaving}
         className="min-w-[160px] font-semibold bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition-colors"
       >
         {submitLabel}

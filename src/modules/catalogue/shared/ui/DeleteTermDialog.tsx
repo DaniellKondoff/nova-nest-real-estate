@@ -6,15 +6,18 @@ interface DeleteTermDialogProps {
   title: string;
   /** The kind of term, as the question needs it: "характеристиката". */
   kind: string;
+  /** The delete is under way: the dialog shows a spinner and can't be closed. */
+  isDeleting: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
-export function DeleteTermDialog({ name, title, kind, onCancel, onConfirm }: DeleteTermDialogProps) {
+export function DeleteTermDialog({ name, title, kind, isDeleting, onCancel, onConfirm }: DeleteTermDialogProps) {
   if (name === undefined) return null;
   return (
     <DeleteConfirmModal
       isOpen
+      loading={isDeleting}
       propertyTitle={name}
       onCancel={onCancel}
       onConfirm={onConfirm}

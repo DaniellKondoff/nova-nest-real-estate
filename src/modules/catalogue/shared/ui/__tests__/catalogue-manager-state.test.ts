@@ -39,12 +39,10 @@ describe("catalogue manager state – list", () => {
       form: { mode: "closed" },
       draft: EMPTY,
       errors: {},
+      saving: false,
       deleteTarget: null,
+      deleting: false,
     });
-  });
-
-  it("keeps the old items while loading again", () => {
-    expect(reduce(state(), { type: "loadStarted" })).toEqual(state({ loading: true }));
   });
 
   it("replaces the items when loading succeeds", () => {
@@ -63,10 +61,20 @@ describe("catalogue manager state – form", () => {
     expect(reduce(state(), { type: "createOpened" })).toEqual(state({ form: { mode: "create" } }));
   });
 
-  it("quirk: opening the create form while editing changes nothing", () => {
-    const editing = state({ form: { mode: "edit", id: 1 }, draft: { name: "Паркинг", slug: "parking" } });
+  it("replaces an edit form with an empty create form, without its errors", () => {
+    const editing = state({
+      form: { mode: "edit", id: 1 },
+      draft: { name: "Паркинг", slug: "parking" },
+      errors: { name: "Задължително" },
+    });
 
-    expect(reduce(editing, { type: "createOpened" })).toEqual(editing);
+    expect(reduce(editing, { type: "createOpened" })).toEqual(state({ form: { mode: "create" } }));
+  });
+
+  it("keeps a create form that is already open", () => {
+    const creating = state({ form: { mode: "create" }, draft: { name: "Гараж", slug: "" }, errors: { slug: "!" } });
+
+    expect(reduce(creating, { type: "createOpened" })).toEqual(creating);
   });
 
   it("opens the edit form with the term's values", () => {
@@ -75,10 +83,10 @@ describe("catalogue manager state – form", () => {
     );
   });
 
-  it("quirk: opening a term for editing keeps the errors of the form that was open", () => {
+  it("opening a term for editing forgets the errors of the form that was open", () => {
     const invalid = state({ form: { mode: "create" }, errors: { name: "Задължително" } });
 
-    expect(reduce(invalid, { type: "editOpened", term: PARKING }).errors).toEqual({ name: "Задължително" });
+    expect(reduce(invalid, { type: "editOpened", term: PARKING }).errors).toEqual({});
   });
 
   it("changes one field and clears only that field's error", () => {
@@ -148,6 +156,15 @@ describe("catalogue manager state – form", () => {
 describe("catalogue manager state – delete dialog", () => {
   it("asks about a term", () => {
     expect(reduce(state(), { type: "deleteRequested", term: PARKING })).toEqual(state({ deleteTarget: PARKING }));
+  });
+
+  it("drops the deleted term and closes its edit form, but keeps the form of another term", () => {
+    const form = { mode: "edit", id: 1 } as const;
+    const draft = { name: "Паркинг 2", slug: "parking" };
+    const editing = state({ items: [PARKING, ELEVATOR], form, draft, deleting: true });
+
+    expect(reduce(editing, { type: "deleteSucceeded", id: 1 })).toEqual(state({ items: [ELEVATOR] }));
+    expect(reduce(editing, { type: "deleteSucceeded", id: 2 })).toEqual(state({ items: [PARKING], form, draft }));
   });
 
   it("closes without touching the list", () => {

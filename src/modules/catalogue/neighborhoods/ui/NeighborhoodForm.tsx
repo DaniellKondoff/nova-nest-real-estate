@@ -4,6 +4,7 @@ import { TermForm, TextAreaField, TextField } from "@/modules/catalogue/shared/u
 
 interface NeighborhoodFormProps {
   isEditing: boolean;
+  isSaving: boolean;
   /** The slug of the neighborhood being edited, as it is stored. */
   storedSlug?: string;
   draft: NeighborhoodDraft;
@@ -15,6 +16,7 @@ interface NeighborhoodFormProps {
 
 export function NeighborhoodForm({
   isEditing,
+  isSaving,
   storedSlug,
   draft,
   errors,
@@ -26,6 +28,7 @@ export function NeighborhoodForm({
     <TermForm
       title={isEditing ? "Редактиране на квартал" : "Нов квартал"}
       submitLabel={isEditing ? "Запази промените" : "Създай квартал"}
+      isSaving={isSaving}
       onSubmit={onSubmit}
       onCancel={onCancel}
     >

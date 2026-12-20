@@ -287,6 +287,25 @@
         "src/modules/catalogue/shared/ui/fields/TextField.tsx",
         "src/modules/catalogue/shared/ui/useCatalogueManager.ts"
       ]
+    },
+    "X4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T13:20:34.511Z",
+      "base": "55283b8",
+      "score": 96.4,
+      "mutated": [
+        "src/modules/catalogue/categories/ui/CategoriesManager.tsx",
+        "src/modules/catalogue/categories/ui/CategoryForm.tsx",
+        "src/modules/catalogue/features/ui/FeatureForm.tsx",
+        "src/modules/catalogue/features/ui/FeaturesManager.tsx",
+        "src/modules/catalogue/neighborhoods/ui/NeighborhoodForm.tsx",
+        "src/modules/catalogue/neighborhoods/ui/NeighborhoodsManager.tsx",
+        "src/modules/catalogue/shared/ui/DeleteTermDialog.tsx",
+        "src/modules/catalogue/shared/ui/FormActions.tsx",
+        "src/modules/catalogue/shared/ui/TermForm.tsx",
+        "src/modules/catalogue/shared/ui/catalogue-manager-state.ts",
+        "src/modules/catalogue/shared/ui/useCatalogueManager.ts"
+      ]
     }
   }
 }

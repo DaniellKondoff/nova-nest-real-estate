@@ -48,17 +48,22 @@ async function renderManager(overrides: Partial<Config> = {}, backend = inMemory
 /** The error toasts on the screen, oldest first. */
 const shownErrors = () => screen.queryAllByRole("alert").map((toast) => toast.textContent);
 
-/** Makes the next list() of this backend wait until the returned function is called. */
-function holdNextList({ gateway }: ReturnType<typeof inMemory>) {
+/** Makes every call of one gateway method wait until the returned function is called. */
+function hold({ gateway }: ReturnType<typeof inMemory>, method: "list" | "update" | "remove") {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
-  const { list } = gateway;
-  gateway.list = async () => {
-    gateway.list = list;
-    await held;
-    return list();
-  };
+  const original = gateway[method] as (...args: unknown[]) => Promise<unknown>;
+  Object.assign(gateway, { [method]: (...args: unknown[]) => held.then(() => original(...args)) });
   return () => release();
+}
+
+/** Starts an action without waiting for it to end. */
+function start(action: () => Promise<void>) {
+  let done = Promise.resolve();
+  act(() => {
+    done = action();
+  });
+  return () => act(() => done);
 }
 
 describe("useCatalogueManager – loading", () => {
@@ -152,21 +157,53 @@ describe("useCatalogueManager – save", () => {
     expect(shownErrors()).toEqual(["Грешка"]);
   });
 
-  it("is loading during the reload and closes the form only after it", async () => {
+  it("is saving until the server answers, then closes the form", async () => {
     const backend = inMemory();
     const { result } = await renderManager({}, backend);
-    const release = holdNextList(backend);
+    const release = hold(backend, "update");
     act(() => result.current.openEditForm(PARKING));
-    let saved = Promise.resolve();
-    act(() => {
-      saved = result.current.submit();
-    });
-    await waitFor(() => expect(result.current.loading).toBe(true));
-    expect(result.current.form).toEqual({ mode: "edit", id: 1 });
+    expect(result.current.saving).toBe(false);
+    const saved = start(result.current.submit);
+    expect(result.current).toMatchObject({ saving: true, form: { mode: "edit", id: 1 } });
 
     release();
-    await act(() => saved);
-    expect(result.current).toMatchObject({ loading: false, form: { mode: "closed" } });
+    await saved();
+    expect(result.current).toMatchObject({ saving: false, form: { mode: "closed" } });
+  });
+
+  it("is not saving any more after a failure", async () => {
+    const { result, failNext } = await renderManager();
+    failNext("update", BROKEN);
+    act(() => result.current.openEditForm(PARKING));
+    await act(() => result.current.submit());
+
+    expect(result.current).toMatchObject({ saving: false, form: { mode: "edit", id: 1 } });
+  });
+
+  it("keeps a form that was opened while another one was being saved", async () => {
+    const backend = inMemory();
+    const { result } = await renderManager({}, backend);
+    const release = hold(backend, "update");
+    act(() => result.current.openEditForm(PARKING));
+    const saved = start(result.current.submit);
+    act(() => result.current.openEditForm(ELEVATOR));
+    release();
+    await saved();
+
+    expect(result.current).toMatchObject({ saving: false, form: { mode: "edit", id: 2 }, draft: { name: "Асансьор" } });
+  });
+
+  it("closes the form and is not loading while the list is reloaded", async () => {
+    const backend = inMemory();
+    const { result } = await renderManager({}, backend);
+    const release = hold(backend, "list");
+    act(() => result.current.openEditForm(PARKING));
+    const saved = start(result.current.submit);
+    await waitFor(() => expect(result.current.form).toEqual({ mode: "closed" }));
+    expect(result.current).toMatchObject({ loading: false, items: [PARKING, ELEVATOR] });
+
+    release();
+    await saved();
   });
 
   it("knows the stored term behind the edit form, and none behind a create form", async () => {
@@ -211,6 +248,7 @@ describe("useCatalogueManager – activation", () => {
     await act(() => result.current.toggleActive(PARKING));
 
     expect(await gateway.list()).toEqual([PARKING, ELEVATOR]);
+    expect(shownErrors()).toEqual([]);
   });
 });
 
@@ -225,17 +263,37 @@ describe("useCatalogueManager – delete", () => {
     expect(await gateway.list()).toHaveLength(2);
   });
 
-  it("closes the dialog before the term is deleted, then reloads the list", async () => {
-    const { result } = await renderManager();
+  it("keeps the dialog open until the term is deleted", async () => {
+    const backend = inMemory();
+    const { result } = await renderManager({}, backend);
+    const release = hold(backend, "remove");
     act(() => result.current.requestDelete(PARKING));
-    let deleted = Promise.resolve();
-    act(() => {
-      deleted = result.current.confirmDelete();
-    });
-    expect(result.current).toMatchObject({ deleteTarget: null, items: [PARKING, ELEVATOR] });
+    expect(result.current.deleting).toBe(false);
+    const deleted = start(result.current.confirmDelete);
+    expect(result.current).toMatchObject({ deleting: true, deleteTarget: PARKING, items: [PARKING, ELEVATOR] });
 
-    await act(() => deleted);
+    release();
+    await deleted();
+    expect(result.current).toMatchObject({ deleting: false, deleteTarget: null, items: [ELEVATOR] });
+  });
+
+  it("reloads the list after a delete", async () => {
+    const { result, gateway } = await renderManager();
+    await gateway.update(ELEVATOR.id, { name: "Променен от друг" });
+    act(() => result.current.requestDelete(PARKING));
+    await act(() => result.current.confirmDelete());
+
+    expect(result.current.items).toEqual([{ ...ELEVATOR, name: "Променен от друг" }]);
+  });
+
+  it("drops the deleted term also when the reload fails", async () => {
+    const { result, failNext } = await renderManager();
+    failNext("list", BROKEN);
+    act(() => result.current.requestDelete(PARKING));
+    await act(() => result.current.confirmDelete());
+
     expect(result.current.items).toEqual([ELEVATOR]);
+    expect(shownErrors()).toEqual(["Грешка"]);
   });
 
   it("keeps a term in use, without reloading the list", async () => {
@@ -244,7 +302,7 @@ describe("useCatalogueManager – delete", () => {
     act(() => result.current.requestDelete(PARKING));
     await act(() => result.current.confirmDelete());
 
-    expect(result.current).toMatchObject({ deleteTarget: null, items: [PARKING, ELEVATOR], loading: false });
+    expect(result.current).toMatchObject({ deleteTarget: null, deleting: false, items: [PARKING, ELEVATOR] });
     expect(shownErrors()).toEqual(["Използва се"]);
   });
 
@@ -253,5 +311,6 @@ describe("useCatalogueManager – delete", () => {
     await act(() => result.current.confirmDelete());
 
     expect(result.current.items).toEqual([PARKING, ELEVATOR]);
+    expect(shownErrors()).toEqual([]);
   });
 });

@@ -9,6 +9,7 @@ import { CheckboxField, SelectField, TermForm, TextField } from "@/modules/catal
 
 interface FeatureFormProps {
   isEditing: boolean;
+  isSaving: boolean;
   draft: FeatureDraft;
   errors: FeatureDraftErrors;
   onChange: <Field extends keyof FeatureDraft>(field: Field, value: FeatureDraft[Field]) => void;
@@ -18,11 +19,12 @@ interface FeatureFormProps {
 
 const CATEGORY_OPTIONS = FEATURE_CATEGORIES.map((value) => ({ value, label: FEATURE_CATEGORY_LABELS[value] }));
 
-export function FeatureForm({ isEditing, draft, errors, onChange, onSubmit, onCancel }: FeatureFormProps) {
+export function FeatureForm({ isEditing, isSaving, draft, errors, onChange, onSubmit, onCancel }: FeatureFormProps) {
   return (
     <TermForm
       title={isEditing ? "Редактиране на характеристика" : "Нова характеристика"}
       submitLabel={isEditing ? "Запази промените" : "Създай характеристика"}
+      isSaving={isSaving}
       onSubmit={onSubmit}
       onCancel={onCancel}
     >

@@ -52,7 +52,6 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
   );
 
   const load = useCallback(async () => {
-    dispatch({ type: "loadStarted" });
     try {
       dispatch({ type: "loadSucceeded", items: await gateway.list() });
     } catch (error) {
@@ -65,20 +64,24 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
     load();
   }, [load]);
 
+  const { form } = state;
+
   const submit = async () => {
     const errors = config.validate(state.draft);
     dispatch({ type: "validated", errors });
     if (hasErrors(errors)) return;
 
+    dispatch({ type: "saveStarted" });
     try {
-      if (state.form.mode === "edit") {
-        await gateway.update(state.form.id, config.toUpdateBody(state.draft));
+      if (form.mode === "edit") {
+        await gateway.update(form.id, config.toUpdateBody(state.draft));
       } else {
         await gateway.create(config.toCreateBody(state.draft));
       }
+      dispatch({ type: "saveSucceeded", form });
       await load();
-      dispatch({ type: "formClosed" });
     } catch (error) {
+      dispatch({ type: "saveFailed" });
       reportFailure("saving", error);
     }
   };
@@ -93,20 +96,20 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
     }
   };
 
-  /** Closes the dialog first, then deletes. */
+  /** The dialog stays open until the server has answered. */
   const confirmDelete = async () => {
     const term = state.deleteTarget;
     if (!term) return;
-    dispatch({ type: "deleteDismissed" });
+    dispatch({ type: "deleteStarted" });
     try {
       await gateway.remove(term.id);
+      dispatch({ type: "deleteSucceeded", id: term.id });
       await load();
     } catch (error) {
+      dispatch({ type: "deleteDismissed" });
       reportFailure("deleting", error);
     }
   };
-
-  const { form } = state;
 
   return {
     ...state,

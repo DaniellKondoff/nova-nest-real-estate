@@ -30,6 +30,7 @@ export function NeighborhoodsManager() {
       {form.mode !== "closed" && (
         <NeighborhoodForm
           isEditing={form.mode === "edit"}
+          isSaving={manager.saving}
           storedSlug={manager.editedTerm?.slug}
           draft={manager.draft}
           errors={manager.errors}
@@ -57,6 +58,7 @@ export function NeighborhoodsManager() {
         name={manager.deleteTarget?.name_bg}
         title="Изтриване на квартал"
         kind="квартала"
+        isDeleting={manager.deleting}
         onCancel={manager.cancelDelete}
         onConfirm={manager.confirmDelete}
       />

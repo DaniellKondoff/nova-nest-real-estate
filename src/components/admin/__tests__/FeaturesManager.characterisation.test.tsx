@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { AdminToastProvider } from "@/components/admin/AdminToast";
 import FeaturesManager from "@/components/admin/FeaturesManager";
 import { feature, installFeaturesBackend, type StoredFeature } from "@/test/fakes/features-backend";
+import { holdRequests } from "@/test/hold-requests";
 
 const PARKING = feature({
   id: 1,
@@ -485,13 +486,24 @@ describe("FeaturesManager – edit", () => {
     expect(within(rowOf("Подземен паркинг")).getByText("—")).toBeInTheDocument();
   });
 
-  it("quirk: 'Добави характеристика' while editing keeps the form in edit mode", async () => {
+  it("'Добави характеристика' while editing opens an empty form", async () => {
     const { user } = await renderScreen();
     await user.click(screen.getByRole("button", { name: "Редактирай Паркинг" }));
-    await user.click(screen.getByRole("button", { name: "Добави характеристика" }));
 
-    expect(screen.getByRole("heading", { name: "Редактиране на характеристика" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Име (български) *")).toHaveValue("Паркинг");
+    expect(await openCreateForm(user)).toBeInTheDocument();
+    expect(screen.getByLabelText("Име (български) *")).toHaveValue("");
+  });
+
+  it("can't be saved again while a save is under way", async () => {
+    const { user } = await renderScreen();
+    const release = holdRequests("put", "*/api/admin/features/:id");
+    await user.click(screen.getByRole("button", { name: "Редактирай Паркинг" }));
+    expect(screen.getByRole("button", { name: "Запази промените" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Запази промените" }));
+    expect(screen.getByRole("button", { name: "Запази промените" })).toBeDisabled();
+
+    release();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Запази промените" })).not.toBeInTheDocument());
   });
 
   it("shows a missing English name and icon as empty fields", async () => {
@@ -562,6 +574,20 @@ describe("FeaturesManager – delete", () => {
 
     await waitFor(() => expect(listedNames()).toEqual(["Асансьор", "климатик", "Тухла"]));
     expect(backend.find("Паркинг")).toBeUndefined();
+  });
+
+  it("the dialog waits for the delete to finish, and can't be closed meanwhile", async () => {
+    const { user } = await renderScreen();
+    const release = holdRequests("delete", "*/api/admin/features/:id");
+    await user.click(screen.getByRole("button", { name: "Изтрий Паркинг" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Изтрий" }));
+    await user.keyboard("{Escape}");
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Изтрий" })).toBeDisabled();
+    expect(listedNames()).toContain("Паркинг");
+
+    release();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(listedNames()).not.toContain("Паркинг");
   });
 
   it("a feature used by properties is not deleted and a message says why", async () => {
