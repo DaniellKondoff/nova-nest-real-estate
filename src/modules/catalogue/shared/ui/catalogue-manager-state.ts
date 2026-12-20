@@ -29,8 +29,19 @@ export type CatalogueManagerAction<Term, Draft> =
 export interface DraftRules<Term, Draft> {
   emptyDraft: Draft;
   toDraft: (term: Term) => Draft;
-  /** Lets a changed field fill in others, for example the slug from the name. */
-  onFieldChange?: (draft: Draft, field: keyof Draft) => Draft;
+  /**
+   * Lets a changed field of a new term fill in others, for example the slug from the name.
+   * Not called while editing: a stored term changes only where the admin changes it.
+   */
+  onFieldChange?: (draft: Draft, field: keyof Draft, previous: Draft) => Draft;
+}
+
+/** The errors without those of the fields that differ between the two drafts. */
+function keepErrorsOfUnchanged<Draft>(errors: FieldErrors<Draft>, before: Draft, after: Draft): FieldErrors<Draft> {
+  const fields = Object.keys(errors) as (keyof Draft)[];
+  return Object.fromEntries(
+    fields.filter((field) => before[field] === after[field]).map((field) => [field, errors[field]])
+  ) as FieldErrors<Draft>;
 }
 
 export function initialCatalogueManagerState<Term, Draft>(emptyDraft: Draft): CatalogueManagerState<Term, Draft> {
@@ -57,11 +68,9 @@ export function catalogueManagerReducer<Term extends { id: number }, Draft>(
       return { ...state, form: { mode: "edit", id: action.term.id }, draft: rules.toDraft(action.term) };
     case "fieldChanged": {
       const changed = { ...state.draft, [action.field]: action.value };
-      return {
-        ...state,
-        draft: rules.onFieldChange ? rules.onFieldChange(changed, action.field) : changed,
-        errors: { ...state.errors, [action.field]: undefined },
-      };
+      const fillsInOthers = rules.onFieldChange && state.form.mode !== "edit";
+      const draft = fillsInOthers ? rules.onFieldChange!(changed, action.field, state.draft) : changed;
+      return { ...state, draft, errors: keepErrorsOfUnchanged(state.errors, state.draft, draft) };
     }
     case "validated":
       return { ...state, errors: action.errors };

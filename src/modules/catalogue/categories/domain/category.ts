@@ -70,17 +70,3 @@ export function validateCategoryDraft(draft: CategoryDraft): CategoryDraftErrors
 
   return errors;
 }
-
-/**
- * The slug the form fills in while the admin types the Bulgarian name.
- * Known quirks, kept during the refactoring: Cyrillic letters stay (and then fail validateSlug), hyphens are dropped,
- * and spaces around the name become hyphens.
- */
-export function suggestCategorySlug(nameBg: string): string {
-  return nameBg
-    .toLowerCase()
-    .replace(/[^a-z0-9а-я\s]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/--+/g, "-")
-    .trim();
-}

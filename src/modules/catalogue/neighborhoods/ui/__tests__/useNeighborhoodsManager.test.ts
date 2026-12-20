@@ -83,13 +83,23 @@ describe("useNeighborhoodsManager", () => {
     });
   });
 
-  it("quirk: changing the English name of a neighborhood replaces its stored slug", async () => {
+  it("keeps a slug typed by hand when the English name changes again", async () => {
+    const { result } = await renderNeighborhoods();
+    act(() => result.current.openCreateForm());
+    act(() => result.current.changeField("name_en", "Old Town"));
+    act(() => result.current.changeField("slug", "stariya-grad"));
+    act(() => result.current.changeField("name_en", "Old Town 2"));
+
+    expect(result.current.draft.slug).toBe("stariya-grad");
+  });
+
+  it("changing the English name of a neighborhood keeps its stored slug", async () => {
     const { gateway, result } = await renderNeighborhoods();
     act(() => result.current.openEditForm(CENTER));
     act(() => result.current.changeField("name_en", "City Center"));
     await act(() => result.current.submit());
 
-    expect(await gateway.list()).toEqual([KAZANSKI, { ...CENTER, name_en: "City Center", slug: "city-center" }]);
+    expect(await gateway.list()).toEqual([KAZANSKI, { ...CENTER, name_en: "City Center" }]);
   });
 
   it("quirk: a description and coordinates cleared on edit stay stored", async () => {

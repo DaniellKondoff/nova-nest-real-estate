@@ -52,6 +52,7 @@ const NAME_REQUIRED = "Българското име е задължително
 const NAME_TOO_LONG = "Българското име не може да бъде повече от 50 символа";
 const SLUG_REQUIRED = "Slug е задължителен";
 const SLUG_INVALID = "Slug може да съдържа само малки букви, цифри и тирета";
+const ADDRESS_CHANGES = "Нов slug сменя публичния адрес на страницата и старите връзки към нея спират да работят.";
 
 /** user-event waits for a timer between steps, about 15 ms each on Windows. The screen has no timing of its own, so skip it. */
 const setupUser = () => userEvent.setup({ delay: null });
@@ -254,7 +255,7 @@ describe("CategoriesManager – create", () => {
   it("cancel closes the form, stores nothing, and reopening starts empty without errors", async () => {
     const { user, backend } = await renderScreen([]);
     await openCreateForm(user);
-    await fill(user, NAME, "Гаражи");
+    await fillNameAndSlug(user, "Гаражи", "Garazhi");
     await submitNew(user);
     expect(screen.getByText(SLUG_INVALID)).toBeInTheDocument();
     await cancelForm(user);
@@ -406,7 +407,7 @@ describe("CategoriesManager – validation", () => {
     expect(screen.queryByText(SLUG_REQUIRED)).not.toBeInTheDocument();
   });
 
-  it("quirk: a slug filled in from the name keeps its old 'required' message until the next save", async () => {
+  it("a slug filled in from the name loses its 'required' message too", async () => {
     const { user, backend } = await renderScreen([]);
     await openCreateForm(user);
     await submitNew(user);
@@ -414,7 +415,7 @@ describe("CategoriesManager – validation", () => {
 
     expect(screen.queryByText(NAME_REQUIRED)).not.toBeInTheDocument();
     expect(screen.getByLabelText(SLUG)).toHaveValue("loft");
-    expect(screen.getByText(SLUG_REQUIRED)).toBeInTheDocument();
+    expect(screen.queryByText(SLUG_REQUIRED)).not.toBeInTheDocument();
     await submitNew(user);
     await waitFor(() => expect(backend.find("Loft")).toMatchObject({ slug: "loft" }));
   });
@@ -424,6 +425,7 @@ describe("CategoriesManager – slug", () => {
   it.each([
     ["Studio 24", "studio-24"],
     ["Loft   & (Studio)!", "loft-studio"],
+    ["Co-working", "co-working"],
   ])("fills the slug from the Bulgarian name: '%s' becomes '%s'", async (name, slug) => {
     const { user } = await renderScreen([]);
     await openCreateForm(user);
@@ -432,52 +434,55 @@ describe("CategoriesManager – slug", () => {
     expect(screen.getByLabelText(SLUG)).toHaveValue(slug);
   });
 
-  it("quirk: a Cyrillic name fills in a Cyrillic slug, which the form then rejects", async () => {
+  it("a Cyrillic name fills in a slug in Latin letters, which is saved", async () => {
     const { user, backend } = await renderScreen([]);
     await openCreateForm(user);
-    await fill(user, NAME, "Двустайни апартаменти");
-    expect(screen.getByLabelText(SLUG)).toHaveValue("двустайни-апартаменти");
+    await fill(user, NAME, "Къщи и вили");
+    expect(screen.getByLabelText(SLUG)).toHaveValue("kashti-i-vili");
     await submitNew(user);
 
-    expect(screen.getByText(SLUG_INVALID)).toBeInTheDocument();
-    expect(backend.all()).toHaveLength(0);
+    await waitFor(() => expect(backend.find("Къщи и вили")).toMatchObject({ slug: "kashti-i-vili" }));
   });
 
-  it("quirk: spaces around the name become hyphens in the slug, and both are stored as typed", async () => {
+  it("quirk: spaces around the name are stored as typed, but not in the slug", async () => {
     const { user, backend } = await renderScreen([]);
     await openCreateForm(user);
     await fill(user, NAME, "  Loft ");
-    expect(screen.getByLabelText(SLUG)).toHaveValue("-loft-");
+    expect(screen.getByLabelText(SLUG)).toHaveValue("loft");
     await submitNew(user);
 
-    await waitFor(() => expect(backend.find("  Loft ")).toMatchObject({ slug: "-loft-" }));
+    await waitFor(() => expect(backend.find("  Loft ")).toMatchObject({ slug: "loft" }));
   });
 
-  it("quirk: a hyphen in the name is dropped from the slug, so the words run together", async () => {
+  it("changing the name again keeps a slug typed by hand", async () => {
     const { user } = await renderScreen([]);
     await openCreateForm(user);
-    await fill(user, NAME, "Co-working");
-
-    expect(screen.getByLabelText(SLUG)).toHaveValue("coworking");
-  });
-
-  it("quirk: changing the name again overwrites a slug typed by hand", async () => {
-    const { user } = await renderScreen([]);
-    await openCreateForm(user);
-    await fillNameAndSlug(user, "Гаражи", "garazhi");
+    await fillNameAndSlug(user, "Гаражи", "moi-garazhi");
     await user.type(screen.getByLabelText(NAME), " 2");
 
-    expect(screen.getByLabelText(SLUG)).toHaveValue("гаражи-2");
+    expect(screen.getByLabelText(SLUG)).toHaveValue("moi-garazhi");
+    expect(screen.queryByText(ADDRESS_CHANGES)).not.toBeInTheDocument();
   });
 
-  it("quirk: renaming an existing category replaces its slug, and the new slug is stored", async () => {
+  it("renaming an existing category keeps its slug", async () => {
     const { user, backend } = await renderScreen();
     await openEditForm(user, "Апартаменти");
     await fill(user, NAME, "Flats");
+    expect(screen.queryByText(ADDRESS_CHANGES)).not.toBeInTheDocument();
     await submitChanges(user);
 
     await waitFor(() => expect(listedNames()).toContain("Flats"));
-    expect(backend.find("Flats")).toMatchObject({ id: 1, slug: "flats" });
+    expect(backend.find("Flats")).toMatchObject({ id: 1, slug: "apartamenti" });
+  });
+
+  it("editing the slug of an existing category warns that its public address changes, and stores it", async () => {
+    const { user, backend } = await renderScreen();
+    await openEditForm(user, "Апартаменти");
+    await fill(user, SLUG, "zhilishta");
+    expect(screen.getByText(ADDRESS_CHANGES)).toBeInTheDocument();
+    await submitChanges(user);
+
+    await waitFor(() => expect(backend.find("Апартаменти")).toMatchObject({ slug: "zhilishta" }));
   });
 });
 

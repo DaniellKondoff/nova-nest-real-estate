@@ -30,6 +30,7 @@ export function NeighborhoodsManager() {
       {form.mode !== "closed" && (
         <NeighborhoodForm
           isEditing={form.mode === "edit"}
+          storedSlug={manager.editedTerm?.slug}
           draft={manager.draft}
           errors={manager.errors}
           onChange={manager.changeField}

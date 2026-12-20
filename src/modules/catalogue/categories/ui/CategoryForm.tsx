@@ -1,8 +1,11 @@
 import type { CategoryDraft, CategoryDraftErrors } from "@/modules/catalogue/categories/domain";
+import { slugWarning } from "@/modules/catalogue/shared/domain";
 import { CheckboxField, TermForm, TextField } from "@/modules/catalogue/shared/ui";
 
 interface CategoryFormProps {
   isEditing: boolean;
+  /** The slug of the category being edited, as it is stored. */
+  storedSlug?: string;
   draft: CategoryDraft;
   errors: CategoryDraftErrors;
   onChange: <Field extends keyof CategoryDraft>(field: Field, value: CategoryDraft[Field]) => void;
@@ -10,7 +13,15 @@ interface CategoryFormProps {
   onCancel: () => void;
 }
 
-export function CategoryForm({ isEditing, draft, errors, onChange, onSubmit, onCancel }: CategoryFormProps) {
+export function CategoryForm({
+  isEditing,
+  storedSlug,
+  draft,
+  errors,
+  onChange,
+  onSubmit,
+  onCancel,
+}: CategoryFormProps) {
   return (
     <TermForm
       title={isEditing ? "Редактиране на категория" : "Нова категория"}
@@ -41,6 +52,7 @@ export function CategoryForm({ isEditing, draft, errors, onChange, onSubmit, onC
           onChange={(value) => onChange("slug", value)}
           placeholder="apartments"
           error={errors.slug}
+          warning={slugWarning(draft.slug, storedSlug)}
         />
         <TextField
           id="category-icon"

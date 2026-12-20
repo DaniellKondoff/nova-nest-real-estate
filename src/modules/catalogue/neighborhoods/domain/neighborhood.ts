@@ -1,4 +1,4 @@
-import { generateSlug, validateRequiredText, validateSlug, type FieldErrors } from "@/modules/catalogue/shared/domain";
+import { validateRequiredText, validateSlug, type FieldErrors } from "@/modules/catalogue/shared/domain";
 import { parseCoordinates, validateCoordinates, type Coordinates, type CoordinatesDraft } from "./coordinates";
 
 /** Any JSON value, in the same shape as the generated database types. */
@@ -123,9 +123,4 @@ export function toNeighborhoodBody(draft: NeighborhoodDraft): NeighborhoodBody {
     seo_keywords: draft.seo_keywords || undefined,
     ...parseCoordinates(draft),
   };
-}
-
-/** The slug the form fills in while the admin types the English name. */
-export function suggestNeighborhoodSlug(nameEn: string): string {
-  return generateSlug(nameEn);
 }

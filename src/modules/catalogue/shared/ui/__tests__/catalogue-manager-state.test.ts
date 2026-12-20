@@ -85,16 +85,43 @@ describe("catalogue manager state – form", () => {
     const invalid = state({ draft: { name: "", slug: "x" }, errors: { name: "Задължително", slug: "Невалиден" } });
 
     expect(reduce(invalid, { type: "fieldChanged", field: "name", value: "Гараж" })).toEqual(
-      state({ draft: { name: "Гараж", slug: "x" }, errors: { name: undefined, slug: "Невалиден" } })
+      state({ draft: { name: "Гараж", slug: "x" }, errors: { slug: "Невалиден" } })
     );
   });
 
-  it("lets a changed field fill in another one", () => {
-    const withSlug: DraftRules<Term, Draft> = {
+  const withSlug: DraftRules<Term, Draft> = {
+    ...rules,
+    onFieldChange: (draft, field) => (field === "name" ? { ...draft, slug: draft.name.toLowerCase() } : draft),
+  };
+
+  it("tells the rule what the draft was before the change", () => {
+    const withPrevious: DraftRules<Term, Draft> = {
       ...rules,
-      onFieldChange: (draft, field) => (field === "name" ? { ...draft, slug: draft.name.toLowerCase() } : draft),
+      onFieldChange: (draft, _field, previous) => ({ ...draft, slug: `${previous.name}>${draft.name}` }),
     };
 
+    expect(
+      reduce(state({ draft: { name: "a", slug: "" } }), { type: "fieldChanged", field: "name", value: "b" }, withPrevious)
+        .draft
+    ).toEqual({ name: "b", slug: "a>b" });
+  });
+
+  it("clears the error of a field that was filled in", () => {
+    const invalid = state({ form: { mode: "create" }, errors: { name: "Задължително", slug: "Задължително" } });
+
+    expect(reduce(invalid, { type: "fieldChanged", field: "name", value: "Garage" }, withSlug).errors).toEqual({});
+  });
+
+  it("fills in nothing while editing a stored term", () => {
+    const editing = state({ form: { mode: "edit", id: 1 }, draft: { name: "Garage", slug: "garage" } });
+
+    expect(reduce(editing, { type: "fieldChanged", field: "name", value: "Cellar" }, withSlug).draft).toEqual({
+      name: "Cellar",
+      slug: "garage",
+    });
+  });
+
+  it("lets a changed field of a new term fill in another one", () => {
     expect(reduce(state(), { type: "fieldChanged", field: "name", value: "Garage" }, withSlug).draft).toEqual({
       name: "Garage",
       slug: "garage",

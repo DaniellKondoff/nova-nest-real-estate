@@ -63,13 +63,23 @@ describe("useCategoriesManager", () => {
     expect(result.current.draft).toMatchObject({ name_bg: "Гаражи", name_en: "Garages", slug: "garazhi" });
   });
 
-  it("quirk: renaming a category replaces its stored slug", async () => {
+  it("keeps a slug typed by hand when the name changes again", async () => {
+    const { result } = await renderCategories();
+    act(() => result.current.openCreateForm());
+    act(() => result.current.changeField("name_bg", "Гаражи"));
+    act(() => result.current.changeField("slug", "moi-garazhi"));
+    act(() => result.current.changeField("name_bg", "Гаражи 2"));
+
+    expect(result.current.draft.slug).toBe("moi-garazhi");
+  });
+
+  it("renaming a category keeps its stored slug", async () => {
     const { gateway, result } = await renderCategories();
     act(() => result.current.openEditForm(HOUSES));
     act(() => result.current.changeField("name_bg", "Houses"));
     await act(() => result.current.submit());
 
-    expect(await gateway.list()).toMatchObject([{ id: 1, name_bg: "Houses", slug: "houses" }, PLOTS]);
+    expect(await gateway.list()).toMatchObject([{ id: 1, name_bg: "Houses", slug: "kashti" }, PLOTS]);
   });
 
   it("refuses a category without a name and slug", async () => {

@@ -30,6 +30,7 @@ export function CategoriesManager() {
       {form.mode !== "closed" && (
         <CategoryForm
           isEditing={form.mode === "edit"}
+          storedSlug={manager.editedTerm?.slug}
           draft={manager.draft}
           errors={manager.errors}
           onChange={manager.changeField}

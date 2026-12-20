@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_NEIGHBORHOOD_DRAFT,
   neighborhoodToDraft,
-  suggestNeighborhoodSlug,
   toNeighborhoodBody,
   validateNeighborhoodDraft,
   type Neighborhood,
@@ -174,15 +173,5 @@ describe("toNeighborhoodBody", () => {
       name_bg: " Казански ",
       name_en: " Kazanski ",
     });
-  });
-});
-
-describe("suggestNeighborhoodSlug", () => {
-  it("makes a slug from the English name", () => {
-    expect(suggestNeighborhoodSlug("Tri Chuchura 2")).toBe("tri-chuchura-2");
-  });
-
-  it("quirk: is empty for a name in Cyrillic", () => {
-    expect(suggestNeighborhoodSlug("Самара")).toBe("");
   });
 });

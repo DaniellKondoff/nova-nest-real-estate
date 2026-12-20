@@ -54,6 +54,7 @@ const NAME_EN_REQUIRED = "Английското име е задължител�
 const NAME_EN_TOO_LONG = "Английското име не може да бъде повече от 100 символа";
 const SLUG_REQUIRED = "Slug е задължителен";
 const SLUG_INVALID = "Slug може да съдържа само малки букви, цифри и тирета";
+const ADDRESS_CHANGES = "Нов slug сменя публичния адрес на страницата и старите връзки към нея спират да работят.";
 const BOTH_COORDINATES = "Ако е предоставена една координата, трябва да бъдат предоставени и двете";
 const LAT_INVALID = "Невалидна ширина (трябва да бъде между -90 и 90)";
 const LNG_INVALID = "Невалидна дължина (трябва да бъде между -180 и 180)";
@@ -455,7 +456,7 @@ describe("NeighborhoodsManager – validation", () => {
     expect(screen.getByText(SLUG_REQUIRED)).toBeInTheDocument();
   });
 
-  it("quirk: a slug filled in from the English name keeps its old 'required' message until the next save", async () => {
+  it("a slug filled in from the English name loses its 'required' message too", async () => {
     const { user, backend } = await renderScreen([]);
     await openCreateForm(user);
     await submitNew(user);
@@ -463,7 +464,7 @@ describe("NeighborhoodsManager – validation", () => {
 
     expect(screen.queryByText(NAME_EN_REQUIRED)).not.toBeInTheDocument();
     expect(screen.getByLabelText(SLUG)).toHaveValue("kazanski");
-    expect(screen.getByText(SLUG_REQUIRED)).toBeInTheDocument();
+    expect(screen.queryByText(SLUG_REQUIRED)).not.toBeInTheDocument();
     await submitNew(user);
     await waitFor(() => expect(backend.find("Казански")).toMatchObject({ slug: "kazanski" }));
   });
@@ -581,38 +582,44 @@ describe("NeighborhoodsManager – slug", () => {
     expect(screen.getByLabelText(SLUG)).toHaveValue(slug);
   });
 
-  it("quirk: a Cyrillic English name empties the slug, which the form then requires", async () => {
-    const { user, backend } = await renderScreen([]);
+  it("a Cyrillic English name still fills in a slug in Latin letters", async () => {
+    const { user } = await renderScreen([]);
     await openCreateForm(user);
     await fillNames(user, "Казански", "Казански");
-    expect(screen.getByLabelText(SLUG)).toHaveValue("");
-    await submitNew(user);
 
-    expect(screen.getByText(SLUG_REQUIRED)).toBeInTheDocument();
-    expect(screen.queryByText(NAME_EN_REQUIRED)).not.toBeInTheDocument();
-    expect(backend.all()).toHaveLength(0);
+    expect(screen.getByLabelText(SLUG)).toHaveValue("kazanski");
   });
 
-  it("quirk: changing the English name again overwrites a slug typed by hand", async () => {
+  it("changing the English name again keeps a slug typed by hand", async () => {
     const { user } = await renderScreen([]);
     await openCreateForm(user);
     await fill(user, NAME_EN, "Center");
     await fill(user, SLUG, "centar");
     await user.type(screen.getByLabelText(NAME_EN), " 2");
 
-    expect(screen.getByLabelText(SLUG)).toHaveValue("center-2");
+    expect(screen.getByLabelText(SLUG)).toHaveValue("centar");
   });
 
-  it("quirk: changing the English name of an existing neighborhood replaces its slug, and the new slug is stored", async () => {
+  it("changing the English name of an existing neighborhood keeps its slug", async () => {
     const { user, backend } = await renderScreen();
     await openEditForm(user, "Център");
     await fill(user, NAME_EN, "City Centre");
+    expect(screen.queryByText(ADDRESS_CHANGES)).not.toBeInTheDocument();
     await submitChanges(user);
 
-    await waitFor(() =>
-      expect(backend.find("Център")).toEqual({ ...CENTER, name_en: "City Centre", slug: "city-centre" })
-    );
-  });});
+    await waitFor(() => expect(backend.find("Център")).toEqual({ ...CENTER, name_en: "City Centre" }));
+  });
+
+  it("editing the slug of an existing neighborhood warns that its public address changes, and stores it", async () => {
+    const { user, backend } = await renderScreen();
+    await openEditForm(user, "Център");
+    await fill(user, SLUG, "centar");
+    expect(screen.getByText(ADDRESS_CHANGES)).toBeInTheDocument();
+    await submitChanges(user);
+
+    await waitFor(() => expect(backend.find("Център")).toEqual({ ...CENTER, slug: "centar" }));
+  });
+});
 
 describe("NeighborhoodsManager – edit", () => {
   it("opens the form prefilled with the neighborhood", async () => {

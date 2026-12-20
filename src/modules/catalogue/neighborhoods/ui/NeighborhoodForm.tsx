@@ -1,8 +1,11 @@
 import type { NeighborhoodDraft, NeighborhoodDraftErrors } from "@/modules/catalogue/neighborhoods/domain";
+import { slugWarning } from "@/modules/catalogue/shared/domain";
 import { TermForm, TextAreaField, TextField } from "@/modules/catalogue/shared/ui";
 
 interface NeighborhoodFormProps {
   isEditing: boolean;
+  /** The slug of the neighborhood being edited, as it is stored. */
+  storedSlug?: string;
   draft: NeighborhoodDraft;
   errors: NeighborhoodDraftErrors;
   onChange: <Field extends keyof NeighborhoodDraft>(field: Field, value: NeighborhoodDraft[Field]) => void;
@@ -10,7 +13,15 @@ interface NeighborhoodFormProps {
   onCancel: () => void;
 }
 
-export function NeighborhoodForm({ isEditing, draft, errors, onChange, onSubmit, onCancel }: NeighborhoodFormProps) {
+export function NeighborhoodForm({
+  isEditing,
+  storedSlug,
+  draft,
+  errors,
+  onChange,
+  onSubmit,
+  onCancel,
+}: NeighborhoodFormProps) {
   return (
     <TermForm
       title={isEditing ? "Редактиране на квартал" : "Нов квартал"}
@@ -42,6 +53,7 @@ export function NeighborhoodForm({ isEditing, draft, errors, onChange, onSubmit,
           onChange={(value) => onChange("slug", value)}
           placeholder="centar"
           error={errors.slug}
+          warning={slugWarning(draft.slug, storedSlug)}
         />
       </div>
 

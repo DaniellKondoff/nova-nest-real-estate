@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   categoryToDraft,
   EMPTY_CATEGORY_DRAFT,
-  suggestCategorySlug,
   validateCategoryDraft,
   type Category,
   type CategoryDraft,
@@ -87,31 +86,5 @@ describe("validateCategoryDraft", () => {
       name_bg: "Българското име е задължително",
       slug: "Slug е задължителен",
     });
-  });
-});
-
-describe("suggestCategorySlug", () => {
-  it("is empty for an empty name", () => {
-    expect(suggestCategorySlug("")).toBe("");
-  });
-
-  it("makes a Latin name lowercase and joins its words with hyphens", () => {
-    expect(suggestCategorySlug("Studio 24")).toBe("studio-24");
-  });
-
-  it("drops punctuation and merges the spaces around it into one hyphen", () => {
-    expect(suggestCategorySlug("Loft   & (Studio)!")).toBe("loft-studio");
-  });
-
-  it("quirk: keeps Cyrillic letters, which validateSlug then rejects", () => {
-    expect(suggestCategorySlug("Апартаменти")).toBe("апартаменти");
-  });
-
-  it("quirk: turns spaces around the name into hyphens", () => {
-    expect(suggestCategorySlug("  Loft ")).toBe("-loft-");
-  });
-
-  it("quirk: drops a hyphen, so the words run together", () => {
-    expect(suggestCategorySlug("Co-working")).toBe("coworking");
   });
 });

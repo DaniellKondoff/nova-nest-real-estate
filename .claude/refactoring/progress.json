@@ -267,6 +267,26 @@
         "src/modules/catalogue/neighborhoods/adapters/next/make-neighborhood-service.ts",
         "src/modules/catalogue/shared/adapters/next/next-public-cache.ts"
       ]
+    },
+    "X3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T13:14:22.504Z",
+      "base": "d3cd4f0",
+      "score": 92.8,
+      "mutated": [
+        "src/modules/catalogue/categories/domain/category.ts",
+        "src/modules/catalogue/categories/ui/CategoriesManager.tsx",
+        "src/modules/catalogue/categories/ui/CategoryForm.tsx",
+        "src/modules/catalogue/categories/ui/useCategoriesManager.ts",
+        "src/modules/catalogue/neighborhoods/domain/neighborhood.ts",
+        "src/modules/catalogue/neighborhoods/ui/NeighborhoodForm.tsx",
+        "src/modules/catalogue/neighborhoods/ui/NeighborhoodsManager.tsx",
+        "src/modules/catalogue/neighborhoods/ui/useNeighborhoodsManager.ts",
+        "src/modules/catalogue/shared/domain/slug.ts",
+        "src/modules/catalogue/shared/ui/catalogue-manager-state.ts",
+        "src/modules/catalogue/shared/ui/fields/TextField.tsx",
+        "src/modules/catalogue/shared/ui/useCatalogueManager.ts"
+      ]
     }
   }
 }

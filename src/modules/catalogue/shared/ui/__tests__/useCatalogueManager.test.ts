@@ -169,6 +169,16 @@ describe("useCatalogueManager – save", () => {
     expect(result.current).toMatchObject({ loading: false, form: { mode: "closed" } });
   });
 
+  it("knows the stored term behind the edit form, and none behind a create form", async () => {
+    const { result } = await renderManager();
+    act(() => result.current.openCreateForm());
+    expect(result.current.editedTerm).toBeUndefined();
+
+    act(() => result.current.openEditForm(ELEVATOR));
+    act(() => result.current.changeField("name", "Лифт"));
+    expect(result.current.editedTerm).toEqual(ELEVATOR);
+  });
+
   it("closing the form throws the draft away", async () => {
     const { result } = await renderManager();
     act(() => result.current.openEditForm(PARKING));

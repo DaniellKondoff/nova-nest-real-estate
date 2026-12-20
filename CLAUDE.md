@@ -312,12 +312,11 @@ The admin reference data (features, categories, neighborhoods) lives in `src/mod
 - Each business rule and message lives once, in `domain/`. The Zod schemas in `adapters/next/` are built from it. The form and the API differ on purpose where they do today: the API accepts a name of only spaces, and for neighborhoods it doesn't require an English name or check the range of the coordinates.
 - Every successful change refreshes the public site through `createNextPublicCache(tag)`: the data tagged with the context's name, and the ISR pages (`revalidatePublicPages()`).
 - Repositories list their columns; no `select("*")`.
-- Terms with a slug: the format and its messages are in `shared/domain/slug.ts`, "no two terms share a slug" is the optional `uniqueSlug` policy of `createCrudUseCases`, and the suggestion made from a name stays in the context, filled in through `onFieldChange` (`suggestCategorySlug` from the Bulgarian name, `suggestNeighborhoodSlug` from the English one).
+- Terms with a slug: the format and its messages are in `shared/domain/slug.ts`, "no two terms share a slug" is the optional `uniqueSlug` policy of `createCrudUseCases`, and a new term's slug follows its name through `onFieldChange` + `followName()` (Categories: the Bulgarian name, Neighborhoods: the English one) until the admin types a slug. `generateSlug()` writes Cyrillic in Latin by the official transliteration. A stored slug never changes by itself; editing it shows `slugWarning()`, because it changes the public address and landing pages look categories up by it.
 - Put code in `shared/` only when at least two contexts use it the same way. If shared code needs to know which context it serves, move that part back into the context.
 
 **Known bugs**, kept on purpose by the refactoring. Fix each one in its own change, which also flips its `quirk:` test where it has one (order and approach: "After the refactor" in the plan):
-- Categories: renaming a category replaces its stored slug, which landing pages look it up by. A Cyrillic name gives a Cyrillic slug, which the form then refuses.
-- Neighborhoods: changing the English name replaces the slug and so the public address. An optional field can't be cleared on edit (`toNeighborhoodBody` leaves it out), and a coordinate of 0 is stored as null.
+- Neighborhoods: an optional field can't be cleared on edit (`toNeighborhoodBody` leaves it out), and a coordinate of 0 is stored as null.
 
 **Tests**:
 - Characterisation tests import only `@/components/admin/<X>Manager` (a one-line re-export) and the fakes in `src/test/fakes/`, never `src/modules`. They are not edited to make a refactoring step pass.

@@ -106,8 +106,12 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
     }
   };
 
+  const { form } = state;
+
   return {
     ...state,
+    /** The stored term behind the edit form, as it was last loaded. */
+    editedTerm: form.mode === "edit" ? state.items.find((term) => term.id === form.id) : undefined,
     openCreateForm: () => dispatch({ type: "createOpened" }),
     openEditForm: (term: Term) => dispatch({ type: "editOpened", term }),
     changeField: <Field extends keyof Draft>(field: Field, value: Draft[Field]) =>
