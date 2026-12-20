@@ -22,6 +22,7 @@ import {
   groupFeatures,
   isPlotCategory as isPlot,
   propertyFormSchema,
+  propertyGateway,
   propertyToDraft,
   type PropertyDraft,
 } from "@/modules/listings/property";
@@ -99,18 +100,7 @@ export default function PropertyForm({
         const propertyId = initialData.property.id;
 
         // Step 1: Update property
-        const response = await fetch(`/api/admin/properties/${propertyId}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(data),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Грешка при обновяване на имота");
-        }
+        await propertyGateway.update(propertyId, data);
 
         // Step 2: Delete removed images
         if (gallery.removedIds.length > 0) {
@@ -130,20 +120,7 @@ export default function PropertyForm({
         router.push("/admin/properties/");
       } else {
         // CREATE MODE
-        const response = await fetch("/api/admin/properties", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(data),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Грешка при запазване на имота");
-        }
-
-        const { property } = await response.json();
+        const property = await propertyGateway.create(data);
 
         // Upload the photos, then store their rows
         const urls = await Promise.all(gallery.added.map((file) => photoStorage.upload(property.id, file)));
