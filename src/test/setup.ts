@@ -9,6 +9,11 @@ const nativeFetch = globalThis.fetch;
 globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
   nativeFetch(typeof input === "string" ? new URL(input, window.location.href) : input, init);
 
+// jsdom has no object URLs; the photo picker makes one per preview.
+let objectUrls = 0;
+URL.createObjectURL = () => `blob:test/${++objectUrls}`;
+URL.revokeObjectURL = () => {};
+
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
   cleanup();
