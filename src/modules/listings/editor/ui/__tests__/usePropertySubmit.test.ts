@@ -1,5 +1,7 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, screen } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import { createInMemoryPhotoGateway, createInMemoryPhotoStorage } from "@/modules/listings/photos/adapters/in-memory";
 import { addPhotoFiles, openGallery } from "@/modules/listings/photos/domain";
 import { createInMemoryPropertyGateway } from "@/modules/listings/property/adapters/in-memory";
@@ -19,22 +21,38 @@ function setUp() {
     photos: createInMemoryPhotoGateway().gateway,
     storage: createInMemoryPhotoStorage().storage,
   };
-  const { result } = renderHook(() => usePropertySubmit(ports), { wrapper: Wrapper });
-  return { result, visited, properties, submit: (gallery: typeof EMPTY) => act(() => result.current.submit({ draft: DRAFT, gallery })) };
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(Wrapper, null, createElement(AdminToastProvider, null, children));
+  const { result } = renderHook(() => usePropertySubmit(ports), { wrapper });
+  return {
+    result,
+    visited,
+    properties,
+    submit: (gallery: typeof EMPTY, propertyId?: number) =>
+      act(() => result.current.submit({ propertyId, draft: DRAFT, gallery })),
+  };
 }
 
 describe("usePropertySubmit", () => {
   it("is idle at first", () => {
-    expect(setUp().result.current).toMatchObject({ isSubmitting: false, submitError: null, photoError: null });
+    expect(setUp().result.current).toMatchObject({ isSubmitting: false, isSaved: false, submitError: null, photoError: null });
   });
 
-  it("saves, goes to the list, and stays busy", async () => {
+  it("saves, says so and goes to the list", async () => {
     const { result, visited, properties, submit } = setUp();
     await submit(WITH_PHOTO);
 
     expect(properties.count()).toBe(1);
     expect(visited).toEqual(["/admin/properties/"]);
-    expect(result.current).toMatchObject({ isSubmitting: true, submitError: null, photoError: null });
+    expect(screen.getByRole("status")).toHaveTextContent("Имотът е добавен");
+    expect(result.current).toMatchObject({ isSubmitting: false, isSaved: true, submitError: null, photoError: null });
+  });
+
+  it("has another message for a stored listing", async () => {
+    const { submit } = setUp();
+    await submit(WITH_PHOTO, 7);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Промените са запазени");
   });
 
   it("is busy while it saves", async () => {
@@ -50,7 +68,7 @@ describe("usePropertySubmit", () => {
     const { result, visited, properties, submit } = setUp();
     properties.failNext("Няма база");
     await submit(WITH_PHOTO);
-    expect(result.current).toMatchObject({ isSubmitting: false, submitError: "Няма база", photoError: null });
+    expect(result.current).toMatchObject({ isSubmitting: false, isSaved: false, submitError: "Няма база", photoError: null });
     expect(visited).toEqual([]);
     await submit(WITH_PHOTO);
 

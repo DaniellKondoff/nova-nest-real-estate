@@ -21,7 +21,7 @@ export function RadioGroup({ field, label, required, error, options }: RadioGrou
               type="radio"
               value={option.value}
               {...field}
-              className="w-4 h-4 text-[#D4AF37] border-gray-300 focus:ring-[#D4AF37]"
+              className="w-4 h-4 text-accent border-gray-300 focus:ring-accent"
             />
             <span className="ml-2 text-sm text-gray-700">{option.label}</span>
           </label>

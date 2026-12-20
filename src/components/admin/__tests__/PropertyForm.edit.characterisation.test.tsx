@@ -125,6 +125,7 @@ describe("PropertyForm, edit – saving the property", () => {
     expect(backend.featureIdsOf(7)).toEqual([12, 15]);
     expect(backend.photosOf(7)).toEqual(PHOTOS);
     expect(backend.operations()).toEqual(["update"]);
+    expect(screen.getByRole("status")).toHaveTextContent("Промените са запазени");
   });
 
   it("stores the changed fields", async () => {

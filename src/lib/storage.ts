@@ -13,14 +13,17 @@ export async function uploadPropertyImage(propertyId: number, file: File): Promi
   const check = validateImageFile(file);
   if (!check.valid) throw new Error(check.error);
 
-  const compressedFile = await compressImage(file);
+  return storePropertyImage(propertyId, await compressImage(file));
+}
 
+/** Uploads an image that is checked and compressed already. */
+export async function storePropertyImage(propertyId: number, file: File): Promise<UploadResult> {
   const supabase = getBrowserClient();
-  const fileExt = compressedFile.type === "image/webp" ? "webp" : (compressedFile.name.split(".").pop() || "jpg");
+  const fileExt = file.type === "image/webp" ? "webp" : (file.name.split(".").pop() || "jpg");
   const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
   const filePath = `${propertyId}/${fileName}`;
 
-  const { error: uploadError } = await supabase.storage.from(BUCKET).upload(filePath, compressedFile, {
+  const { error: uploadError } = await supabase.storage.from(BUCKET).upload(filePath, file, {
     cacheControl: "3600",
     upsert: false,
   });

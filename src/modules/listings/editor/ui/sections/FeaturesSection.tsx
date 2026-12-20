@@ -52,8 +52,8 @@ function FeatureCheckbox({ label, isChecked, onToggle }: { label: string; isChec
                               flex items-center p-3 border rounded-md cursor-pointer transition-all
                               ${
                                 isChecked
-                                  ? "border-[#D4AF37] bg-[#D4AF37]/10"
-                                  : "border-gray-200 hover:border-[#D4AF37]"
+                                  ? "border-accent bg-accent/10"
+                                  : "border-gray-200 hover:border-accent"
                               }
                             `}
     >
@@ -61,7 +61,7 @@ function FeatureCheckbox({ label, isChecked, onToggle }: { label: string; isChec
         type="checkbox"
         checked={isChecked}
         onChange={onToggle}
-        className="w-4 h-4 text-[#D4AF37] border-gray-300 rounded focus:ring-[#D4AF37]"
+        className="w-4 h-4 text-accent border-gray-300 rounded focus:ring-accent"
       />
       <span className="ml-2 text-sm text-gray-700">{label}</span>
     </label>

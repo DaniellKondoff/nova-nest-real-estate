@@ -47,6 +47,8 @@ The outline and the quirk lists below describe the form before these fixes.
 
 - **LX6, feature groups from the catalogue (quirk 10).** The form shows the five groups of the Характеристики screen, in the same order and with the same names.
 
+- **LX7, smaller fixes (quirks 15 and 16).** Photos are compressed once, when they are picked. After a save a message says so, and the button shows its own text again. It stays disabled until the list has loaded, because a second click would add the listing twice. Colours are the design tokens.
+
 ## What the plan got wrong
 
 **The range messages of the six layout fields never appear.** "Брой стаи трябва да е между 1 и 20" and the five like it are in per-field `validate` functions. React Hook Form doesn't run those when the form has a schema (`resolver`), and this form has one. So today:

@@ -17,7 +17,7 @@ export function PhotoTile({ picture, isPrimary, removeLabel, onRemove, children 
       <div className="relative w-full h-[120px] bg-gray-100">{picture}</div>
 
       {isPrimary && (
-        <div className="absolute top-2 left-2 bg-[#D4AF37] text-white text-xs font-medium px-2 py-1 rounded">
+        <div className="absolute top-2 left-2 bg-accent text-white text-xs font-medium px-2 py-1 rounded">
           Главна
         </div>
       )}

@@ -43,8 +43,8 @@ export function DropZone({ isBusy, onPick }: DropZoneProps) {
             ${isBusy ? "opacity-50 cursor-not-allowed pointer-events-none" : "cursor-pointer"}
             ${
               isDragging
-                ? "border-[#D4AF37] bg-[#D4AF37]/10"
-                : "border-gray-300 hover:border-[#D4AF37]"
+                ? "border-accent bg-accent/10"
+                : "border-gray-300 hover:border-accent"
             }
           `}
     >

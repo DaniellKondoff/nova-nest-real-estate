@@ -29,7 +29,7 @@ export function PropertyForm({
   submitLabel = "Добави имот",
 }: PropertyFormProps) {
   const photos = useGalleryDraft(initialData?.images);
-  const { submit, isSubmitting, submitError, photoError } = usePropertySubmit();
+  const { submit, isSubmitting, isSaved, submitError, photoError } = usePropertySubmit();
   const { form, isPlot, layout, showErrors } = usePropertyForm({
     stored: initialData && {
       property: initialData.property,
@@ -50,7 +50,7 @@ export function PropertyForm({
       <DetailsSection form={form} layout={layout} isPlot={isPlot} />
       <FeaturesSection form={form} features={features} />
       <PhotosSection photos={photos} error={photoError} />
-      <SubmitBar label={submitLabel} isSubmitting={isSubmitting} error={submitError} />
+      <SubmitBar label={submitLabel} isSubmitting={isSubmitting} isSaved={isSaved} error={submitError} />
     </form>
   );
 }

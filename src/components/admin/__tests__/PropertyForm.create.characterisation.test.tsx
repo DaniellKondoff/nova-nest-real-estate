@@ -430,13 +430,14 @@ describe("PropertyForm, create – saving", () => {
     await waitForLeaving(visited);
   });
 
-  it("quirk: after a successful save the button stays on 'Запазване...'", async () => {
+  it("says that the property is added, and can't be saved again while the list loads", async () => {
     const { user, visited } = openCreateForm();
     await fillRequired(user);
     await save(user);
     await waitForLeaving(visited);
 
-    expect(screen.getByRole("button", { name: "Запазване..." })).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("Имотът е добавен");
+    expect(screen.getByRole("button", { name: "Добави имот" })).toBeDisabled();
   });
 });
 

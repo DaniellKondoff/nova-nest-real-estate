@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminToast } from "@/components/admin/AdminToast";
 import { submitListing, type Listing, type ListingPorts } from "@/modules/listings/editor/application";
 import { photoGateway, photoStorage } from "@/modules/listings/photos";
 import { propertyGateway, type PropertyFieldErrors } from "@/modules/listings/property";
@@ -13,7 +14,10 @@ const BROWSER_PORTS: ListingPorts = { properties: propertyGateway, photos: photo
  */
 export function usePropertySubmit(ports: ListingPorts = BROWSER_PORTS) {
   const router = useRouter();
+  const toast = useAdminToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** Saved, and on the way to the list. */
+  const [isSaved, setIsSaved] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
@@ -22,9 +26,11 @@ export function usePropertySubmit(ports: ListingPorts = BROWSER_PORTS) {
     setSubmitError(null);
     setIsSubmitting(true);
     const result = await submitListing(listing, ports);
+    setIsSubmitting(false);
 
     if (result.ok) {
-      // The button stays busy until the list has loaded.
+      setIsSaved(true);
+      toast.success(listing.propertyId === undefined ? "Имотът е добавен" : "Промените са запазени");
       router.push(LIST_PAGE);
       return {};
     }
@@ -33,9 +39,8 @@ export function usePropertySubmit(ports: ListingPorts = BROWSER_PORTS) {
       // Nothing was sent, so the message of an earlier try still holds.
       setSubmitError(submitError);
     } else setSubmitError(result.message);
-    setIsSubmitting(false);
     return result.fieldErrors ?? {};
   }
 
-  return { submit, isSubmitting, submitError, photoError };
+  return { submit, isSubmitting, isSaved, submitError, photoError };
 }

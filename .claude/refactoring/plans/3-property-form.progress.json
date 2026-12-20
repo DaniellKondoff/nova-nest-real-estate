@@ -383,6 +383,24 @@
         "src/modules/listings/editor/ui/sections/FeaturesSection.tsx",
         "src/modules/listings/property/domain/feature-groups.ts"
       ]
+    },
+    "LX7": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:37:11.018Z",
+      "base": "05d5a8a",
+      "score": 87.1,
+      "mutated": [
+        "src/lib/storage.ts",
+        "src/modules/listings/editor/ui/PropertyForm.tsx",
+        "src/modules/listings/editor/ui/fields/RadioGroup.tsx",
+        "src/modules/listings/editor/ui/fields/inputs.tsx",
+        "src/modules/listings/editor/ui/sections/FeaturesSection.tsx",
+        "src/modules/listings/editor/ui/sections/SubmitBar.tsx",
+        "src/modules/listings/editor/ui/usePropertySubmit.ts",
+        "src/modules/listings/photos/adapters/storage/supabase-photo-storage.ts",
+        "src/modules/listings/photos/ui/DropZone.tsx",
+        "src/modules/listings/photos/ui/PhotoTile.tsx"
+      ]
     }
   }
 }

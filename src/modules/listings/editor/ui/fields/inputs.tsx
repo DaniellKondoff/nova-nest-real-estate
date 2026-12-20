@@ -8,9 +8,9 @@ import { Field, type FieldProps } from "./Field";
  */
 
 const ONE_LINE =
-  "block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm";
+  "block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-accent focus:border-accent text-sm";
 const MANY_LINES =
-  "block w-full px-4 py-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm resize-y";
+  "block w-full px-4 py-3 border border-gray-300 rounded-md focus:ring-accent focus:border-accent text-sm resize-y";
 
 type Registered = FieldProps & { field: UseFormRegisterReturn };
 
