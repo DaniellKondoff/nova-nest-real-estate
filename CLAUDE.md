@@ -34,6 +34,7 @@ npm run ci           # Run type-check, lint, tests, and build (for CI/CD pipelin
 **Tests**: Vitest + React Testing Library + MSW in jsdom (`vitest.config.mts`, setup in `src/test/`). They run without Supabase. Three kinds exist so far:
 - **Unit tests** next to the code in `src/modules/catalogue/**/__tests__/` (see [Modules](#12-modules-ddd--hexagonal)), and `src/lib/__tests__/utils.test.ts`.
 - **Characterisation tests** of the three admin screens on Настройки: `FeaturesManager`, `CategoriesManager` and `NeighborhoodsManager` (`src/components/admin/__tests__/<X>Manager.characterisation.test.tsx`). They pin today's behaviour: they only use roles, labels and visible text, plus an in-memory fake of each screen's API (`src/test/fakes/{features,categories,neighborhoods}-backend.ts`). Never mock `fetch`, hooks or modules there, and never assert on CSS classes or internals. Tests named `quirk:` record odd current behaviour; change one only on purpose. What each suite covers, its mutation score and its survivors are in `docs/characterisation/<X>Manager.md`.
+- **Characterisation tests of the property form** (`src/components/admin/__tests__/PropertyForm.{create,edit,photos}.characterisation.test.tsx`), under the same rules. They share `src/test/property-form.tsx` and run against `src/test/fakes/properties-backend.ts`, which stands in for the admin property routes and Supabase Storage. See `docs/characterisation/PropertyForm.md`.
 - **A smoke test** of the Настройки page (`src/app/admin/settings/__tests__/settings-page.test.tsx`): each tab shows its own screen.
 
 Elsewhere, verify via `npm run type-check`, `npm run lint`, and manual testing in the browser.
@@ -346,6 +347,8 @@ The admin form behind "Добави нов имот" and "Редактирай �
 **How a save flows**: `PropertyForm` → `usePropertySubmit` → `submitListing` → `propertyGateway` (the record), `photoStorage` (files, from the browser straight to Storage), `photoGateway` (photo rows) → route handlers (inline auth) → services.
 
 `DELETE /api/admin/properties/[id]` and bulk-delete are not in the module.
+
+**Tests**: `renderWithRouter()` (`src/test/next-router.tsx`) renders components that use `useRouter()`. `describePhotoGatewayContract()` and `describePropertyGatewayContract()` run against both the HTTP and the in-memory gateways. Repositories run against `src/test/fakes/properties-database.ts`. The mutation gate covers this module by default.
 
 **Dependencies**: property and photos never import each other. The editor is downstream of both: its `application/` uses their `domain/` and `application/`, everything else only their `index.ts`. Listings may use a catalogue context from `adapters/` or `ui/` through its `index.ts`; the catalogue never imports listings. Tests may combine layers and contexts.
 

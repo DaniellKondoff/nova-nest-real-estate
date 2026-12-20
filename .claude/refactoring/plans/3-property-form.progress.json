@@ -290,6 +290,11 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "LW2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:23:25.047Z",
+      "base": "1b784d7"
     }
   }
 }
