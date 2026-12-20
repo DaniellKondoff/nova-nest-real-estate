@@ -181,6 +181,12 @@
         "src/modules/listings/property/application/ports.server.ts",
         "src/modules/listings/property/application/property-use-cases.ts"
       ]
+    },
+    "PR5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:04:46.265Z",
+      "base": "725e202",
+      "dbChecked": false
     }
   }
 }
