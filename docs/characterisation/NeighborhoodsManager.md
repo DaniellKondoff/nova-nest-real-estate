@@ -1,0 +1,191 @@
+# NeighborhoodsManager: characterisation and mutation baseline
+
+Steps N1 to N4 of [the admin managers refactoring plan](../2-admin-managers-refactoring-plan.md), run on 20 Dec 2026 against `src/components/admin/NeighborhoodsManager.tsx`. The only production change is accessible names.
+
+## Result
+
+| Round | Tests | Killed | Survived | No coverage | Timeouts | Ignored | Score |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 59 | 268 | 32 | 3 | 0 | 13 | **88.45 %** |
+
+The score is the same with and without timeouts. The gate (80 %) needs 243 of 303 counted mutants killed, so there are 25 to spare. One round was enough: none of the 35 left points to a missing behaviour test.
+
+The suite takes about 4.7 s (budget 5 s). See "Runtime".
+
+## For Daniel to look at first
+
+1. Changing the English name of a neighborhood silently changes its stored slug, and with it the public address `/{slug}/` (plan quirk 1).
+2. A neighborhood without an English name can't be saved until one is typed in, and typing it replaces the slug (new quirk 1). So filling in a missing English name can also move a public page.
+3. Clearing the description, SEO fields or coordinates looks like it worked, because the form closes, but the old values stay (plan quirk 2).
+4. The suite time: about 0.3 s of headroom.
+
+## Outline
+
+Seed, in server order: Лозенец (`lozenets`, no coordinates), Самара (`samara`, no English name or coordinates), Център (`center`, every field filled, 42.42583 / 25.63452, with amenities and transport info).
+
+- **loading and list**
+  - shows a loading message until the list arrives
+  - lists neighborhoods by Bulgarian name with their details, coordinates rounded to 4 decimals
+  - shows the screen title and names every column of the table, with no status column
+  - shows a dash for missing coordinates and a missing English name
+  - says there are no neighborhoods when the list is empty
+  - quirk: a failed load shows the empty list message and no error
+  - quirk: every reload replaces the whole screen with the loading message, and an open form comes back with its values
+- **create**
+  - opens an empty form with a hint in every field
+  - stores a valid neighborhood with every field, lists it and closes the form
+  - stores empty optional fields as missing when only the names are filled in
+  - accepts a Bulgarian name that is already used
+  - cancel closes the form, stores nothing, and reopening starts empty without errors
+  - quirk: names are stored with their outer spaces
+  - quirk: after a server error the form stays open with its values and no message, and saving again works
+  - quirk: a slug that is already used is refused with no message, and a corrected slug is saved
+  - quirk: when the reload after a save fails, the form closes and the old list stays without the new neighborhood
+- **validation**
+  - requires both names and a slug when the form is empty, and stores nothing
+  - rejects a Bulgarian name of only spaces and stores nothing
+  - rejects an English name of only spaces and stores nothing
+  - rejects a Bulgarian / English name over 100 characters and accepts exactly 100
+  - treats a slug of only spaces as missing and stores nothing
+  - rejects a slug with a capital first letter, a Cyrillic last letter, a space, and stores nothing
+  - clears a field's error only when that field is edited
+  - quirk: a slug filled in from the English name keeps its old 'required' message until the next save
+- **coordinates**
+  - rejects a latitude above 90 or below -90, and stores nothing (90.5, -90.5)
+  - rejects a longitude above 180 or below -180, and stores nothing (180.5, -180.5)
+  - accepts the limits 90 / 180 and -90 / -180
+  - quirk: only a latitude / longitude shows the same message under both fields, and filling in the other clears only its own
+  - quirk: a latitude / longitude of 0 is stored as missing, and the table shows a dash for both
+  - quirk: a neighborhood left with one coordinate can't be saved again until the other is filled in
+  - quirk: a 0 already in the database shows a dash in the table but 0 in the form
+- **slug**
+  - fills the slug from the English name ("Tri   Chuchura 2 & (Sever)!", " - Center - ")
+  - quirk: a Cyrillic English name empties the slug, which the form then requires
+  - quirk: changing the English name again overwrites a slug typed by hand
+  - quirk: changing the English name of an existing neighborhood replaces its slug, and the new slug is stored
+- **edit**
+  - opens the form prefilled with the neighborhood
+  - shows missing details as empty fields
+  - saves the changes and keeps everything else, the slug, amenities and transport info included
+  - cancel keeps the neighborhood, and 'Добави квартал' then opens an empty form
+  - editing another neighborhood replaces the form's values
+  - quirk: clearing the description, SEO fields and coordinates closes the form but keeps the old values
+  - quirk: a neighborhood without an English name can't be saved until one is typed in
+  - quirk: 'Добави квартал' while editing keeps the form in edit mode
+  - quirk: error messages from a rejected form stay when another neighborhood is opened
+  - quirk: another neighborhood's slug is refused with no message and the form stays open
+  - quirk: after a server error the edit form stays open with no message, and saving again works
+- **delete**
+  - asks for confirmation; cancel and Escape keep the neighborhood
+  - removes the neighborhood after confirmation
+  - quirk: a neighborhood with listings is not deleted; the dialog closes with no message
+  - quirk: after a server error the list stays with no reload or message, and deleting again works
+  - quirk: when the reload after a delete fails, the deleted neighborhood stays in the list
+  - quirk: deleting the neighborhood being edited leaves its form open, and saving it does nothing
+
+### Plan quirks and their tests
+
+| Plan | Test |
+| --- | --- |
+| 1. Slug follows the English name, also on edit | slug: changing the English name of an existing neighborhood replaces its slug |
+| 2. Clearing fields on edit does nothing | edit: clearing the description, SEO fields and coordinates |
+| 3. English name required in the form only | validation: an English name of only spaces; edit: a neighborhood without an English name |
+| 4. One coordinate, same message twice | coordinates: only a latitude / longitude |
+| 5. 0 becomes missing | coordinates: a latitude / longitude of 0; a 0 already in the database |
+| 6. Ordered by Bulgarian name | loading: lists neighborhoods by Bulgarian name (a plain test) |
+| 7. No activation toggle | loading: names every column, with no status column (a plain test) |
+| 8. Silent failures | create and edit: server error, used slug; delete: with listings, server error |
+| All three: full-screen reload | loading: every reload replaces the whole screen |
+
+### New quirks, not in the plan
+
+1. A neighborhood saved without an English name can't be edited at all until one is typed in, and typing it replaces the slug.
+2. A coordinate of 0 leaves a neighborhood with only one coordinate. Any later edit is then refused until the other is filled in.
+3. A 0 that is already in the database shows "—" in the table but "0" in the form.
+4. An English name typed in Cyrillic empties the slug, and the form then asks for a slug, not for a Latin name.
+5. After a failed save, "Slug е задължителен" stays visible even though the English name has just filled the slug in.
+6. Filling in the missing coordinate clears the message under that field only; the other one stays until the next save.
+7. Errors from a rejected form stay visible when another neighborhood is opened, although its fields are valid.
+8. Typing the English name again overwrites a slug typed by hand, also in a new neighborhood.
+9. Names are stored with their outer spaces; the slug drops them.
+10. "Добави квартал" while editing keeps the form in edit mode, as in Categories.
+11. Deleting the neighborhood being edited leaves the form open, and saving it does nothing (a silent 404).
+12. A failed reload hides the result: a new neighborhood is missing from the list, a deleted one still shows.
+
+Not odd, but different from Categories: two neighborhoods may share a Bulgarian name, because neither the routes nor the table forbid it (a plain test).
+
+### Not covered
+
+- 401 and 403 answers and "Невалидни данни": the form's own checks stop bad data first, and admin sign-in is a manual check.
+- Text in a coordinate field: a number input gives the screen an empty value for it, and browsers block the save with their own message, which jsdom doesn't show.
+- The semantic-search embeddings (out of scope in the plan) and the refresh of public pages: neither shows on this screen.
+- Links from CRM contacts: by `scripts/migrations/013_create_crm_schema.sql`, deleting a neighborhood also removes them. This screen doesn't show or mention it.
+- Clicking outside the dialog: that belongs to `DeleteConfirmModal`, not to this component.
+
+## Production changes
+
+Accessible names only. Classes, texts, structure and behaviour are unchanged, and the `title` attributes stay.
+
+- `aria-label="Редактирай {name_bg}"` and `aria-label="Изтрий {name_bg}"` on the two icon buttons
+- `htmlFor`/`id` pairs: `neighborhood-name-bg`, `-name-en`, `-slug`, `-description`, `-center-lat`, `-center-lng`, `-seo-title`, `-seo-description`, `-seo-keywords`
+
+Visual check: Настройки → Квартали looks the same as before. Clicking a field's label now puts the cursor in that field.
+
+## Remaining survivors (35)
+
+Lines refer to `NeighborhoodsManager.tsx` after N1. Numbers are Stryker mutant ids in round 1.
+
+### Equivalent: no difference an admin or the backend could observe (34)
+
+| Lines | Mutants | Count | Why |
+| --- | --- | --- | --- |
+| 67, 184, 219 | 23, 173-176, 221-224 | 9 | Text of an error that is only written to the console |
+| 70, 189, 223 | 28, 177, 225 | 3 | The `catch` block only logs; an empty one swallows the error just the same |
+| 178 | 167, 168 | 2 | `Content-Type` header. The routes read `request.json()` and never look at it |
+| 69 | 27 | 1 | Fallback for a missing `neighborhoods` key. The route always sends one |
+| 56, 241, 245 | 14, 233, 236 | 3 | `{}` behaves like a closed dialog, and confirm can't be clicked without a neighborhood |
+| 79 | 33 | 1 | A constant dependency still runs the effect once |
+| 94 | 42 | 1 | Clearing an error that isn't there changes nothing |
+| 121, 122, 171 | 90, 95, 163, 164 | 4 | A number input never holds spaces, so `trim()` finds nothing |
+| 171 | 162 | 1 | Validation has already made sure that both coordinates are filled in or neither |
+| 303, 319, 335, 369, 387 | 255, 262, 269, 278, 285 | 5 | Same message text, without its styling |
+| 540 | 309-311, 313 | 4 | `propertyTitle` is not shown when the dialog gets a `message` |
+
+### Real, but not testable here (1)
+
+| Line | Mutant | Why | What would catch it |
+| --- | --- | --- | --- |
+| 52 | 12 | The first frame would show an empty table instead of "Зареждане...". The effect corrects it before a test can look | Hook test of the initial state (N6) |
+
+## Runtime
+
+Measured on Daniel's PC with nothing else running, with the verbose reporter.
+
+| | First version (65 tests, 3 runs) | Final (59 tests, 3 runs) | Budget |
+| --- | --- | --- | --- |
+| Suite test time | 6.62-6.74 s | 4.71-4.76 s | 5 s |
+| Slowest test | 0.27 s | 0.14-0.16 s | 400 ms |
+
+About 3 s of the first version was waiting: each user-event call costs about 15 ms on Windows, even with `delay: null`. `fill` now selects the text and pastes over it, which is one call instead of two. Merging overlapping tests saved the rest. No existing test was changed.
+
+## Decisions
+
+- **The fake has `nextRefusal()`**, which the other two don't: it resolves when the backend answers with an error, so the "no message" tests look at the screen after the refusal, not before it. As a check, the suite ran against a temporary in-memory variant of the component that shows its errors: all 10 tests about silent failures failed, as they should. It also has `holdList()`, like the Categories fake.
+- **The fake's error texts are the routes' own**, per method, so one pattern in the tests covers every server message.
+- **The fake sorts names with Bulgarian rules.** The real order comes from the database's collation, which could differ for mixed Cyrillic and Latin names.
+- **59 tests instead of about 25**: the plan's estimate left out the coordinate variants and the 12 new quirks.
+- **Six tests were merged or dropped for speed**: the empty cases of the three required fields are one empty-form test, each pair of out-of-range coordinates shares a form, and two slug tests repeated others.
+- **Coordinates are set with `fireEvent.change`**, because jsdom has no text selection in number inputs (as in the Features suite).
+- **Line endings**: the new files and the component are LF on disk, like the Categories ones.
+
+## Manual checks on the real database
+
+Настройки → Квартали, on the local dev server. Use a throw-away neighborhood and delete it at the end.
+
+1. Open the tab. The list is ordered by Bulgarian name and looks as before, with coordinates to 4 decimals.
+2. Add "Тест" / "Test area" with coordinates 42.4258 and 25.6345 and a description. The slug fills in as `test-area`, and the row appears with "42.4258, 25.6345".
+3. Edit it, clear the description and both coordinates, and save. The form closes, the row still shows the coordinates, and the description is back when you open it again.
+4. Edit it and set the latitude to 0. The row shows "—". Open it again: the latitude is empty, and saving shows the same message under both coordinates. Press "Отказ".
+5. Add "Тест 2" / "Test 2" and change its slug to `test-area`. The form stays open with no message. Press "Отказ".
+6. Delete a neighborhood that has listings. The dialog closes, the row stays and there is no message. Check first that it really has listings.
+7. Delete "Тест". The row disappears.

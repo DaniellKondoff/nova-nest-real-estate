@@ -290,10 +290,11 @@ export default function NeighborhoodsManager() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-name-bg" className="block text-sm font-medium text-gray-700 mb-1">
                   Име (български) *
                 </label>
                 <Input
+                  id="neighborhood-name-bg"
                   value={formData.name_bg}
                   onChange={(e) => handleInputChange("name_bg", e.target.value)}
                   placeholder="Например: Център"
@@ -305,10 +306,11 @@ export default function NeighborhoodsManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-name-en" className="block text-sm font-medium text-gray-700 mb-1">
                   Име (английски) *
                 </label>
                 <Input
+                  id="neighborhood-name-en"
                   value={formData.name_en}
                   onChange={(e) => handleInputChange("name_en", e.target.value)}
                   placeholder="Например: Center"
@@ -320,10 +322,11 @@ export default function NeighborhoodsManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-slug" className="block text-sm font-medium text-gray-700 mb-1">
                   Slug *
                 </label>
                 <Input
+                  id="neighborhood-slug"
                   value={formData.slug}
                   onChange={(e) => handleInputChange("slug", e.target.value)}
                   placeholder="centar"
@@ -336,10 +339,11 @@ export default function NeighborhoodsManager() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="neighborhood-description" className="block text-sm font-medium text-gray-700 mb-1">
                 Описание
               </label>
               <textarea
+                id="neighborhood-description"
                 value={formData.description}
                 onChange={(e) => handleInputChange("description", e.target.value)}
                 placeholder="Кратко описание на квартала..."
@@ -350,10 +354,11 @@ export default function NeighborhoodsManager() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-center-lat" className="block text-sm font-medium text-gray-700 mb-1">
                   Централна ширина (lat)
                 </label>
                 <Input
+                  id="neighborhood-center-lat"
                   type="number"
                   step="any"
                   value={formData.center_lat}
@@ -367,10 +372,11 @@ export default function NeighborhoodsManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-center-lng" className="block text-sm font-medium text-gray-700 mb-1">
                   Централна дължина (lng)
                 </label>
                 <Input
+                  id="neighborhood-center-lng"
                   type="number"
                   step="any"
                   value={formData.center_lng}
@@ -386,10 +392,11 @@ export default function NeighborhoodsManager() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-seo-title" className="block text-sm font-medium text-gray-700 mb-1">
                   SEO заглавие
                 </label>
                 <Input
+                  id="neighborhood-seo-title"
                   value={formData.seo_title}
                   onChange={(e) => handleInputChange("seo_title", e.target.value)}
                   placeholder="SEO заглавие"
@@ -397,10 +404,11 @@ export default function NeighborhoodsManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-seo-description" className="block text-sm font-medium text-gray-700 mb-1">
                   SEO описание
                 </label>
                 <Input
+                  id="neighborhood-seo-description"
                   value={formData.seo_description}
                   onChange={(e) => handleInputChange("seo_description", e.target.value)}
                   placeholder="SEO описание"
@@ -408,10 +416,11 @@ export default function NeighborhoodsManager() {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="neighborhood-seo-keywords" className="block text-sm font-medium text-gray-700 mb-1">
                   SEO ключови думи
                 </label>
                 <Input
+                  id="neighborhood-seo-keywords"
                   value={formData.seo_keywords}
                   onChange={(e) => handleInputChange("seo_keywords", e.target.value)}
                   placeholder="ключови, думи, разделени, със, запетаи"
@@ -503,6 +512,7 @@ export default function NeighborhoodsManager() {
                           onClick={() => handleEdit(neighborhood)}
                           className="text-blue-600 hover:text-blue-900"
                           title="Редактирай"
+                          aria-label={`Редактирай ${neighborhood.name_bg}`}
                         >
                           <Edit2 className="h-4 w-4" />
                         </button>
@@ -510,6 +520,7 @@ export default function NeighborhoodsManager() {
                           onClick={() => openDeleteModal(neighborhood)}
                           className="text-red-600 hover:text-red-900"
                           title="Изтрий"
+                          aria-label={`Изтрий ${neighborhood.name_bg}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

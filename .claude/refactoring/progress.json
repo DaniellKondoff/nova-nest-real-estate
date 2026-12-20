@@ -144,6 +144,33 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "N1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T08:49:31.869Z",
+      "base": "5ba480e"
+    },
+    "N2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T08:49:31.870Z",
+      "base": "5ba480e"
+    },
+    "N3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T08:49:31.870Z",
+      "base": "5ba480e"
+    },
+    "N4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T08:49:31.870Z",
+      "base": "5ba480e",
+      "score": 88.4,
+      "mutated": [
+        "src/components/admin/NeighborhoodsManager.tsx",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }
