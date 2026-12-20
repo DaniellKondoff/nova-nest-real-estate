@@ -184,6 +184,23 @@
       "status": "done",
       "finishedAt": "2026-12-20T09:13:24.544Z",
       "base": "295ec78"
+    },
+    "N7": {
+      "status": "done",
+      "finishedAt": "2026-12-20T10:07:52.458Z",
+      "base": "bfc3407",
+      "score": 98.6,
+      "mutated": [
+        "src/components/admin/NeighborhoodsManager.tsx",
+        "src/modules/catalogue/neighborhoods/index.ts",
+        "src/modules/catalogue/shared/ui/RowActions.tsx",
+        "src/modules/catalogue/shared/ui/fields/TextField.tsx",
+        "src/modules/catalogue/shared/ui/fields/index.ts",
+        "src/modules/catalogue/neighborhoods/ui/NeighborhoodForm.tsx",
+        "src/modules/catalogue/neighborhoods/ui/NeighborhoodsManager.tsx",
+        "src/modules/catalogue/neighborhoods/ui/neighborhood-columns.tsx",
+        "src/modules/catalogue/shared/ui/fields/TextAreaField.tsx"
+      ]
     }
   }
 }

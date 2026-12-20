@@ -215,6 +215,19 @@ No timeouts. The real survivor is gone: the first `loading` value now lives in `
 | `NeighborhoodsManager.tsx` 309 | 4 | `propertyTitle` is not shown when the dialog gets a `message` |
 | `useNeighborhoodsManager.ts` 31 | 1 | `logLabel` is only written to the console |
 
+## After N7: screen on the shared kit
+
+N7 split the screen into `NeighborhoodsManager`, `NeighborhoodForm` and `neighborhood-columns` in `src/modules/catalogue/neighborhoods/ui/`, built from `shared/ui/`. The old path only re-exports it. The kit gained `TextAreaField`, a `step` on `TextField` and optional tooltips on `RowActions`, which Features and Categories don't use.
+
+| File | Score |
+| --- | --- |
+| `neighborhoods/ui/NeighborhoodsManager.tsx`, `NeighborhoodForm.tsx`, `neighborhood-columns.tsx` | 100 % |
+| `shared/ui/RowActions.tsx`, `shared/ui/fields/TextAreaField.tsx` | 100 % |
+| `shared/ui/fields/TextField.tsx` | 80 % |
+| Together (74 killed, 1 survived, no timeouts) | **98.6 %** |
+
+The survivor is equivalent: `TextField.tsx` 31 shows the same message text, without its styling.
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running, with the verbose reporter.
