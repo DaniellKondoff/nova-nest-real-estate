@@ -319,6 +319,15 @@
         "src/modules/listings/property/adapters/schema/property-schema.ts"
       ],
       "dbChecked": false
+    },
+    "LX2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:26:54.771Z",
+      "base": "81b6b98",
+      "score": 100,
+      "mutated": [
+        "src/modules/listings/property/domain/property-draft.ts"
+      ]
     }
   }
 }

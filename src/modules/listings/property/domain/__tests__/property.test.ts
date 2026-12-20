@@ -63,11 +63,15 @@ describe("property draft", () => {
     expect(draft).toMatchObject({ title_en: "", description_bg: "", description_en: "", address_bg: "" });
   });
 
-  it.each([null, 0])("quirk: a stored %s in a number is no number at all", (stored) => {
-    const numbers = Object.fromEntries(NUMBERS.map((name) => [name, stored]));
-    const draft = propertyToDraft({ ...HOUSE, ...numbers }, []);
+  it("keeps a stored 0, and shows a missing number as an empty field", () => {
+    const all = (value: number | null) => Object.fromEntries(NUMBERS.map((name) => [name, value]));
+    const zeros = propertyToDraft({ ...HOUSE, ...all(0) }, []);
+    const missing = propertyToDraft({ ...HOUSE, ...all(null) }, []);
 
-    for (const name of NUMBERS) expect(draft[name]).toBeUndefined();
+    for (const name of NUMBERS) {
+      expect(zeros[name]).toBe(0);
+      expect(missing[name]).toBeUndefined();
+    }
   });
 });
 
