@@ -14,6 +14,19 @@ let objectUrls = 0;
 URL.createObjectURL = () => `blob:test/${++objectUrls}`;
 URL.revokeObjectURL = () => {};
 
+// jsdom never loads images, so code waiting for `new Image()` would wait forever. Test files hold no real
+// picture; a browser reports an error for those after a moment, and so does this.
+if (typeof Image !== "undefined") {
+  const NativeImage = Image;
+  globalThis.Image = function () {
+    const image = new NativeImage();
+    Object.defineProperty(image, "src", {
+      set: () => setTimeout(() => image.dispatchEvent(new Event("error")), 30),
+    });
+    return image;
+  } as unknown as typeof Image;
+}
+
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
   cleanup();

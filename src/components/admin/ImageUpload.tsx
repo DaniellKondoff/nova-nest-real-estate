@@ -147,6 +147,7 @@ export default function ImageUpload({
                     onClick={() => onExistingImageDelete(image.id)}
                     className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
                     title="Изтрий"
+                    aria-label={`Изтрий снимка ${index + 1}`}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -204,13 +205,14 @@ export default function ImageUpload({
             multiple
             onChange={handleInputChange}
             disabled={isCompressing}
+            aria-label="Снимки"
             className="hidden"
           />
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-3 mt-3">
+          <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 mt-3">
             <p className="text-sm text-red-800">{error}</p>
           </div>
         )}
@@ -255,6 +257,7 @@ export default function ImageUpload({
                     onClick={() => removeImage(index)}
                     className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
                     title="Изтрий"
+                    aria-label={`Изтрий ${file.name}`}
                   >
                     <X className="w-4 h-4" />
                   </button>

@@ -1,40 +1,6 @@
 {
   "version": 1,
-  "active": {
-    "ids": [
-      "L1",
-      "L2",
-      "L3",
-      "L4"
-    ],
-    "startedAt": "2026-12-20T14:32:09.828Z",
-    "head": "1d1cafe",
-    "gate": {
-      "checks": {
-        "ok": false,
-        "fingerprint": "42676b2970261f86",
-        "at": "2026-12-20T14:40:32.916Z",
-        "problems": [
-          "npm run type-check failed"
-        ]
-      },
-      "mutation": {
-        "ok": false,
-        "fingerprint": "42676b2970261f86",
-        "at": "2026-12-20T14:44:48.396Z",
-        "files": [
-          "src/components/admin/PropertyForm.tsx",
-          "src/components/admin/ImageUpload.tsx",
-          "!**/__tests__/**",
-          "!**/*.test.ts",
-          "!**/*.test.tsx"
-        ],
-        "score": 64.2,
-        "scoreWithTimeouts": 72.1,
-        "survived": 195
-      }
-    }
-  },
+  "active": null,
   "steps": {
     "L0.1": {
       "status": "done",
@@ -50,6 +16,40 @@
       "status": "done",
       "finishedAt": "2026-12-20T14:31:56.986Z",
       "base": "e7d7983"
+    },
+    "L1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.823Z",
+      "base": "1d1cafe"
+    },
+    "L2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.824Z",
+      "base": "1d1cafe"
+    },
+    "L3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.824Z",
+      "base": "1d1cafe"
+    },
+    "L4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.824Z",
+      "base": "1d1cafe",
+      "score": 85.8,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx:1-565",
+        "src/components/admin/PropertyForm.tsx:574-599",
+        "src/components/admin/PropertyForm.tsx:608-633",
+        "src/components/admin/PropertyForm.tsx:642-667",
+        "src/components/admin/PropertyForm.tsx:676-701",
+        "src/components/admin/PropertyForm.tsx:710-735",
+        "src/components/admin/PropertyForm.tsx:744-882",
+        "src/components/admin/ImageUpload.tsx",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }

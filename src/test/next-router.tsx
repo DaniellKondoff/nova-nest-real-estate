@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 // An internal Next path: useRouter() reads this context. If a Next upgrade moves it, only this file changes.
 import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import type { ComponentType, PropsWithChildren, ReactElement } from "react";
+import type { PropsWithChildren, ReactElement, ReactNode } from "react";
 
 /** A router that goes nowhere and remembers where the code under test wanted to go. */
 export function createRecordingRouter() {
@@ -21,7 +21,10 @@ export function createRecordingRouter() {
 }
 
 /** Renders a component that uses useRouter(). `visited` lists the addresses it navigated to, oldest first. */
-export function renderWithRouter(ui: ReactElement, { wrapper: Outer }: { wrapper?: ComponentType<PropsWithChildren> } = {}) {
+export function renderWithRouter(
+  ui: ReactElement,
+  { wrapper: Outer }: { wrapper?: (props: { children: ReactNode }) => ReactNode } = {}
+) {
   const { Wrapper, visited } = createRecordingRouter();
   const wrapper = ({ children }: PropsWithChildren) => <Wrapper>{Outer ? <Outer>{children}</Outer> : children}</Wrapper>;
   return { ...render(ui, { wrapper }), visited };

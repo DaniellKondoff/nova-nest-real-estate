@@ -416,8 +416,8 @@ export default function PropertyForm({
           </div>
 
           {/* Operation Type */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
+          <div role="radiogroup" aria-labelledby="operation_type-label">
+            <label id="operation_type-label" className="block text-sm font-medium text-gray-700 mb-3">
               Тип операция <span className="text-red-500">*</span>
             </label>
             <div className="flex gap-6">
@@ -792,8 +792,8 @@ export default function PropertyForm({
             return (
               <div className="space-y-6">
                 {Object.entries(groupedFeatures).map(([category, categoryFeatures]) => (
-                  <div key={category}>
-                    <h3 className="text-sm font-medium text-gray-700 mb-3">
+                  <div key={category} role="group" aria-labelledby={`features-${category}`}>
+                    <h3 id={`features-${category}`} className="text-sm font-medium text-gray-700 mb-3">
                       {categoryLabels[category] || category}
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -847,13 +847,13 @@ export default function PropertyForm({
         />
 
         {imageError && (
-          <p className="mt-4 text-sm text-red-600">{imageError}</p>
+          <p role="alert" className="mt-4 text-sm text-red-600">{imageError}</p>
         )}
       </div>
 
       {/* Error Display */}
       {submitError && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-4">
           <p className="text-sm text-red-800">{submitError}</p>
         </div>
       )}

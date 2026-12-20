@@ -1,0 +1,87 @@
+# PropertyForm: characterisation and mutation baseline
+
+Steps L1 to L4 of [the PropertyForm refactoring plan](../3-property-form-refactoring-plan.md), run on 20 Dec 2026 against `src/components/admin/PropertyForm.tsx` and `src/components/admin/ImageUpload.tsx`. The only production change is accessible names.
+
+## What the plan got wrong
+
+**The range messages of the six layout fields never appear.** "Брой стаи трябва да е между 1 и 20" and the five like it are in per-field `validate` functions. React Hook Form doesn't run those when the form has a schema (`resolver`), and this form has one. So today:
+
+- A number out of range is stopped only by the browser, through the inputs' `min` and `max`. Our form shows nothing.
+- The plot exemption doesn't reach that far: a plot with floor 101 can't be saved either.
+- Choosing a plot only hides the messages about decimals, which do come from the schema.
+
+The suites pin this as it is.
+
+## Outline
+
+Shared helpers are in `src/test/property-form.tsx`. Categories: Апартамент, Парцел, Парцели, Къща. Features come in an order that splits their groups.
+
+**create** (`PropertyForm.create.characterisation.test.tsx`)
+
+- the empty form: sections; empty fields with examples; sale, no category, neighborhood, feature or message; the offered categories and neighborhoods; the button name, own and given
+- text and price rules: required title, description and address; minimum and maximum lengths on both sides; price under 1 euro; two decimals; quirk: negative area in English
+- rooms, floors and year: what the browser allows, on both sides of every limit; quirks: out of range without a message, 2026 refused, decimals refused in English
+- plots: the hint for both names and gone for another category; messages removed and brought back; quirks: out of range still stops a plot, decimals refused for a plot, only the Bulgarian name counts
+- saving: every field, feature and photo; empty fields as nothing; a feature clicked twice; no photo; the saving state; quirks: the photo message stays until the next save, the button stays on "Запазване..."
+- failures: the server's message and a second try; the form's own message; quirks: English message without a connection, empty price accepted, no category or neighborhood, basement floor, failed photos leave a property behind and saving again adds a second one (upload and records)
+
+**edit** (`PropertyForm.edit.characterisation.test.tsx`)
+
+- opening: every stored value; missing values; no feature list; a plot
+- saving the property: no changes; changed fields; features; a stored 0 without a field stays; the server's message and a second try; the form's own message; the saving state; quirk: a stored 0 in a field becomes nothing
+- saving the photos: new after kept; the first new one is the main photo when all are removed; no photo left; a failed upload; quirks: the file stays in Storage, no main photo left and a shared position, failed removal and failed records look like success
+
+**photos** (`PropertyForm.photos.characterisation.test.tsx`)
+
+- picking: texts and limits; accepted types; the file chooser; order, main photo and counter; dropped photos; removing; hover text
+- limits: wrong type; accepted types; 5 MB on both sides; 10 photos; how many still fit; the message goes with a removal; photos over 300 KB; photos dropped meanwhile
+- stored photos: apart from the new ones; the main photo when none is left
+- features: quirk: group order and the raw `buildingType` heading; no groups without features
+
+### Plan quirks and their tests
+
+| Plan | Test |
+| --- | --- |
+| 1. Empty price accepted | create, failures |
+| 2. No category or neighborhood | create, failures |
+| 3. Basement floor | create, failures |
+| 4. Last year is 2025 | create, rooms, floors and year |
+| 5. 20 characters here, 10 on the server | create, text rules (the form's side) |
+| 6. A stored 0 is lost | edit, saving the property |
+| 7. No field for status and coordinates | create (stores `available`), edit (a save without changes keeps them) |
+| 8. Decimals refused in English | create, rooms and plots |
+| 9. Plot by Bulgarian name | create, plots |
+| 10. Feature group order and raw key | photos, features |
+| 11. Half-saved property, then a second one | create, failures (twice) |
+| 12. Ignored photo failures on edit | edit, saving the photos (twice) |
+| 13. Shared position, no main photo | edit, saving the photos |
+| 14. File stays in Storage | edit, saving the photos |
+| 15. Compressed twice | not visible on the screen; the second pass skips files under 300 KB |
+| 16. Button stays on "Запазване..." | create, saving |
+| 17. Server details never shown | create, failures (2 and 3: only "Невалидни данни") |
+
+### New quirks, not in the plan
+
+1. The range messages never appear, and the browser's limits also stop plots (see above).
+2. A negative area is refused in English ("Too small: expected number to be >=0").
+3. "Моля, добавете поне една снимка" stays after a photo is added, until the next save.
+4. Without a connection the red box shows the browser's English text ("Failed to fetch" in Chrome).
+5. A stored 0 in `price_bgn`, `latitude` or `longitude` stays: those have no field, so nothing is sent for them. Quirk 6 of the plan holds only for values with a field.
+
+### Not covered
+
+- 401 and 403: admin sign-in is a manual check.
+- Real compression and real picture previews: jsdom can't load images. `src/test/setup.ts` reports an error for them, like a browser does for a broken file.
+- How the drop area looks while a file is dragged over it: only a CSS class changes.
+- The create and edit pages around the form (loading, "Имотът не е намерен").
+
+## Production changes
+
+Accessible names only. Classes, texts and behaviour are unchanged.
+
+- Operation type: `role="radiogroup"`, named by its label text
+- Feature groups: `role="group"`, named by their heading
+- Photo message, photo picker message and save error: `role="alert"`
+- File input: `aria-label="Снимки"`; remove buttons: `aria-label="Изтрий снимка {n}"` and `aria-label="Изтрий {file name}"` (titles stay)
+
+Visual check for Daniel: the create and edit pages look the same as before.

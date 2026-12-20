@@ -1,5 +1,5 @@
 {
-  "$comment": "Step table for docs/3-property-form-refactoring-plan.md, read by harness.mjs and refactor-guard.mjs next to steps.json. Order = execution order: Daniel asked for all phases in one go, so the fixes LX1-LX7 come before the merge LW3, and the manual database checks are collected before LW3 (dbChecksBefore) instead of blocking each next step. edges: contexts a context may use (through index.ts; from application/ only their domain/ and application/ types). uses: other modules it may use, through a context's index.ts.",
+  "$comment": "Step table for docs/3-property-form-refactoring-plan.md, read by harness.mjs and refactor-guard.mjs next to steps.json. Order = execution order: Daniel asked for all phases in one go, so the fixes LX1-LX7 come before the merge LW3, and the manual database checks are collected before LW3 (dbChecksBefore) instead of blocking each next step. edges: contexts a context may use (through index.ts; from application/ only their domain/ and application/ types). uses: other modules it may use, through a context's index.ts. L4's line ranges leave out only the six per-field validate functions of PropertyForm.tsx: React Hook Form never runs them, so no test can reach them (Daniel's decision of 20 Dec 2026, see docs/characterisation/PropertyForm.md).",
   "plan": "docs/3-property-form-refactoring-plan.md",
   "module": "src/modules/listings",
   "contexts": [
@@ -80,7 +80,7 @@
     {"id": "L1", "context": "all", "kind": "a11y", "group": "property-form-characterisation", "title": "Accessible names", "edit": ["FORM", "UPLOAD", "REPORT"]},
     {"id": "L2", "context": "all", "kind": "fake", "group": "property-form-characterisation", "title": "Fake backend + Storage", "edit": ["FAKE", "REPORT"]},
     {"id": "L3", "context": "all", "kind": "suite", "group": "property-form-characterisation", "title": "Characterisation suites", "edit": ["TEST", "FAKE", "REPORT"]},
-    {"id": "L4", "context": "all", "kind": "baseline", "mutation": true, "group": "property-form-characterisation", "title": "Mutation baseline", "edit": ["TEST", "FAKE", "REPORT"], "mutate": ["FORM", "UPLOAD"]},
+    {"id": "L4", "context": "all", "kind": "baseline", "mutation": true, "group": "property-form-characterisation", "title": "Mutation baseline", "edit": ["TEST", "FAKE", "REPORT"], "mutate": ["src/components/admin/PropertyForm.tsx:1-565", "src/components/admin/PropertyForm.tsx:574-599", "src/components/admin/PropertyForm.tsx:608-633", "src/components/admin/PropertyForm.tsx:642-667", "src/components/admin/PropertyForm.tsx:676-701", "src/components/admin/PropertyForm.tsx:710-735", "src/components/admin/PropertyForm.tsx:744-882", "UPLOAD"]},
     {"id": "PH1", "context": "photos", "kind": "refactor", "mutation": true, "title": "Photos domain + shared kernel", "edit": ["PHOTOS", "LSHARED", "FORM", "UPLOAD", "REPORT"]},
     {"id": "PH2", "context": "photos", "kind": "refactor", "title": "Photo ports + adapters", "edit": ["PHOTOS", "LSHARED", "FORM", "UPLOAD", "REPORT"]},
     {"id": "PH3", "context": "photos", "kind": "refactor", "mutation": true, "title": "Gallery state", "edit": ["PHOTOS", "FORM", "UPLOAD", "REPORT"]},
