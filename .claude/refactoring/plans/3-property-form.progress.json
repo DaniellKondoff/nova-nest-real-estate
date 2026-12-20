@@ -118,6 +118,12 @@
         "src/modules/listings/shared/adapters/next/responses.ts",
         "src/modules/listings/shared/application/ports.server.ts"
       ]
+    },
+    "PH6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:54:42.846Z",
+      "base": "5b4e795",
+      "dbChecked": false
     }
   }
 }
