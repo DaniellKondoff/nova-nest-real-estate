@@ -1,153 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { Plus, Edit2, Trash2, Eye, EyeOff } from "lucide-react";
-import {
-  EMPTY_NEIGHBORHOOD_DRAFT,
-  hasErrors,
-  neighborhoodToDraft,
-  suggestNeighborhoodSlug,
-  toNeighborhoodBody,
-  validateNeighborhoodDraft,
-  type Neighborhood,
-  type NeighborhoodDraft,
-  type NeighborhoodDraftErrors,
-} from "@/modules/catalogue/neighborhoods";
+import { useNeighborhoodsManager } from "@/modules/catalogue/neighborhoods";
 
 export default function NeighborhoodsManager() {
-  const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [editingNeighborhood, setEditingNeighborhood] = useState<Neighborhood | null>(null);
-  const [formData, setFormData] = useState<NeighborhoodDraft>(EMPTY_NEIGHBORHOOD_DRAFT);
-  const [showForm, setShowForm] = useState(false);
-  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; neighborhood: Neighborhood | null }>({
-    isOpen: false,
-    neighborhood: null,
-  });
-  const [errors, setErrors] = useState<NeighborhoodDraftErrors>({});
+  const { items: neighborhoods, loading, form, draft, errors, deleteTarget, changeField, ...manager } =
+    useNeighborhoodsManager();
+  const isEditing = form.mode === "edit";
 
-  // Load neighborhoods
-  const loadNeighborhoods = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch("/api/admin/neighborhoods");
-      if (!response.ok) throw new Error("Failed to load neighborhoods");
-      const data = await response.json();
-      setNeighborhoods(data.neighborhoods || []);
-    } catch (error) {
-      console.error("Error loading neighborhoods:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadNeighborhoods();
-  }, []);
-
-  const handleInputChange = (field: keyof NeighborhoodDraft, value: string) => {
-    setFormData(prev => {
-      const updated = { ...prev, [field]: value };
-      
-      // Auto-generate slug when English name changes
-      if (field === "name_en") {
-        updated.slug = suggestNeighborhoodSlug(value);
-      }
-      
-      return updated;
-    });
-    
-    // Clear error for this field
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  const validateForm = (): boolean => {
-    const newErrors = validateNeighborhoodDraft(formData);
-    setErrors(newErrors);
-    return !hasErrors(newErrors);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!validateForm()) return;
-    
-    try {
-      const url = editingNeighborhood 
-        ? `/api/admin/neighborhoods/${editingNeighborhood.id}`
-        : "/api/admin/neighborhoods";
-      
-      const method = editingNeighborhood ? "PUT" : "POST";
-      
-      const response = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(toNeighborhoodBody(formData)),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to save neighborhood");
-      }
-      
-      await loadNeighborhoods();
-      resetForm();
-    } catch (error) {
-      console.error("Error saving neighborhood:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const handleEdit = (neighborhood: Neighborhood) => {
-    setEditingNeighborhood(neighborhood);
-    setFormData(neighborhoodToDraft(neighborhood));
-    setShowForm(true);
-  };
-
-  const handleDelete = async (neighborhood: Neighborhood) => {
-    try {
-      const response = await fetch(`/api/admin/neighborhoods/${neighborhood.id}`, {
-        method: "DELETE",
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to delete neighborhood");
-      }
-      
-      await loadNeighborhoods();
-    } catch (error) {
-      console.error("Error deleting neighborhood:", error);
-      // You could add a toast notification here
-    }
-  };
-
-  const resetForm = () => {
-    setFormData(EMPTY_NEIGHBORHOOD_DRAFT);
-    setEditingNeighborhood(null);
-    setShowForm(false);
-    setErrors({});
-  };
-
-  const openDeleteModal = (neighborhood: Neighborhood) => {
-    setDeleteModal({ isOpen: true, neighborhood });
-  };
-
-  const closeDeleteModal = () => {
-    setDeleteModal({ isOpen: false, neighborhood: null });
-  };
-
-  const confirmDelete = () => {
-    if (deleteModal.neighborhood) {
-      handleDelete(deleteModal.neighborhood);
-      closeDeleteModal();
-    }
+    manager.submit();
   };
 
   if (loading) {
@@ -174,7 +41,7 @@ export default function NeighborhoodsManager() {
           </Typography>
         </div>
         <Button
-          onClick={() => setShowForm(true)}
+          onClick={manager.openCreateForm}
           className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md font-medium transition-colors"
         >
           <Plus className="h-4 w-4" />
@@ -183,10 +50,10 @@ export default function NeighborhoodsManager() {
       </div>
 
       {/* Form */}
-      {showForm && (
+      {form.mode !== "closed" && (
         <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
           <Typography variant="h3" className="text-lg font-medium text-gray-900 mb-6">
-            {editingNeighborhood ? "Редактиране на квартал" : "Нов квартал"}
+            {isEditing ? "Редактиране на квартал" : "Нов квартал"}
           </Typography>
           
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -197,8 +64,8 @@ export default function NeighborhoodsManager() {
                 </label>
                 <Input
                   id="neighborhood-name-bg"
-                  value={formData.name_bg}
-                  onChange={(e) => handleInputChange("name_bg", e.target.value)}
+                  value={draft.name_bg}
+                  onChange={(e) => changeField("name_bg", e.target.value)}
                   placeholder="Например: Център"
                   className={errors.name_bg ? "border-red-500" : ""}
                 />
@@ -213,8 +80,8 @@ export default function NeighborhoodsManager() {
                 </label>
                 <Input
                   id="neighborhood-name-en"
-                  value={formData.name_en}
-                  onChange={(e) => handleInputChange("name_en", e.target.value)}
+                  value={draft.name_en}
+                  onChange={(e) => changeField("name_en", e.target.value)}
                   placeholder="Например: Center"
                   className={errors.name_en ? "border-red-500" : ""}
                 />
@@ -229,8 +96,8 @@ export default function NeighborhoodsManager() {
                 </label>
                 <Input
                   id="neighborhood-slug"
-                  value={formData.slug}
-                  onChange={(e) => handleInputChange("slug", e.target.value)}
+                  value={draft.slug}
+                  onChange={(e) => changeField("slug", e.target.value)}
                   placeholder="centar"
                   className={errors.slug ? "border-red-500" : ""}
                 />
@@ -246,8 +113,8 @@ export default function NeighborhoodsManager() {
               </label>
               <textarea
                 id="neighborhood-description"
-                value={formData.description}
-                onChange={(e) => handleInputChange("description", e.target.value)}
+                value={draft.description}
+                onChange={(e) => changeField("description", e.target.value)}
                 placeholder="Кратко описание на квартала..."
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 rows={3}
@@ -263,8 +130,8 @@ export default function NeighborhoodsManager() {
                   id="neighborhood-center-lat"
                   type="number"
                   step="any"
-                  value={formData.center_lat}
-                  onChange={(e) => handleInputChange("center_lat", e.target.value)}
+                  value={draft.center_lat}
+                  onChange={(e) => changeField("center_lat", e.target.value)}
                   placeholder="42.4258"
                   className={errors.center_lat ? "border-red-500" : ""}
                 />
@@ -281,8 +148,8 @@ export default function NeighborhoodsManager() {
                   id="neighborhood-center-lng"
                   type="number"
                   step="any"
-                  value={formData.center_lng}
-                  onChange={(e) => handleInputChange("center_lng", e.target.value)}
+                  value={draft.center_lng}
+                  onChange={(e) => changeField("center_lng", e.target.value)}
                   placeholder="25.6345"
                   className={errors.center_lng ? "border-red-500" : ""}
                 />
@@ -299,8 +166,8 @@ export default function NeighborhoodsManager() {
                 </label>
                 <Input
                   id="neighborhood-seo-title"
-                  value={formData.seo_title}
-                  onChange={(e) => handleInputChange("seo_title", e.target.value)}
+                  value={draft.seo_title}
+                  onChange={(e) => changeField("seo_title", e.target.value)}
                   placeholder="SEO заглавие"
                 />
               </div>
@@ -311,8 +178,8 @@ export default function NeighborhoodsManager() {
                 </label>
                 <Input
                   id="neighborhood-seo-description"
-                  value={formData.seo_description}
-                  onChange={(e) => handleInputChange("seo_description", e.target.value)}
+                  value={draft.seo_description}
+                  onChange={(e) => changeField("seo_description", e.target.value)}
                   placeholder="SEO описание"
                 />
               </div>
@@ -323,8 +190,8 @@ export default function NeighborhoodsManager() {
                 </label>
                 <Input
                   id="neighborhood-seo-keywords"
-                  value={formData.seo_keywords}
-                  onChange={(e) => handleInputChange("seo_keywords", e.target.value)}
+                  value={draft.seo_keywords}
+                  onChange={(e) => changeField("seo_keywords", e.target.value)}
                   placeholder="ключови, думи, разделени, със, запетаи"
                 />
               </div>
@@ -335,11 +202,11 @@ export default function NeighborhoodsManager() {
                 type="submit" 
                 className="min-w-[160px] font-semibold bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md transition-colors"
               >
-                {editingNeighborhood ? "Запази промените" : "Създай квартал"}
+                {isEditing ? "Запази промените" : "Създай квартал"}
               </Button>
               <Button 
                 type="button" 
-                onClick={resetForm}
+                onClick={manager.closeForm}
                 className="min-w-[100px] bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition-colors"
               >
                 Отказ
@@ -411,7 +278,7 @@ export default function NeighborhoodsManager() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => handleEdit(neighborhood)}
+                          onClick={() => manager.openEditForm(neighborhood)}
                           className="text-blue-600 hover:text-blue-900"
                           title="Редактирай"
                           aria-label={`Редактирай ${neighborhood.name_bg}`}
@@ -419,7 +286,7 @@ export default function NeighborhoodsManager() {
                           <Edit2 className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => openDeleteModal(neighborhood)}
+                          onClick={() => manager.requestDelete(neighborhood)}
                           className="text-red-600 hover:text-red-900"
                           title="Изтрий"
                           aria-label={`Изтрий ${neighborhood.name_bg}`}
@@ -438,12 +305,12 @@ export default function NeighborhoodsManager() {
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={deleteModal.isOpen}
-        propertyTitle={deleteModal.neighborhood?.name_bg || ""}
-        onCancel={closeDeleteModal}
-        onConfirm={confirmDelete}
+        isOpen={deleteTarget !== null}
+        propertyTitle={deleteTarget?.name_bg || ""}
+        onCancel={manager.cancelDelete}
+        onConfirm={manager.confirmDelete}
         title="Изтриване на квартал"
-        message={`Сигурни ли сте, че искате да изтриете квартала "${deleteModal.neighborhood?.name_bg}"? Това действие не може да бъде отменено.`}
+        message={`Сигурни ли сте, че искате да изтриете квартала "${deleteTarget?.name_bg}"? Това действие не може да бъде отменено.`}
       />
     </div>
   );

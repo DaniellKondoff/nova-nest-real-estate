@@ -193,6 +193,28 @@ Lines refer to the files after N5. All are equivalent except the one marked real
 | `utils.ts` 65 | 249, 250 | 2 | The status `closed` has the same classes as the default |
 | `NeighborhoodsManager.tsx` 23 | 2 | 1 | **Real, not testable here.** The first frame would show an empty table instead of "Зареждане...". A hook test of the initial state (N6) would catch it |
 
+## After N6: state in the module
+
+N6 replaced the screen's state and `fetch` calls with `useNeighborhoodsManager` and `neighborhoodGateway`. It isn't a mutation step, but Stryker ran once by hand on the files below, to check the one real survivor.
+
+| File | Killed | Survived | Score |
+| --- | --- | --- | --- |
+| `NeighborhoodsManager.tsx` | 68 | 9 | 88.3 % |
+| `neighborhoods/ui/useNeighborhoodsManager.ts` | 8 | 1 | 88.9 % |
+| `neighborhoods/adapters/http/neighborhood-gateway.ts` | 3 | 0 | 100 % |
+| `shared/ui/catalogue-manager-state.ts` | 53 | 0 | 100 % |
+| Together | 132 | 10 | **92.96 %** |
+
+No timeouts. The real survivor is gone: the first `loading` value now lives in `catalogue-manager-state.ts`, where every mutant is killed. `useNeighborhoodsManager.test.ts` also checks that this screen is loading from its very first render.
+
+### Survivors (10), all equivalent
+
+| File and lines | Count | Why |
+| --- | --- | --- |
+| `NeighborhoodsManager.tsx` 72, 88, 104, 138, 156 | 5 | Same message text, without its styling |
+| `NeighborhoodsManager.tsx` 309 | 4 | `propertyTitle` is not shown when the dialog gets a `message` |
+| `useNeighborhoodsManager.ts` 31 | 1 | `logLabel` is only written to the console |
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running, with the verbose reporter.
