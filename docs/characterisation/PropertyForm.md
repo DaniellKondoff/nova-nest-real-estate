@@ -2,6 +2,21 @@
 
 Steps L1 to L4 of [the PropertyForm refactoring plan](../3-property-form-refactoring-plan.md), run on 20 Dec 2026 against `src/components/admin/PropertyForm.tsx` and `src/components/admin/ImageUpload.tsx`. The only production change is accessible names.
 
+## Result
+
+| Step | What was mutated | Killed | Timed out | Survived | No coverage | Score without timeouts |
+| --- | --- | --- | --- | --- | --- | --- |
+| L4 | `PropertyForm.tsx` without the six dead checks, `ImageUpload.tsx` | 460 | 41 | 29 | 6 | **85.8 %** |
+
+With the six dead checks (157 mutants nobody can reach) the score would be 68.6 %, and 80 % could not be reached. Daniel decided on 20 Dec 2026 to leave them out of L4, by line range in `.claude/refactoring/plans/3-property-form.json`. They were the per-field `validate` functions of Брой стаи, Спални, Бани, Етаж, Общо етажи and Година на строителство.
+
+What is left over in L4:
+
+- **Crash on load (13):** an empty list in `z.union([])` throws while the file loads, so no test runs, and Stryker calls that "survived".
+- **No difference anyone can see:** `price_bgn`, `latitude` and `longitude` are left out of the request either way; the fake reads JSON whatever the content type says; the English message of a Zod union.
+- **Only looks (3):** the highlight while a file is dragged over the drop area.
+- **Not reachable here (6):** a picture that loads, defaults that are always given, the message for an error that isn't an `Error`.
+
 ## What the plan got wrong
 
 **The range messages of the six layout fields never appear.** "Брой стаи трябва да е между 1 и 20" and the five like it are in per-field `validate` functions. React Hook Form doesn't run those when the form has a schema (`resolver`), and this form has one. So today:

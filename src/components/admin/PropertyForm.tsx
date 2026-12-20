@@ -9,6 +9,14 @@ import { Loader2 } from "lucide-react";
 import type { PropertyCategory, PropertyWithDetails } from "@/types/property";
 import type { StaraZagoraNeighborhood } from "@/types/search";
 import type { Tables } from "@/types/database.generated";
+import {
+  addPhotoFiles,
+  checkGallery,
+  openGallery,
+  planPhotoRecords,
+  removeNewPhoto,
+  removeStoredPhoto,
+} from "@/modules/listings/photos";
 import ImageUpload from "./ImageUpload";
 import { uploadPropertyImage } from "@/lib/storage";
 
@@ -61,9 +69,7 @@ export default function PropertyForm({
   submitLabel = "Добави имот",
 }: PropertyFormProps) {
   const router = useRouter();
-  const [images, setImages] = useState<File[]>([]);
-  const [existingImages, setExistingImages] = useState(initialData?.images || []);
-  const [imagesToDelete, setImagesToDelete] = useState<number[]>([]);
+  const [gallery, setGallery] = useState(() => openGallery<File>(initialData?.images));
   const [imageError, setImageError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -147,12 +153,10 @@ export default function PropertyForm({
     // The form will automatically use the correct validation rules based on isPlotCategory
 
     // Validate images (need at least one - existing or new)
-    if (images.length === 0 && existingImages.length === 0) {
-      setImageError("Моля, добавете поне една снимка");
-      return;
-    }
+    const photoProblem = checkGallery(gallery);
+    setImageError(photoProblem);
+    if (photoProblem) return;
 
-    setImageError(null);
     setSubmitError(null);
     setIsSubmitting(true);
 
@@ -176,30 +180,28 @@ export default function PropertyForm({
         }
 
         // Step 2: Delete removed images
-        if (imagesToDelete.length > 0) {
+        if (gallery.removedIds.length > 0) {
           await fetch(`/api/admin/properties/${propertyId}/images`, {
             method: "DELETE",
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({ imageIds: imagesToDelete }),
+            body: JSON.stringify({ imageIds: gallery.removedIds }),
           });
         }
 
         // Step 3: Upload new images if any
-        if (images.length > 0) {
-          const uploadPromises = images.map((file) =>
+        if (gallery.added.length > 0) {
+          const uploadPromises = gallery.added.map((file) =>
             uploadPropertyImage(propertyId, file)
           );
           const uploadedImages = await Promise.all(uploadPromises);
 
-          const imageRecords = uploadedImages.map((img, index) => ({
-            property_id: propertyId,
-            url: img.url,
-            alt_text_bg: data.title_bg,
-            is_primary: existingImages.length === 0 && index === 0,
-            sort_order: existingImages.length + index,
-          }));
+          const imageRecords = planPhotoRecords({
+            keptCount: gallery.kept.length,
+            urls: uploadedImages.map((img) => img.url),
+            title: data.title_bg,
+          });
 
           await fetch(`/api/admin/properties/${propertyId}/images`, {
             method: "POST",
@@ -230,19 +232,17 @@ export default function PropertyForm({
         const { property } = await response.json();
 
         // Upload images
-        const uploadPromises = images.map((file) =>
+        const uploadPromises = gallery.added.map((file) =>
           uploadPropertyImage(property.id, file)
         );
         const uploadedImages = await Promise.all(uploadPromises);
 
         // Save image records to database
-        const imageRecords = uploadedImages.map((img, index) => ({
-          property_id: property.id,
-          url: img.url,
-          alt_text_bg: data.title_bg,
-          is_primary: index === 0,
-          sort_order: index,
-        }));
+        const imageRecords = planPhotoRecords({
+          keptCount: 0,
+          urls: uploadedImages.map((img) => img.url),
+          title: data.title_bg,
+        });
 
         const imagesResponse = await fetch(
           `/api/admin/properties/${property.id}/images`,
@@ -271,10 +271,6 @@ export default function PropertyForm({
     }
   };
 
-  const handleDeleteExistingImage = (imageId: number) => {
-    setExistingImages((prev) => prev.filter((img) => img.id !== imageId));
-    setImagesToDelete((prev) => [...prev, imageId]);
-  };
 
   return (
     <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-8">
@@ -561,17 +557,7 @@ export default function PropertyForm({
               type="number"
               min="1"
               max="20"
-              {...register("rooms", { 
-                valueAsNumber: true,
-                validate: (value) => {
-                  if (isPlotCategory) return true; // No validation for plots
-                  if (value === null || value === undefined || isNaN(value)) return true; // Allow empty values
-                  if (value < 1 || value > 20) {
-                    return "Брой стаи трябва да е между 1 и 20";
-                  }
-                  return true;
-                }
-              })}
+              {...register("rooms", { valueAsNumber: true })}
               className="block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
               placeholder="3"
             />
@@ -595,17 +581,7 @@ export default function PropertyForm({
               type="number"
               min="0"
               max="10"
-              {...register("bedrooms", { 
-                valueAsNumber: true,
-                validate: (value) => {
-                  if (isPlotCategory) return true; // No validation for plots
-                  if (value === null || value === undefined || isNaN(value)) return true; // Allow empty values
-                  if (value < 0 || value > 10) {
-                    return "Брой спални трябва да е между 0 и 10";
-                  }
-                  return true;
-                }
-              })}
+              {...register("bedrooms", { valueAsNumber: true })}
               className="block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
               placeholder="2"
             />
@@ -629,17 +605,7 @@ export default function PropertyForm({
               type="number"
               min="0"
               max="10"
-              {...register("bathrooms", { 
-                valueAsNumber: true,
-                validate: (value) => {
-                  if (isPlotCategory) return true; // No validation for plots
-                  if (value === null || value === undefined || isNaN(value)) return true; // Allow empty values
-                  if (value < 0 || value > 10) {
-                    return "Брой бани трябва да е между 0 и 10";
-                  }
-                  return true;
-                }
-              })}
+              {...register("bathrooms", { valueAsNumber: true })}
               className="block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
               placeholder="1"
             />
@@ -663,17 +629,7 @@ export default function PropertyForm({
               type="number"
               min="-5"
               max="100"
-              {...register("floor", { 
-                valueAsNumber: true,
-                validate: (value) => {
-                  if (isPlotCategory) return true; // No validation for plots
-                  if (value === null || value === undefined || isNaN(value)) return true; // Allow empty values
-                  if (value < -5 || value > 100) {
-                    return "Етажът трябва да е между -5 и 100";
-                  }
-                  return true;
-                }
-              })}
+              {...register("floor", { valueAsNumber: true })}
               className="block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
               placeholder="3"
             />
@@ -697,17 +653,7 @@ export default function PropertyForm({
               type="number"
               min="1"
               max="100"
-              {...register("total_floors", { 
-                valueAsNumber: true,
-                validate: (value) => {
-                  if (isPlotCategory) return true; // No validation for plots
-                  if (value === null || value === undefined || isNaN(value)) return true; // Allow empty values
-                  if (value < 1 || value > 100) {
-                    return "Общо етажи трябва да е между 1 и 100";
-                  }
-                  return true;
-                }
-              })}
+              {...register("total_floors", { valueAsNumber: true })}
               className="block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
               placeholder="6"
             />
@@ -731,17 +677,7 @@ export default function PropertyForm({
               type="number"
               min="1800"
               max={CURRENT_YEAR}
-              {...register("year_built", { 
-                valueAsNumber: true,
-                validate: (value) => {
-                  if (isPlotCategory) return true; // No validation for plots
-                  if (value === null || value === undefined || isNaN(value)) return true; // Allow empty values
-                  if (value < 1800 || value > CURRENT_YEAR) {
-                    return `Година на строителство трябва да е между 1800 и ${CURRENT_YEAR}`;
-                  }
-                  return true;
-                }
-              })}
+              {...register("year_built", { valueAsNumber: true })}
               className="block w-full h-12 px-4 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
               placeholder="2010"
             />
@@ -839,11 +775,11 @@ export default function PropertyForm({
         </h2>
 
         <ImageUpload
-          images={images}
-          existingImages={existingImages}
-          onImagesChange={setImages}
-          onExistingImageDelete={handleDeleteExistingImage}
-          maxImages={10}
+          images={gallery.added}
+          existingImages={gallery.kept}
+          onImagesAdd={(files) => setGallery((current) => addPhotoFiles({ ...current, added: gallery.added }, files))}
+          onImageRemove={(index) => setGallery((current) => removeNewPhoto(current, index))}
+          onExistingImageDelete={(id) => setGallery((current) => removeStoredPhoto(current, id))}
         />
 
         {imageError && (

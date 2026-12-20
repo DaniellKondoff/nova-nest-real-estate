@@ -50,6 +50,24 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "PH1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:47:21.212Z",
+      "base": "a1de47c",
+      "score": 83.5,
+      "mutated": [
+        "src/components/admin/ImageUpload.tsx",
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/photos/domain/gallery-draft.ts",
+        "src/modules/listings/photos/domain/index.ts",
+        "src/modules/listings/photos/domain/photo-records.ts",
+        "src/modules/listings/photos/domain/photo-rules.ts",
+        "src/modules/listings/photos/domain/photo.ts",
+        "src/modules/listings/photos/index.ts",
+        "src/modules/listings/shared/domain/index.ts",
+        "src/modules/listings/shared/domain/listing-error.ts"
+      ]
     }
   }
 }

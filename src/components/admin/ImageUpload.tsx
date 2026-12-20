@@ -4,30 +4,22 @@ import { useRef, useState, useCallback } from "react";
 import { Upload, X, Loader2 } from "lucide-react";
 import Image from "next/image";
 import { compressImage } from "@/lib/image-compression";
-import { validateImageFile } from "@/lib/validations";
-
-interface PropertyImage {
-  id: number;
-  url: string;
-  alt_text_bg?: string | null;
-  is_primary: boolean;
-  sort_order: number;
-}
+import { MAX_PHOTOS, checkPhotoFiles, isNewPhotoPrimary, type PropertyPhoto } from "@/modules/listings/photos";
 
 interface ImageUploadProps {
-  images: File[];
-  existingImages?: PropertyImage[];
-  onImagesChange: (files: File[]) => void;
-  onExistingImageDelete?: (imageId: number) => void;
-  maxImages?: number;
+  images: readonly File[];
+  existingImages: readonly PropertyPhoto[];
+  onImagesAdd: (files: File[]) => void;
+  onImageRemove: (index: number) => void;
+  onExistingImageDelete: (imageId: number) => void;
 }
 
 export default function ImageUpload({
   images,
-  existingImages = [],
-  onImagesChange,
+  existingImages,
+  onImagesAdd,
+  onImageRemove,
   onExistingImageDelete,
-  maxImages = 10,
 }: ImageUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -42,37 +34,18 @@ export default function ImageUpload({
       if (!fileList) return;
 
       const newFiles = Array.from(fileList);
-      const remainingSlots = maxImages - totalImages;
+      const problem = checkPhotoFiles(newFiles, totalImages);
+      setError(problem);
+      if (problem) return;
 
-      if (remainingSlots <= 0) {
-        setError(`Максимум ${maxImages} снимки`);
-        return;
-      }
-
-      if (newFiles.length > remainingSlots) {
-        setError(`Можете да добавите само още ${remainingSlots} снимки`);
-        return;
-      }
-
-      // Validate all files
-      for (const file of newFiles) {
-        const check = validateImageFile(file);
-        if (!check.valid) {
-          setError(check.error);
-          return;
-        }
-      }
-
-      setError(null);
       setIsCompressing(true);
       try {
-        const compressedFiles = await Promise.all(newFiles.map((file) => compressImage(file)));
-        onImagesChange([...images, ...compressedFiles]);
+        onImagesAdd(await Promise.all(newFiles.map((file) => compressImage(file))));
       } finally {
         setIsCompressing(false);
       }
     },
-    [images, totalImages, maxImages, onImagesChange]
+    [totalImages, onImagesAdd]
   );
 
   // Handle input change
@@ -108,8 +81,7 @@ export default function ImageUpload({
 
   // Remove image
   const removeImage = (index: number) => {
-    const newImages = images.filter((_, i) => i !== index);
-    onImagesChange(newImages);
+    onImageRemove(index);
     setError(null);
   };
 
@@ -141,17 +113,15 @@ export default function ImageUpload({
                   </div>
                 )}
 
-                {onExistingImageDelete && (
-                  <button
-                    type="button"
-                    onClick={() => onExistingImageDelete(image.id)}
-                    className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
-                    title="Изтрий"
-                    aria-label={`Изтрий снимка ${index + 1}`}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onExistingImageDelete(image.id)}
+                  className="absolute top-2 right-2 bg-red-600 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700"
+                  title="Изтрий"
+                  aria-label={`Изтрий снимка ${index + 1}`}
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             ))}
           </div>
@@ -196,7 +166,7 @@ export default function ImageUpload({
             </>
           )}
           <p className="text-sm text-gray-500">
-            Максимум {maxImages} снимки общо, до 5MB всяка
+            Максимум {MAX_PHOTOS} снимки общо, до 5MB всяка
           </p>
           <input
             ref={fileInputRef}
@@ -222,7 +192,7 @@ export default function ImageUpload({
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
             {images.map((file, index) => {
               const previewUrl = URL.createObjectURL(file);
-              const isPrimary = existingImages.length === 0 && index === 0;
+              const isPrimary = isNewPhotoPrimary(existingImages.length, index);
 
               return (
                 <div
@@ -276,7 +246,7 @@ export default function ImageUpload({
       {/* Info Text */}
       {totalImages > 0 && (
         <p className="text-sm text-gray-600">
-          {totalImages} от {maxImages} снимки общо. 
+          {totalImages} от {MAX_PHOTOS} снимки общо. 
           {existingImages.length === 0 && images.length > 0 && " Първата нова снимка ще стане главната."}
         </p>
       )}
