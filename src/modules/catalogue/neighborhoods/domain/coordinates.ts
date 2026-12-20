@@ -6,6 +6,11 @@ export interface Coordinates {
   center_lng: number;
 }
 
+/** The coordinates as they are stored: null when a neighborhood has none. */
+export type StoredCoordinates = { [Field in keyof Coordinates]: Coordinates[Field] | null };
+
+export const NO_COORDINATES: Readonly<StoredCoordinates> = { center_lat: null, center_lng: null };
+
 /** The two coordinates as typed in the form. "" means not filled in. */
 export interface CoordinatesDraft {
   center_lat: string;

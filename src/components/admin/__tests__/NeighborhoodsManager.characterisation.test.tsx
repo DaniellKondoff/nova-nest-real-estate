@@ -525,9 +525,9 @@ describe("NeighborhoodsManager – coordinates", () => {
   );
 
   it.each([
-    ["latitude", "0", "25.65", { center_lat: null, center_lng: 25.65 }],
-    ["longitude", "42.41", "0", { center_lat: 42.41, center_lng: null }],
-  ])("quirk: a %s of 0 is stored as missing, and the table shows a dash for both", async (_label, lat, lng, stored) => {
+    ["latitude", "0", "25.65", { center_lat: 0, center_lng: 25.65 }, "0.0000, 25.6500"],
+    ["longitude", "42.41", "0", { center_lat: 42.41, center_lng: 0 }, "42.4100, 0.0000"],
+  ])("stores a %s of 0 and shows it in the table", async (_label, lat, lng, stored, shown) => {
     const { user, backend } = await renderScreen([]);
     await openCreateForm(user);
     await fillNames(user, "Казански", "Kazanski");
@@ -536,10 +536,10 @@ describe("NeighborhoodsManager – coordinates", () => {
 
     await waitFor(() => expect(listedNames()).toEqual(["Казански"]));
     expect(backend.find("Казански")).toMatchObject(stored);
-    expect(within(rowOf("Казански")).getByText("—")).toBeInTheDocument();
+    expect(within(rowOf("Казански")).getByText(shown)).toBeInTheDocument();
   });
 
-  it("quirk: a neighborhood left with one coordinate can't be saved again until the other is filled in", async () => {
+  it("a neighborhood stored with one coordinate can't be saved until the other is filled in", async () => {
     const { user, backend } = await renderScreen([{ ...LOZENETS, center_lng: 25.65 }]);
     await openEditForm(user, "Лозенец");
     await fill(user, DESCRIPTION, "Тих квартал");
@@ -559,9 +559,9 @@ describe("NeighborhoodsManager – coordinates", () => {
     );
   });
 
-  it("quirk: a 0 already in the database shows a dash in the table but 0 in the form", async () => {
+  it("a 0 already in the database shows as 0 in the table and in the form", async () => {
     const { user } = await renderScreen([{ ...LOZENETS, center_lat: 0, center_lng: 0 }]);
-    expect(within(rowOf("Лозенец")).getByText("—")).toBeInTheDocument();
+    expect(within(rowOf("Лозенец")).getByText("0.0000, 0.0000")).toBeInTheDocument();
     await openEditForm(user, "Лозенец");
 
     expect(screen.getByLabelText(LAT)).toHaveValue(0);
@@ -688,7 +688,7 @@ describe("NeighborhoodsManager – edit", () => {
     expect(backend.find("Център")).toEqual(CENTER);
   });
 
-  it("quirk: clearing the description, SEO fields and coordinates closes the form but keeps the old values", async () => {
+  it("clearing the description, SEO fields and coordinates clears them, and keeps amenities and transport info", async () => {
     const { user, backend } = await renderScreen();
     await openEditForm(user, "Център");
     await fill(user, DESCRIPTION, "");
@@ -700,9 +700,17 @@ describe("NeighborhoodsManager – edit", () => {
 
     await waitFor(() => {
       expect(editForm()).not.toBeInTheDocument();
-      expect(within(rowOf("Център")).getByText("42.4258, 25.6345")).toBeInTheDocument();
+      expect(within(rowOf("Център")).getByText("—")).toBeInTheDocument();
     });
-    expect(backend.find("Център")).toEqual(CENTER);
+    expect(backend.find("Център")).toEqual({
+      ...CENTER,
+      description: null,
+      center_lat: null,
+      center_lng: null,
+      seo_title: null,
+      seo_description: null,
+      seo_keywords: null,
+    });
   });
 
   it("quirk: a neighborhood without an English name can't be saved until one is typed in", async () => {

@@ -35,8 +35,12 @@ const ZHELEZNIK: NeighborhoodBody = {
   name_bg: "Железник",
   name_en: "Zheleznik",
   slug: "zheleznik",
+  description: "",
   center_lat: 42.4258,
   center_lng: 25.6345,
+  seo_title: "",
+  seo_description: "",
+  seo_keywords: "",
 };
 
 const contract: Omit<NeighborhoodContract, "setUp"> = {
@@ -47,8 +51,8 @@ const contract: Omit<NeighborhoodContract, "setUp"> = {
     stored: { ...ZHELEZNIK, description: null, seo_title: null, seo_description: null, seo_keywords: null },
   },
   update: {
-    body: { description: "", seo_title: "Имоти в Казански" },
-    stored: { ...KAZANSKI, description: null, seo_title: "Имоти в Казански" },
+    body: { description: "", seo_title: "Имоти в Казански", center_lat: null, center_lng: null },
+    stored: { ...KAZANSKI, description: null, seo_title: "Имоти в Казански", center_lat: null, center_lng: null },
   },
   messages,
 };
@@ -82,8 +86,8 @@ describeGatewayContract("in-memory gateway for neighborhoods", {
         name_en: body.name_en || null,
         slug: body.slug,
         description: body.description || null,
-        center_lat: body.center_lat || null,
-        center_lng: body.center_lng || null,
+        center_lat: body.center_lat,
+        center_lng: body.center_lng,
         amenities: null,
         transport_info: null,
         seo_title: body.seo_title || null,

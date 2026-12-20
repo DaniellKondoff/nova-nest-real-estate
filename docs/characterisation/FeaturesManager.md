@@ -2,6 +2,8 @@
 
 Step F1 of [the admin managers refactoring plan](../2-admin-managers-refactoring-plan.md), run on 19 Dec 2026 against `src/components/admin/FeaturesManager.tsx`. No production code changed.
 
+> **Since then (20 Dec 2026):** steps X1, X2 and X4 fixed some of the quirks below on purpose and flipped their tests: silent errors, public pages that weren't refreshed, and "Добави" while editing. This report describes the screen before those fixes. The quirks that are left are listed in `CLAUDE.md`, section 12.
+
 ## Result
 
 | Round | Tests | Killed | Survived | No coverage | Ignored | Score |

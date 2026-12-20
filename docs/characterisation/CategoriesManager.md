@@ -2,6 +2,8 @@
 
 Steps C1 to C4 of [the admin managers refactoring plan](../2-admin-managers-refactoring-plan.md), run on 19 Dec 2026 against `src/components/admin/CategoriesManager.tsx`. The only production change is accessible names.
 
+> **Since then (20 Dec 2026):** steps X1-X4 fixed most of the quirks below on purpose and flipped their tests: silent errors, Cyrillic slugs, the slug that followed a rename, and the spinner on every reload. This report describes the screen before those fixes. The quirks that are left are listed in `CLAUDE.md`, section 12.
+
 ## Result
 
 | Round | Tests | Killed | Survived | No coverage | Timeouts | Ignored | Score |

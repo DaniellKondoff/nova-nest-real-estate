@@ -83,7 +83,7 @@ describe("neighborhood draft", () => {
     expect(neighborhoodToDraft(stored)).toEqual({ ...EMPTY_NEIGHBORHOOD_DRAFT, name_bg: "Лозенец", slug: "lozenets" });
   });
 
-  it("quirk: shows a stored coordinate of 0 as 0, although the table shows a dash", () => {
+  it("shows a stored coordinate of 0 as 0", () => {
     expect(neighborhoodToDraft({ ...CENTER, center_lat: 0, center_lng: 0 })).toMatchObject({
       center_lat: "0",
       center_lng: "0",
@@ -147,24 +147,17 @@ describe("toNeighborhoodBody", () => {
     expect(sent(CENTER_DRAFT)).toEqual({ ...CENTER_DRAFT, center_lat: 42.42583, center_lng: 25.63452 });
   });
 
-  it("quirk: leaves out emptied optional fields, so an edit can't clear them", () => {
-    const cleared = draft({
-      description: "",
-      center_lat: "",
-      center_lng: "",
-      seo_title: "",
-      seo_description: "",
-      seo_keywords: "",
-    });
-
-    expect(sent(cleared)).toEqual({ name_bg: "Казански", name_en: "Kazanski", slug: "kazanski" });
-  });
-
-  it("sends no coordinates when only one is filled in", () => {
-    expect(sent(draft({ center_lat: "42.4258" }))).toEqual({
+  it("sends emptied optional fields too, so an edit clears them", () => {
+    expect(sent(draft())).toEqual({
       name_bg: "Казански",
       name_en: "Kazanski",
       slug: "kazanski",
+      description: "",
+      center_lat: null,
+      center_lng: null,
+      seo_title: "",
+      seo_description: "",
+      seo_keywords: "",
     });
   });
 

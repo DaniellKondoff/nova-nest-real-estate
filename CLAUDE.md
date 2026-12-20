@@ -315,8 +315,14 @@ The admin reference data (features, categories, neighborhoods) lives in `src/mod
 - Terms with a slug: the format and its messages are in `shared/domain/slug.ts`, "no two terms share a slug" is the optional `uniqueSlug` policy of `createCrudUseCases`, and a new term's slug follows its name through `onFieldChange` + `followName()` (Categories: the Bulgarian name, Neighborhoods: the English one) until the admin types a slug. `generateSlug()` writes Cyrillic in Latin by the official transliteration. A stored slug never changes by itself; editing it shows `slugWarning()`, because it changes the public address and landing pages look categories up by it.
 - Put code in `shared/` only when at least two contexts use it the same way. If shared code needs to know which context it serves, move that part back into the context.
 
-**Known bugs**, kept on purpose by the refactoring. Fix each one in its own change, which also flips its `quirk:` test where it has one (order and approach: "After the refactor" in the plan):
-- Neighborhoods: an optional field can't be cleared on edit (`toNeighborhoodBody` leaves it out), and a coordinate of 0 is stored as null.
+**Known quirks** still there, each with a `quirk:` test to flip when it is fixed (the bugs under "After the refactor" in the plan are fixed):
+- All three: names are stored with the spaces typed around them.
+- Features and Categories: saving a form that was open while the same term's status was switched puts the old status back (tested in Categories).
+- Features: sorting by category follows the internal key, not the Bulgarian label.
+- Categories: a new category gets sort order 0, so it goes to the top, and a Bulgarian name that is already used is refused with a general message.
+- Categories and Neighborhoods: a failed database lookup counts as "not found", or as a free slug.
+
+A neighborhood's update clears the optional fields that are sent empty ("" or, for coordinates, null) and keeps the missing ones.
 
 **Tests**:
 - Characterisation tests import only `@/components/admin/<X>Manager` (a one-line re-export) and the fakes in `src/test/fakes/`, never `src/modules`. They are not edited to make a refactoring step pass.

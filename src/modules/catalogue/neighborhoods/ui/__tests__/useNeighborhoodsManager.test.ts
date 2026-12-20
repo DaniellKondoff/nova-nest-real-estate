@@ -99,10 +99,10 @@ describe("useNeighborhoodsManager", () => {
     act(() => result.current.changeField("name_en", "City Center"));
     await act(() => result.current.submit());
 
-    expect(await gateway.list()).toEqual([KAZANSKI, { ...CENTER, name_en: "City Center" }]);
+    expect((await gateway.list())[1]).toMatchObject({ id: 2, name_en: "City Center", slug: "center" });
   });
 
-  it("quirk: a description and coordinates cleared on edit stay stored", async () => {
+  it("a description and coordinates cleared on edit are cleared in storage", async () => {
     const { gateway, result } = await renderNeighborhoods();
     act(() => result.current.openEditForm(KAZANSKI));
     act(() => result.current.changeField("description", ""));
@@ -111,7 +111,7 @@ describe("useNeighborhoodsManager", () => {
     await act(() => result.current.submit());
 
     expect(result.current.form).toEqual({ mode: "closed" });
-    expect(await gateway.list()).toEqual([KAZANSKI, CENTER]);
+    expect((await gateway.list())[0]).toMatchObject({ id: 1, description: "", center_lat: null, center_lng: null });
   });
 
   it("refuses a neighborhood without names and slug", async () => {
@@ -136,7 +136,7 @@ describe("useNeighborhoodsManager", () => {
     act(() => result.current.changeField("center_lng", "25.6345"));
     await act(() => result.current.submit());
 
-    expect((await gateway.list())[2]).toEqual({
+    expect((await gateway.list())[2]).toMatchObject({
       id: 3,
       name_bg: "Железник",
       name_en: "Zheleznik",

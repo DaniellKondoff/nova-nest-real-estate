@@ -1,5 +1,11 @@
 import { validateRequiredText, validateSlug, type FieldErrors } from "@/modules/catalogue/shared/domain";
-import { parseCoordinates, validateCoordinates, type Coordinates, type CoordinatesDraft } from "./coordinates";
+import {
+  NO_COORDINATES,
+  parseCoordinates,
+  validateCoordinates,
+  type CoordinatesDraft,
+  type StoredCoordinates,
+} from "./coordinates";
 
 /** Any JSON value, in the same shape as the generated database types. */
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
@@ -33,17 +39,16 @@ export interface NeighborhoodDraft extends CoordinatesDraft {
 
 export type NeighborhoodDraftErrors = FieldErrors<NeighborhoodDraft>;
 
-/** What the form sends to the API. A field that is undefined is left out of the JSON. */
-export type NeighborhoodBody = Pick<NeighborhoodDraft, "name_bg" | "name_en" | "slug"> &
-  Partial<Pick<NeighborhoodDraft, "description" | "seo_title" | "seo_description" | "seo_keywords">> &
-  Partial<Coordinates>;
+/** What the form sends to the API: every field, so an emptied one is cleared. Empty means "" or, for coordinates, null. */
+export type NeighborhoodBody = Omit<NeighborhoodDraft, keyof CoordinatesDraft> & StoredCoordinates;
 
 /**
  * What the API stores. Unlike the form, it takes amenities and transport info, and doesn't require an English name.
- * An optional field that is missing or empty means there is none.
+ * In a new neighborhood, an optional field that is missing or empty means there is none. In an update, a missing one
+ * stays as it is and an empty one is cleared.
  */
-export type NeighborhoodData = Omit<NeighborhoodBody, "name_en"> &
-  Partial<Pick<NeighborhoodBody, "name_en">> &
+export type NeighborhoodData = Pick<NeighborhoodBody, "name_bg" | "slug"> &
+  Partial<Omit<NeighborhoodBody, "name_bg" | "slug">> &
   Pick<Neighborhood, "amenities" | "transport_info">;
 
 export const NEIGHBORHOOD_NAME_MAX_LENGTH = 100;
@@ -107,20 +112,7 @@ export function validateNeighborhoodDraft(draft: NeighborhoodDraft): Neighborhoo
   return errors;
 }
 
-/**
- * The request body for a valid draft.
- * Known quirk, kept during the refactoring: an empty optional field is left out, and the API keeps the stored value of
- * a field it doesn't get, so a field can't be cleared on edit.
- */
+/** The request body for a valid draft. */
 export function toNeighborhoodBody(draft: NeighborhoodDraft): NeighborhoodBody {
-  return {
-    name_bg: draft.name_bg,
-    name_en: draft.name_en,
-    slug: draft.slug,
-    description: draft.description || undefined,
-    seo_title: draft.seo_title || undefined,
-    seo_description: draft.seo_description || undefined,
-    seo_keywords: draft.seo_keywords || undefined,
-    ...parseCoordinates(draft),
-  };
+  return { ...draft, ...(parseCoordinates(draft) ?? NO_COORDINATES) };
 }

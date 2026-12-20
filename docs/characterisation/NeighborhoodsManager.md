@@ -2,6 +2,8 @@
 
 Steps N1 to N4 of [the admin managers refactoring plan](../2-admin-managers-refactoring-plan.md), run on 20 Dec 2026 against `src/components/admin/NeighborhoodsManager.tsx`. The only production change is accessible names.
 
+> **Since then (20 Dec 2026):** steps X1-X5 fixed most of the quirks below on purpose and flipped their tests: silent errors, the slug that followed the English name, fields that couldn't be cleared, coordinates of 0, and the spinner on every reload. This report describes the screen before those fixes. The quirks that are left are listed in `CLAUDE.md`, section 12.
+
 ## Result
 
 | Round | Tests | Killed | Survived | No coverage | Timeouts | Ignored | Score |

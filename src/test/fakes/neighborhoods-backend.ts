@@ -40,8 +40,8 @@ const SLUG = z
 const DETAILS = {
   name_en: z.string().optional(),
   description: z.string().optional(),
-  center_lat: z.number().optional(),
-  center_lng: z.number().optional(),
+  center_lat: z.number().nullable().optional(),
+  center_lng: z.number().nullable().optional(),
   amenities: z.any().optional(),
   transport_info: z.any().optional(),
   seo_title: z.string().optional(),
@@ -50,8 +50,12 @@ const DETAILS = {
 };
 const DETAIL_FIELDS = Object.keys(DETAILS) as (keyof typeof DETAILS)[];
 
-const bothCoordinatesOrNone = (body: { center_lat?: number; center_lng?: number }) =>
-  (body.center_lat !== undefined) === (body.center_lng !== undefined);
+/** Like the route, an empty detail becomes null. A coordinate of 0 is not empty. */
+const stored = (value: unknown) => (value === 0 ? 0 : value || null);
+
+const bothCoordinatesOrNone = (body: { center_lat?: number | null; center_lng?: number | null }) =>
+  (body.center_lat === undefined) === (body.center_lng === undefined) &&
+  (body.center_lat === null) === (body.center_lng === null);
 const ONE_COORDINATE = {
   message: "Ако е предоставена една координата, трябва да бъдат предоставени и двете",
   path: ["center_lat", "center_lng"],
@@ -112,9 +116,8 @@ export function installNeighborhoodsBackend(
       if (!body.success) return invalid(body.error);
       const { name_bg, slug, ...details } = body.data;
       if (slugTaken(slug)) return failure(SLUG_TAKEN, 400);
-      // Like the route, any falsy detail becomes null: "" and also a coordinate of 0.
       const created = neighborhood({ id: nextId++, name_bg, slug });
-      for (const field of DETAIL_FIELDS) Object.assign(created, { [field]: details[field] || null });
+      for (const field of DETAIL_FIELDS) Object.assign(created, { [field]: stored(details[field]) });
       rows.push(created);
       return HttpResponse.json({ neighborhood: created }, { status: 201 });
     }),
@@ -133,7 +136,7 @@ export function installNeighborhoodsBackend(
       if (name_bg !== undefined) existing.name_bg = name_bg;
       if (slug !== undefined) existing.slug = slug;
       for (const field of DETAIL_FIELDS) {
-        if (details[field] !== undefined) Object.assign(existing, { [field]: details[field] || null });
+        if (details[field] !== undefined) Object.assign(existing, { [field]: stored(details[field]) });
       }
       return HttpResponse.json({ neighborhood: existing });
     }),

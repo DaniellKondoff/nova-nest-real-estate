@@ -38,8 +38,8 @@ const NO_DETAILS = {
 const EMPTY_DETAILS = {
   name_en: "",
   description: "",
-  center_lat: 0,
-  center_lng: 0,
+  center_lat: null,
+  center_lng: null,
   amenities: "",
   transport_info: false,
   seo_title: "",
@@ -112,8 +112,15 @@ describe("neighborhood service – create", () => {
     expect(await setUp().service.create(ZORA)).toEqual({ id: 4, ...ZORA, ...NO_DETAILS });
   });
 
-  it("quirk: stores empty optional fields as null, coordinates of 0 included", async () => {
+  it("stores empty optional fields as null", async () => {
     expect(await setUp().service.create({ ...ZORA, ...EMPTY_DETAILS })).toEqual({ id: 4, ...ZORA, ...NO_DETAILS });
+  });
+
+  it("stores coordinates of 0", async () => {
+    expect(await setUp().service.create({ ...ZORA, center_lat: 0, center_lng: 0 })).toMatchObject({
+      center_lat: 0,
+      center_lng: 0,
+    });
   });
 
   it("accepts a name of exactly 100 characters, and coordinates outside the map", async () => {
@@ -136,6 +143,8 @@ describe("neighborhood service – create", () => {
     ],
     ["only a latitude", { center_lat: 42.4 }, ONE_COORDINATE],
     ["only a longitude", { center_lng: 25.6 }, ONE_COORDINATE],
+    ["a latitude with an empty longitude", { center_lat: 42.4, center_lng: null }, ONE_COORDINATE],
+    ["a longitude with an empty latitude", { center_lat: null, center_lng: 25.6 }, ONE_COORDINATE],
   ])("rejects %s with its message", async (_label, change, issue) => {
     const { database, service } = setUp();
 
@@ -194,8 +203,16 @@ describe("neighborhood service – update", () => {
     expect(await setUp().service.update(2, { ...ZORA, ...DETAILS })).toEqual({ id: 2, ...ZORA, ...DETAILS });
   });
 
-  it("quirk: stores empty optional fields as null, coordinates of 0 included", async () => {
+  it("clears the optional fields that are sent empty", async () => {
     expect(await setUp().service.update(1, EMPTY_DETAILS)).toEqual({ ...CENTER, ...NO_DETAILS });
+  });
+
+  it("stores coordinates of 0", async () => {
+    expect(await setUp().service.update(1, { center_lat: 0, center_lng: 0 })).toEqual({
+      ...CENTER,
+      center_lat: 0,
+      center_lng: 0,
+    });
   });
 
   it("accepts the neighborhood's own slug, but not that of another neighborhood", async () => {

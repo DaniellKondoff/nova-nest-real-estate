@@ -9,10 +9,7 @@ const COLUMNS =
 
 const unavailable = (message: string, cause: unknown) => new CatalogueError("unavailable", message, { cause });
 
-/**
- * A changed optional column: an empty value is stored as null, and undefined leaves the column as it is.
- * Known quirk, kept during the refactoring: a coordinate of 0 counts as empty, here and in insert.
- */
+/** A changed optional text or JSON column: an empty value is stored as null, and undefined leaves the column as it is. */
 const changed = <Value>(value: Value | undefined) => (value === undefined ? undefined : value || null);
 
 export function createSupabaseNeighborhoodRepository(
@@ -48,8 +45,8 @@ export function createSupabaseNeighborhoodRepository(
           name_en: neighborhood.name_en || null,
           slug: neighborhood.slug,
           description: neighborhood.description || null,
-          center_lat: neighborhood.center_lat || null,
-          center_lng: neighborhood.center_lng || null,
+          center_lat: neighborhood.center_lat ?? null,
+          center_lng: neighborhood.center_lng ?? null,
           amenities: neighborhood.amenities || null,
           transport_info: neighborhood.transport_info || null,
           seo_title: neighborhood.seo_title || null,
@@ -70,8 +67,8 @@ export function createSupabaseNeighborhoodRepository(
           name_en: changed(changes.name_en),
           slug: changes.slug,
           description: changed(changes.description),
-          center_lat: changed(changes.center_lat),
-          center_lng: changed(changes.center_lng),
+          center_lat: changes.center_lat,
+          center_lng: changes.center_lng,
           amenities: changed(changes.amenities),
           transport_info: changed(changes.transport_info),
           seo_title: changed(changes.seo_title),

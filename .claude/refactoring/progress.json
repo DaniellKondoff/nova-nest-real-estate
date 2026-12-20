@@ -306,6 +306,20 @@
         "src/modules/catalogue/shared/ui/catalogue-manager-state.ts",
         "src/modules/catalogue/shared/ui/useCatalogueManager.ts"
       ]
+    },
+    "X5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T13:24:06.813Z",
+      "base": "0455fbf",
+      "score": 99,
+      "mutated": [
+        "src/modules/catalogue/neighborhoods/adapters/next/neighborhood-schemas.ts",
+        "src/modules/catalogue/neighborhoods/adapters/supabase/supabase-neighborhood-repository.ts",
+        "src/modules/catalogue/neighborhoods/domain/coordinates.ts",
+        "src/modules/catalogue/neighborhoods/domain/neighborhood.ts",
+        "src/modules/catalogue/neighborhoods/ui/neighborhood-columns.tsx"
+      ],
+      "dbChecked": false
     }
   }
 }

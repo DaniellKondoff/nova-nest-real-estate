@@ -11,9 +11,8 @@ export const NEIGHBORHOOD_COLUMNS: CatalogueColumn<Neighborhood>[] = [
   { header: "Координати", cell: (neighborhood) => <TextCell>{coordinates(neighborhood)}</TextCell> },
 ];
 
-/** Today's behaviour: a coordinate of 0 counts as missing, so the dash hides both. */
 function coordinates({ center_lat, center_lng }: Neighborhood) {
-  if (!center_lat || !center_lng) return <span className="text-gray-400">—</span>;
+  if (center_lat == null || center_lng == null) return <span className="text-gray-400">—</span>;
   return (
     <span className="font-mono">
       {center_lat.toFixed(4)}, {center_lng.toFixed(4)}
