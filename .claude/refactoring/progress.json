@@ -319,7 +319,8 @@
         "src/modules/catalogue/neighborhoods/domain/neighborhood.ts",
         "src/modules/catalogue/neighborhoods/ui/neighborhood-columns.tsx"
       ],
-      "dbChecked": false
+      "dbChecked": true,
+      "dbCheckedAt": "2026-12-20T14:21:26.939Z"
     }
   }
 }
