@@ -31,6 +31,12 @@ What is left over in L4:
 - **PR3, the two messages for a refusal without text are in the HTTP gateway**, not in the caller.
 - **PR5, the answers of `POST` and `PUT` hold only the property's `id`.** The form is their only reader and uses nothing else.
 
+## Behaviour fixes
+
+The outline and the quirk lists below describe the form before these fixes.
+
+- **LX1, one rule set (quirks 1 to 5, 8 and 17, new quirks 1 and 2).** The form and the API check a property with the same schema. Price, category and neighborhood are required, with a message under the field. A basement (-1 to -5) can be saved. The last year is the current one. The range messages appear, for a plot too. Every message is in Bulgarian. What the server finds wrong shows under its field. **A stored listing without a price needs one before it can be saved again.**
+
 ## What the plan got wrong
 
 **The range messages of the six layout fields never appear.** "Брой стаи трябва да е между 1 и 20" and the five like it are in per-field `validate` functions. React Hook Form doesn't run those when the form has a schema (`resolver`), and this form has one. So today:

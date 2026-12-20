@@ -1,5 +1,5 @@
 import { http, HttpResponse } from "msw";
-import { AdminPropertySchema } from "@/lib/validations";
+import { z } from "zod";
 import type { Tables } from "@/types/database.generated";
 import { server } from "../msw-server";
 
@@ -34,7 +34,37 @@ const FAILURES: Record<Operation, string> = {
 
 const PUBLIC_FILES = "http://database.test/storage/v1/object/public/property-images/";
 
+const optional = (min: number, max: number) => z.number().int().min(min).max(max).nullish();
+const required = (message: string) => z.number({ message }).int().positive();
+
+/** What the API accepts. */
+const SaveBody = z.object({
+  title_bg: z.string().min(3).max(200),
+  title_en: z.string().max(200).nullish(),
+  description_bg: z.string().min(20).max(5000),
+  description_en: z.string().max(5000).nullish(),
+  address_bg: z.string().min(3),
+  price_eur: z.number({ message: "Въведете цена" }).min(1),
+  price_bgn: z.number().nullish(),
+  operation_type: z.enum(["sale", "rent"]),
+  status: z.enum(["available", "under_offer", "sold", "rented", "archived"]),
+  category_id: required("Изберете тип имот"),
+  neighborhood_id: required("Изберете квартал"),
+  area_sqm: z.number().min(0).nullish(),
+  rooms: optional(1, 20),
+  bedrooms: optional(0, 10),
+  bathrooms: optional(0, 10),
+  floor: optional(-5, 100),
+  total_floors: optional(1, 100),
+  year_built: optional(1800, new Date().getFullYear()),
+  latitude: z.number().nullish(),
+  longitude: z.number().nullish(),
+  features: z.array(z.number().int().positive()).optional(),
+});
+
 const failure = (error: string, status: number) => HttpResponse.json({ error }, { status });
+const invalid = (issues: { path: PropertyKey[]; message: string }[]) =>
+  HttpResponse.json({ error: "Невалидни данни", details: issues }, { status: 400 });
 
 interface Seed {
   properties?: StoredProperty[];
@@ -50,12 +80,18 @@ export function installPropertiesBackend(seed: Seed = {}) {
   const files = new Set(photos.map((row) => row.url.replace(PUBLIC_FILES, "")));
   const operations: Operation[] = [];
   const failures = new Map<Operation, { status: number; error: string | null }>();
+  const refusals = new Map<Operation, [field: string, message: string][]>();
   let nextId = Math.max(0, ...properties.map((row) => row.id)) + 1;
   let nextPhotoId = Math.max(0, ...photos.map((row) => row.id)) + 1;
 
   /** Records the request, and answers it with the failure planned for it, if any. */
   const begin = (operation: Operation) => {
     operations.push(operation);
+    const refusal = refusals.get(operation);
+    if (refusal) {
+      refusals.delete(operation);
+      return invalid(refusal.map(([field, message]) => ({ path: [field], message })));
+    }
     const planned = failures.get(operation);
     if (!planned) return null;
     failures.delete(operation);
@@ -65,28 +101,27 @@ export function installPropertiesBackend(seed: Seed = {}) {
       : failure(planned.error, planned.status);
   };
 
-  /** The columns the routes write. Like them, it reads a few values from the raw body, unchecked. */
-  function columnsFrom(body: Record<string, unknown>) {
-    const checked = AdminPropertySchema.safeParse(body);
-    if (!checked.success) return null;
-    return {
-      ...checked.data,
-      title_en: (body.title_en as string) || null,
-      description_en: (body.description_en as string) || null,
-      total_floors: (body.total_floors as number) || null,
+  /** The columns the routes write, and the features apart. */
+  function split({ features, ...data }: z.infer<typeof SaveBody>) {
+    const columns = {
+      ...data,
+      title_en: data.title_en || null,
+      description_en: data.description_en || null,
+      total_floors: data.total_floors ?? null,
     };
+    return { columns, features };
   }
 
   server.use(
     http.post(ROUTES.create, async ({ request }) => {
       const failed = begin("create");
       if (failed) return failed;
-      const body = (await request.json()) as Record<string, unknown>;
-      const columns = columnsFrom(body);
-      if (!columns) return failure("Невалидни данни", 400);
+      const body = SaveBody.safeParse(await request.json());
+      if (!body.success) return invalid(body.error.issues);
+      const { columns, features = [] } = split(body.data);
       const row = property({ ...columns, id: nextId++ });
       properties.push(row);
-      links.set(row.id, Array.isArray(body.features) ? body.features : []);
+      links.set(row.id, features);
       return HttpResponse.json({ property: row }, { status: 201 });
     }),
 
@@ -95,13 +130,13 @@ export function installPropertiesBackend(seed: Seed = {}) {
       if (failed) return failed;
       const id = parseInt(String(params.id));
       if (isNaN(id)) return failure("Невалиден ID на имот", 400);
-      const body = (await request.json()) as Record<string, unknown>;
-      const columns = columnsFrom(body);
-      if (!columns) return failure("Невалидни данни", 400);
+      const body = SaveBody.safeParse(await request.json());
+      if (!body.success) return invalid(body.error.issues);
       const row = properties.find((stored) => stored.id === id);
       if (!row) return failure(FAILURES.update, 500);
+      const { columns, features } = split(body.data);
       Object.assign(row, columns);
-      if (body.features !== undefined) links.set(id, Array.isArray(body.features) ? body.features : []);
+      if (features) links.set(id, features);
       return HttpResponse.json({ property: row });
     }),
 
@@ -166,6 +201,9 @@ export function installPropertiesBackend(seed: Seed = {}) {
      */
     failNext: (operation: Operation, status = 500, error: string | null = FAILURES[operation]) =>
       failures.set(operation, { status, error }),
+    /** The server finds these problems in the next request of this kind. */
+    refuseNext: (operation: "create" | "update", problems: [field: string, message: string][]) =>
+      refusals.set(operation, problems),
   };
 }
 

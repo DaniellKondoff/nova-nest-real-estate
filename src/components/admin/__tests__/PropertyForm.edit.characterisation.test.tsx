@@ -162,13 +162,21 @@ describe("PropertyForm, edit – saving the property", () => {
   });
 
   it("quirk: a stored 0 is shown as an empty field and saved as nothing", async () => {
-    const zeros = { price_eur: 0, area_sqm: 0, bedrooms: 0, bathrooms: 0, floor: 0 };
+    const zeros = { area_sqm: 0, bedrooms: 0, bathrooms: 0, floor: 0 };
     const { user, backend, visited } = openEditForm(property({ id: 7, ...zeros }), { photos: PHOTOS });
-    for (const label of [PRICE, AREA, "Спални", "Бани", "Етаж"]) expect(field(label).value).toBe("");
+    for (const label of [AREA, "Спални", "Бани", "Етаж"]) expect(field(label).value).toBe("");
     await saveChanges(user);
     await waitForLeaving(visited);
 
-    expect(backend.properties()).toEqual([property({ id: 7, price_eur: null })]);
+    expect(backend.properties()).toEqual([property({ id: 7 })]);
+  });
+
+  it("a stored listing without a price needs one before it can be saved", async () => {
+    const { user, backend } = openEditForm(property({ id: 7, price_eur: null }), { photos: PHOTOS });
+    await saveChanges(user);
+
+    expect(await screen.findByText("Въведете цена")).toBeInTheDocument();
+    expect(backend.operations()).toEqual([]);
   });
 
   it("a stored 0 in a value without a field stays", async () => {

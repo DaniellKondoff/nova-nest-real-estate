@@ -9,7 +9,7 @@ const LAYOUT = ["rooms", "bedrooms", "bathrooms", "floor", "total_floors", "year
 
 function openForm(stored?: Parameters<typeof usePropertyForm>[0]["stored"]) {
   const { result } = renderHook(() => {
-    const state = usePropertyForm({ stored, categories: CATEGORIES });
+    const state = usePropertyForm({ stored, categories: CATEGORIES, currentYear: 2031 });
     // Reading the errors subscribes to them, as the form's fields do.
     return { ...state, invalid: Object.keys(state.form.formState.errors) };
   });
@@ -61,6 +61,23 @@ describe("usePropertyForm", () => {
     await set({ category_id: APARTMENT });
 
     await waitFor(() => expect(result.current.invalid.sort()).toEqual(["area_sqm", ...LAYOUT].sort()));
+  });
+
+  it("accepts buildings up to the current year", async () => {
+    const { result, set } = openForm();
+    expect(result.current.layout.at(-1)).toMatchObject({ name: "year_built", max: 2031 });
+    await set({ year_built: 2031 });
+    expect(result.current.invalid).toEqual([]);
+    await set({ year_built: 2032 });
+
+    expect(result.current.invalid).toEqual(["year_built"]);
+  });
+
+  it("shows the server's messages at their fields", () => {
+    const { result } = openForm();
+    act(() => result.current.showErrors({ floor: "Няма такъв етаж" }));
+
+    expect(result.current.form.getFieldState("floor").error?.message).toBe("Няма такъв етаж");
   });
 
   it("checks nothing before a category is chosen", async () => {

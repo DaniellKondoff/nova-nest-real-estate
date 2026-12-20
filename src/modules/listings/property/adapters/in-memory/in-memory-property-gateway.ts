@@ -14,7 +14,9 @@ export function createInMemoryPropertyGateway(stored: Record<number, PropertyDra
       failure = null;
       throw new ListingError("unavailable", message);
     }
-    if (!draft.category_id) throw new ListingError("validation", "Невалидни данни");
+    if (!draft.category_id) {
+      throw new ListingError("validation", "Невалидни данни", { details: { category_id: "Изберете тип имот" } });
+    }
   }
 
   const gateway: PropertyGateway = {

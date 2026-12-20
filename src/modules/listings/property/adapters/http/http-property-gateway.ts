@@ -1,9 +1,15 @@
 import type { PropertyGateway } from "@/modules/listings/property/application";
-import type { PropertyDraft } from "@/modules/listings/property/domain";
+import type { PropertyDraft, PropertyFieldErrors } from "@/modules/listings/property/domain";
 import { ListingError, type ListingErrorKind } from "@/modules/listings/shared/domain";
 
 const errorKind = (status: number): ListingErrorKind =>
   status === 400 ? "validation" : status === 404 ? "not-found" : "unavailable";
+
+/** The server lists its problems as { path, message }; a field shows its first one. */
+function fieldErrors(details: unknown): PropertyFieldErrors {
+  const issues = Array.isArray(details) ? (details as { path: string[]; message: string }[]) : [];
+  return Object.fromEntries(issues.toReversed().map(({ path, message }) => [path[0], message]));
+}
 
 /** Sends the draft. `failed` is the message for a refusal that comes without one. */
 async function send(method: "POST" | "PUT", url: string, draft: PropertyDraft, failed: string): Promise<Response> {
@@ -14,7 +20,7 @@ async function send(method: "POST" | "PUT", url: string, draft: PropertyDraft, f
   });
   if (!response.ok) {
     const { error, details } = await response.json();
-    throw new ListingError(errorKind(response.status), error || failed, { details });
+    throw new ListingError(errorKind(response.status), error || failed, { details: fieldErrors(details) });
   }
   return response;
 }

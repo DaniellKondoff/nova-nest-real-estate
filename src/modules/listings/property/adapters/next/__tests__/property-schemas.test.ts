@@ -1,95 +1,59 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { AdminPropertySchema } from "@/lib/validations";
-import { parsePropertyInput, propertyApiSchema } from "../property-schemas";
+import { parsePropertyInput } from "../property-schemas";
 
-const MINIMAL = {
-  title_bg: "Къща",
-  description_bg: "Двуетажна къща",
-  category_id: 4,
-  neighborhood_id: 2,
+const VALID = {
+  title_bg: "Къща с двор",
+  description_bg: "Двуетажна къща с голям двор.",
+  address_bg: "ул. Бор 3",
+  price_eur: 180000,
   operation_type: "sale",
   status: "available",
+  category_id: 4,
+  neighborhood_id: 2,
 };
-const YEAR = new Date().getFullYear();
-
-/** Values to try for each field: both sides of every limit, plus the wrong kinds. */
-const WRONG = [null, undefined, "", "3", true, [], {}, NaN];
-const CANDIDATES: Record<string, unknown[]> = {
-  title_bg: ["аб", "абв", "я".repeat(5000)],
-  description_bg: ["я".repeat(9), "я".repeat(10)],
-  address_bg: ["аб", "абв"],
-  category_id: [0, 1, 1.5, -1],
-  neighborhood_id: [0, 1, 1.5, -1],
-  operation_type: ["sale", "rent", "swap"],
-  status: ["available", "under_offer", "sold", "rented", "archived", "lost"],
-  price_eur: [-0.01, 0, 0.5, 1e9, Infinity],
-  price_bgn: [-0.01, 0, 0.5],
-  area_sqm: [-0.01, 0, 85.5],
-  rooms: [-1, 0, 1, 2.5, 500],
-  bedrooms: [-1, 0, 1, 2.5],
-  bathrooms: [-1, 0, 1, 2.5],
-  floor: [-5, -1, 0, 1, 2.5, 101],
-  year_built: [1799, 1800, 2025, YEAR, YEAR + 1, 1990.5],
-  latitude: [-200, 0, 42.4],
-  longitude: [-200, 0, 25.6],
-  total_floors: [0, "много", 101],
-  title_en: ["", 5],
-};
-
-describe("propertyApiSchema", () => {
-  it("accepts and refuses exactly what AdminPropertySchema does, with the same data and messages", () => {
-    const bodies = Object.entries(CANDIDATES).flatMap(([name, values]) =>
-      [...values, ...WRONG].map((value) => ({ ...MINIMAL, [name]: value }))
-    );
-    const outcome = (result: ReturnType<typeof AdminPropertySchema.safeParse>) =>
-      result.success ? result.data : result.error.issues;
-
-    expect(bodies.length).toBeGreaterThan(150);
-    for (const body of [MINIMAL, {}, null, "text", [], ...bodies]) {
-      expect(outcome(propertyApiSchema.safeParse(body))).toEqual(outcome(AdminPropertySchema.safeParse(body)));
-    }
-  });
-});
+const NOTHING = { title_en: null, description_en: null, total_floors: null };
 
 describe("parsePropertyInput", () => {
-  it("refuses a bad body and says what is wrong", () => {
-    expect(() => parsePropertyInput({ ...MINIMAL, floor: -1 })).toThrow(
+  it("refuses a bad body and says what is wrong where", () => {
+    expect(() => parsePropertyInput({ ...VALID, floor: 101 })).toThrow(
       expect.objectContaining({
         kind: "validation",
         message: "Невалидни данни",
-        details: [expect.objectContaining({ path: ["floor"] })],
+        details: [expect.objectContaining({ path: ["floor"], message: "Етажът трябва да е между -5 и 100" })],
       })
     );
+    for (const body of [null, "text", {}]) {
+      expect(() => parsePropertyInput(body)).toThrow(expect.objectContaining({ kind: "validation" }));
+    }
   });
 
-  it("takes the English texts and the number of floors unchecked, and stores empty ones as nothing", () => {
-    expect(parsePropertyInput({ ...MINIMAL, title_en: "House", description_en: "x", total_floors: 500 }).data).toEqual({
-      ...MINIMAL,
+  it("accepts a basement, and a building from this year but not from the next", () => {
+    const year = new Date().getFullYear();
+
+    expect(parsePropertyInput({ ...VALID, floor: -1, year_built: year }).data).toMatchObject({ floor: -1, year_built: year });
+    expect(() => parsePropertyInput({ ...VALID, year_built: year + 1 })).toThrow("Невалидни данни");
+  });
+
+  it("stores empty English texts and a missing number of floors as nothing, and leaves other missing values out", () => {
+    expect(parsePropertyInput(VALID).data).toEqual({ ...VALID, ...NOTHING });
+    expect(parsePropertyInput({ ...VALID, title_en: "", description_en: "" }).data).toEqual({ ...VALID, ...NOTHING });
+    expect(parsePropertyInput({ ...VALID, title_en: "House", description_en: "x", total_floors: 2 }).data).toEqual({
+      ...VALID,
       title_en: "House",
       description_en: "x",
-      total_floors: 500,
-    });
-    expect(parsePropertyInput({ ...MINIMAL, title_en: "", total_floors: 0 }).data).toEqual({
-      ...MINIMAL,
-      title_en: null,
-      description_en: null,
-      total_floors: null,
+      total_floors: 2,
     });
   });
 
-  it("leaves out what it doesn't know", () => {
-    expect(parsePropertyInput({ ...MINIMAL, is_featured: true }).data).not.toHaveProperty("is_featured");
+  it("drops what it doesn't know", () => {
+    expect(parsePropertyInput({ ...VALID, is_featured: true }).data).not.toHaveProperty("is_featured");
   });
 
-  it.each([
-    ["missing", {}, {}],
-    ["a list", { features: [1, 2] }, { featureIds: [1, 2] }],
-    ["empty", { features: [] }, { featureIds: [] }],
-    ["no list", { features: null }, { featureIds: [] }],
-  ])("features: %s", (_, body, expected) => {
-    const { data: _data, ...rest } = parsePropertyInput({ ...MINIMAL, ...body });
-
-    expect(rest).toEqual(expected);
+  it("gives the features apart, when the request mentions them", () => {
+    expect(parsePropertyInput(VALID).featureIds).toBeUndefined();
+    expect(parsePropertyInput({ ...VALID, features: [] }).featureIds).toEqual([]);
+    expect(parsePropertyInput({ ...VALID, features: [1, 2] })).toMatchObject({ featureIds: [1, 2] });
+    expect(parsePropertyInput({ ...VALID, features: [1, 2] }).data).not.toHaveProperty("features");
   });
 });

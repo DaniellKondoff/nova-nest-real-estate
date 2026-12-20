@@ -8,7 +8,7 @@
  * - no CSS classes, test ids, internal state, hooks or module mocks.
  * Tests named "quirk:" record current behaviour that we may change on purpose later.
  */
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CATEGORIES } from "@/test/fakes/properties-backend";
 import { holdRequests } from "@/test/hold-requests";
@@ -44,13 +44,19 @@ const DESCRIPTION_TOO_SHORT = "Минимум 20 символа";
 const DESCRIPTION_TOO_LONG = "Максимум 5000 символа";
 const ADDRESS_REQUIRED = "Въведете адрес";
 const PRICE_TOO_LOW = "Цената трябва да е поне 1 EUR";
+const PRICE_REQUIRED = "Въведете цена";
+const NEGATIVE_AREA = "Площта не може да е отрицателна";
 const PHOTO_REQUIRED = "Моля, добавете поне една снимка";
 const INVALID_DATA = "Невалидни данни";
-const NOT_AN_INTEGER = "Invalid input: expected int, received number";
+const NOT_AN_INTEGER = "Въведете цяло число";
 const PLOT_HINT = " (незадължително за парцел)";
 
 const CATEGORY_PLACEHOLDER = "Изберете тип имот";
 const NEIGHBORHOOD_PLACEHOLDER = "Изберете квартал";
+const THIS_YEAR = new Date().getFullYear();
+
+/** The message under a field, if it has one. A placeholder option has the same text as the message of its select. */
+const messages = (text: string) => screen.queryAllByText(text).filter((element) => element.tagName !== "OPTION");
 
 const optionsOf = (label: string) => within(screen.getByLabelText(label)).getAllByRole<HTMLOptionElement>("option");
 
@@ -134,14 +140,19 @@ describe("PropertyForm, create – the empty form", () => {
 });
 
 describe("PropertyForm, create – text and price rules", () => {
-  it("requires a title, a description and an address, and stores nothing", async () => {
+  it("requires every field marked with a star, and stores nothing", async () => {
     const { user, backend } = openCreateForm();
     await save(user);
 
     await expectMessage(TITLE_REQUIRED);
     expect(screen.getByText(DESCRIPTION_TOO_SHORT)).toBeInTheDocument();
     expect(screen.getByText(ADDRESS_REQUIRED)).toBeInTheDocument();
+    expect(screen.getByText(PRICE_REQUIRED)).toBeInTheDocument();
+    expect(messages(CATEGORY_PLACEHOLDER)).toHaveLength(1);
+    expect(messages(NEIGHBORHOOD_PLACEHOLDER)).toHaveLength(1);
     expect(backend.operations()).toEqual([]);
+    await choose(user, CATEGORY, "Къща");
+    await waitFor(() => expect(messages(CATEGORY_PLACEHOLDER)).toEqual([]));
   });
 
   it.each([
@@ -195,57 +206,47 @@ describe("PropertyForm, create – text and price rules", () => {
     expect(field(AREA)).toBeInvalid();
   });
 
-  it("quirk: a negative area is refused in English", async () => {
+  it("refuses a negative area", async () => {
     const { user } = openCreateForm();
     await fill(user, AREA, "-1");
-    await expectMessage("Too small: expected number to be >=0");
+    await expectMessage(NEGATIVE_AREA);
     await fill(user, AREA, "0");
 
-    await expectNoMessage("Too small: expected number to be >=0");
+    await expectNoMessage(NEGATIVE_AREA);
   });
 });
 
 describe("PropertyForm, create – rooms, floors and year", () => {
   it.each([
-    ["Брой стаи", 1, 20],
-    ["Спални", 0, 10],
-    ["Бани", 0, 10],
-    ["Етаж", -5, 100],
-    ["Общо етажи", 1, 100],
-    ["Година на строителство", 1800, 2025],
-  ])("the browser allows %s from %i to %i", async (label, min, max) => {
+    ["Брой стаи", 1, 20, "Брой стаи"],
+    ["Спални", 0, 10, "Брой спални"],
+    ["Бани", 0, 10, "Брой бани"],
+    ["Етаж", -5, 100, "Етажът"],
+    ["Общо етажи", 1, 100, "Общо етажи"],
+    ["Година на строителство", 1800, THIS_YEAR, "Година на строителство"],
+  ])("accepts %s from %i to %i and says so otherwise", async (label, min, max, subject) => {
     const { user } = openCreateForm();
-    const allowed: Record<number, boolean> = {};
-    for (const value of [min - 1, min, max, max + 1]) {
-      await fill(user, label, String(value));
-      allowed[value] = field(label).checkValidity();
+    const message = `${subject} трябва да е между ${min} и ${max}`;
+    for (const [inside, outside] of [[min, min - 1], [max, max + 1]]) {
+      await fill(user, label, String(outside));
+      await expectMessage(message);
+      expect(field(label)).toBeInvalid();
+      await fill(user, label, String(inside));
+      await expectNoMessage(message);
+      expect(field(label)).toBeValid();
     }
-
-    expect(allowed).toEqual({ [min - 1]: false, [min]: true, [max]: true, [max + 1]: false });
   });
 
-  it("quirk: a number out of range stops the save, with no message from the form itself", async () => {
+  it("a number out of range stops the save", async () => {
     const { user, backend } = openCreateForm();
     await fillRequired(user);
     await fill(user, "Брой стаи", "21");
     await save(user);
 
-    expect(field("Брой стаи")).toBeInvalid();
-    expect(screen.queryByText("Брой стаи трябва да е между 1 и 20")).not.toBeInTheDocument();
     expect(backend.operations()).toEqual([]);
   });
 
-  it("quirk: a building from 2026 is refused, because the last year is always 2025", async () => {
-    const { user, backend } = openCreateForm();
-    await fillRequired(user);
-    await fill(user, "Година на строителство", "2026");
-    await save(user);
-
-    expect(field("Година на строителство")).toBeInvalid();
-    expect(backend.operations()).toEqual([]);
-  });
-
-  it("quirk: decimals in the layout fields are refused in English", async () => {
+  it("refuses decimals in the layout fields", async () => {
     const { user } = openCreateForm();
     for (const label of LAYOUT_LABELS) {
       await fill(user, label, "2.5");
@@ -279,7 +280,7 @@ describe("PropertyForm, create – plots", () => {
     expect(await screen.findAllByText(NOT_AN_INTEGER)).toHaveLength(6);
   });
 
-  it("quirk: a number out of range still stops the save of a plot", async () => {
+  it("a number out of range stops the save of a plot too", async () => {
     const { user, backend } = openCreateForm();
     await fillRequired(user, { category: "Парцел" });
     await fill(user, `Етаж${PLOT_HINT}`, "101");
@@ -289,7 +290,7 @@ describe("PropertyForm, create – plots", () => {
     expect(backend.operations()).toEqual([]);
   });
 
-  it("quirk: decimal rooms of a plot are refused in English too", async () => {
+  it("refuses decimal rooms of a plot too", async () => {
     const { user } = openCreateForm();
     await choose(user, CATEGORY, "Парцел");
     await fill(user, `Брой стаи${PLOT_HINT}`, "2.5");
@@ -473,36 +474,28 @@ describe("PropertyForm, create – failures", () => {
     await expectAlert("Failed to fetch");
   });
 
-  it("quirk: an empty price is accepted although the field is marked as required", async () => {
+  it("stores a basement floor", async () => {
     const { user, backend, visited } = openCreateForm();
-    await fillRequired(user);
-    await fill(user, PRICE, "");
-    await save(user);
-    await waitForLeaving(visited);
-
-    expect(backend.properties()[0].price_eur).toBeNull();
-  });
-
-  it("quirk: without a category and a neighborhood the server refuses, with no message at the fields", async () => {
-    const { user, backend } = openCreateForm();
-    enter({ [TITLE]: VALID.title, [DESCRIPTION]: VALID.description, [ADDRESS]: VALID.address });
-    await pickPhotos(user, "hol.jpg");
-    await save(user);
-
-    await expectAlert(INVALID_DATA);
-    expect(screen.getAllByText(CATEGORY_PLACEHOLDER)).toHaveLength(1);
-    expect(screen.getAllByText(NEIGHBORHOOD_PLACEHOLDER)).toHaveLength(1);
-    expect(backend.properties()).toEqual([]);
-  });
-
-  it("quirk: a basement floor passes the form and is refused by the server, without saying why", async () => {
-    const { user, backend } = openCreateForm();
     await fillRequired(user);
     await fill(user, "Етаж", "-1");
     await save(user);
+    await waitForLeaving(visited);
 
+    expect(backend.properties()[0].floor).toBe(-1);
+  });
+
+  it("shows what the server finds wrong under the field, until the field changes", async () => {
+    const { user, backend, visited } = openCreateForm();
+    await fillRequired(user);
+    backend.refuseNext("create", [["address_bg", "Няма такъв адрес"]]);
+    await save(user);
     await expectAlert(INVALID_DATA);
-    expect(backend.properties()).toEqual([]);
+    await expectMessage("Няма такъв адрес");
+    await fill(user, ADDRESS, "ул. Бор 3");
+    await expectNoMessage("Няма такъв адрес");
+    await save(user);
+
+    await waitForLeaving(visited);
   });
 
   it.each([

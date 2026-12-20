@@ -30,7 +30,7 @@ export function PropertyForm({
 }: PropertyFormProps) {
   const photos = useGalleryDraft(initialData?.images);
   const { submit, isSubmitting, submitError, photoError } = usePropertySubmit();
-  const { form, isPlot } = usePropertyForm({
+  const { form, isPlot, layout, showErrors } = usePropertyForm({
     stored: initialData && {
       property: initialData.property,
       featureIds: initialData.features?.map((feature) => feature.id) ?? [],
@@ -40,14 +40,14 @@ export function PropertyForm({
 
   return (
     <form
-      onSubmit={form.handleSubmit((draft) =>
-        submit({ propertyId: initialData?.property.id, draft, gallery: photos.gallery })
+      onSubmit={form.handleSubmit(async (draft) =>
+        showErrors(await submit({ propertyId: initialData?.property.id, draft, gallery: photos.gallery }))
       )}
       className="space-y-8"
     >
       <BasicInfoSection form={form} />
       <LocationSection form={form} categories={categories} neighborhoods={neighborhoods} />
-      <DetailsSection form={form} isPlot={isPlot} />
+      <DetailsSection form={form} layout={layout} isPlot={isPlot} />
       <FeaturesSection form={form} features={features} />
       <PhotosSection photos={photos} error={photoError} />
       <SubmitBar label={submitLabel} isSubmitting={isSubmitting} error={submitError} />

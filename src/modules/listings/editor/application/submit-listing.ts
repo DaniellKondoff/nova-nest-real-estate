@@ -1,7 +1,7 @@
 import type { PhotoGateway, PhotoStorage } from "@/modules/listings/photos/application";
 import { checkGallery, planPhotoRecords, type GalleryDraft } from "@/modules/listings/photos/domain";
 import type { PropertyGateway } from "@/modules/listings/property/application";
-import type { PropertyDraft } from "@/modules/listings/property/domain";
+import type { PropertyDraft, PropertyFieldErrors } from "@/modules/listings/property/domain";
 import { ListingError } from "@/modules/listings/shared/domain";
 
 export interface Listing {
@@ -18,7 +18,9 @@ export interface ListingPorts {
 }
 
 /** `field` tells where the message belongs; without it, it is about the whole form. */
-export type SubmitResult = { ok: true } | { ok: false; field?: "photos"; message: string };
+export type SubmitResult =
+  | { ok: true }
+  | { ok: false; field?: "photos"; message: string; fieldErrors?: PropertyFieldErrors };
 
 /** Uploads the new files at the same time, then stores their rows. Answers whether the server stored them. */
 async function addNewPhotos(propertyId: number, { draft, gallery }: Listing, { photos, storage }: ListingPorts) {
@@ -53,6 +55,11 @@ export async function submitListing(listing: Listing, ports: ListingPorts): Prom
     return { ok: true };
   } catch (error) {
     console.error("Error submitting form:", error);
-    return { ok: false, message: (error as Error).message };
+    const refused = error instanceof ListingError && error.kind === "validation";
+    return {
+      ok: false,
+      message: (error as Error).message,
+      ...(refused && { fieldErrors: error.details as PropertyFieldErrors }),
+    };
   }
 }

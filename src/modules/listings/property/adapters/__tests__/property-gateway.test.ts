@@ -51,6 +51,7 @@ function describePropertyGatewayContract(name: string, setUp: () => GatewayUnder
         name: "ListingError",
         kind: "validation",
         message: "Невалидни данни",
+        details: { category_id: "Изберете тип имот" },
       });
       failNext("Няма база");
       await expect(save(DRAFT)).rejects.toMatchObject({ name: "ListingError", kind: "unavailable", message: "Няма база" });
@@ -83,9 +84,20 @@ describePropertyGatewayContract("in-memory", () => {
 describe("HTTP property gateway", () => {
   it("sends emptied numbers (NaN) as nothing", async () => {
     const { gateway, backend } = setUpHttp();
-    await gateway.create({ ...DRAFT, price_eur: NaN, floor: NaN });
+    await gateway.create({ ...DRAFT, rooms: NaN, floor: NaN });
 
-    expect(backend.properties()[1]).toMatchObject({ price_eur: null, floor: null });
+    expect(backend.properties()[1]).toMatchObject({ rooms: null, floor: null });
+  });
+
+  it("gives the first problem of each field", async () => {
+    const { gateway, backend } = setUpHttp();
+    backend.refuseNext("create", [
+      ["floor", "Първо"],
+      ["floor", "Второ"],
+      ["title_bg", "Друго"],
+    ]);
+
+    await expect(gateway.create(DRAFT)).rejects.toMatchObject({ details: { floor: "Първо", title_bg: "Друго" } });
   });
 
   it("has its own messages for a refusal without one", async () => {

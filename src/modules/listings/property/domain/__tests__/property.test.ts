@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { EMPTY_PROPERTY_DRAFT, LAYOUT_FIELDS, isPlotCategory, propertyToDraft, type Property } from "..";
+import {
+  EMPTY_PROPERTY_DRAFT,
+  checkLayoutValue,
+  isPlotCategory,
+  layoutFields,
+  propertyToDraft,
+  type Property,
+} from "..";
 
 const HOUSE: Property = {
   id: 7,
@@ -65,15 +72,34 @@ describe("property draft", () => {
 });
 
 describe("layout fields", () => {
-  it("have today's order, labels, limits and examples", () => {
-    expect(LAYOUT_FIELDS.map(({ name, label, min, max, placeholder }) => [name, label, min, max, placeholder])).toEqual([
+  it("have an order, labels, limits and examples; the last year is the current one", () => {
+    expect(layoutFields(2031).map(({ name, label, min, max, placeholder }) => [name, label, min, max, placeholder])).toEqual([
       ["rooms", "Брой стаи", 1, 20, "3"],
       ["bedrooms", "Спални", 0, 10, "2"],
       ["bathrooms", "Бани", 0, 10, "1"],
       ["floor", "Етаж", -5, 100, "3"],
       ["total_floors", "Общо етажи", 1, 100, "6"],
-      ["year_built", "Година на строителство", 1800, 2025, "2010"],
+      ["year_built", "Година на строителство", 1800, 2031, "2010"],
     ]);
+  });
+
+  it.each([
+    ["rooms", "Брой стаи трябва да е между 1 и 20"],
+    ["bedrooms", "Брой спални трябва да е между 0 и 10"],
+    ["bathrooms", "Брой бани трябва да е между 0 и 10"],
+    ["floor", "Етажът трябва да е между -5 и 100"],
+    ["total_floors", "Общо етажи трябва да е между 1 и 100"],
+    ["year_built", "Година на строителство трябва да е между 1800 и 2026"],
+  ])("%s accepts whole numbers inside its limits only", (name, outOfRange) => {
+    const field = layoutFields(2026).find((candidate) => candidate.name === name)!;
+
+    expect([field.min - 1, field.min, field.max, field.max + 1].map((value) => checkLayoutValue(field, value))).toEqual([
+      outOfRange,
+      null,
+      null,
+      outOfRange,
+    ]);
+    expect(checkLayoutValue(field, field.min + 0.5)).toBe("Въведете цяло число");
   });
 });
 

@@ -1,6 +1,6 @@
 import type { ListingStatus, OperationType, Property } from "./property";
 
-/** A number field of the form: NaN when the admin emptied it, undefined when it was never touched. */
+/** A number field of the form that may stay empty: NaN when the admin emptied it, undefined when never touched. */
 type DraftNumber = number | null | undefined;
 
 /** A property while the admin edits it. It is also the body of the save request, where JSON turns NaN into null. */

@@ -3,8 +3,6 @@ import type { Property } from "@/modules/listings/property/domain";
 type Columns = Omit<Property, "id">;
 /** Columns the API may leave out. A missing one gets the database's default, or keeps its value on an update. */
 type OptionalColumn =
-  | "address_bg"
-  | "price_eur"
   | "price_bgn"
   | "area_sqm"
   | "rooms"

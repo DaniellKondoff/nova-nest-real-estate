@@ -67,11 +67,21 @@ describe("submitting a new listing", () => {
     const { ports, properties, storage } = setUp();
     properties.failNext("Грешка при създаване на имот");
 
-    expect(await submitListing({ draft: DRAFT, gallery: withNew() }, ports)).toEqual({
+    expect(await submitListing({ draft: DRAFT, gallery: withNew() }, ports)).toStrictEqual({
       ok: false,
       message: "Грешка при създаване на имот",
     });
     expect(storage.files()).toEqual([]);
+  });
+
+  it("passes on what the server finds wrong with the fields", async () => {
+    const { ports } = setUp();
+
+    expect(await submitListing({ draft: { ...DRAFT, category_id: NaN }, gallery: withNew() }, ports)).toEqual({
+      ok: false,
+      message: "Невалидни данни",
+      fieldErrors: { category_id: "Изберете тип имот" },
+    });
   });
 
   it("quirk: a failed upload is reported, but the property stays, without photos", async () => {

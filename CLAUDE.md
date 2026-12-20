@@ -350,6 +350,8 @@ The admin form behind "Добави нов имот" and "Редактирай �
 
 **Tests**: `renderWithRouter()` (`src/test/next-router.tsx`) renders components that use `useRouter()`. `describePhotoGatewayContract()` and `describePropertyGatewayContract()` run against both the HTTP and the in-memory gateways. Repositories run against `src/test/fakes/properties-database.ts`. The mutation gate covers this module by default.
 
+**Rules**: the form and the API share one schema, `createPropertySchema(currentYear)`, built from `PROPERTY_RULES` and `layoutFields()` in `property/domain/`. The legacy handlers in `src/app/api/properties/*` still use `AdminPropertySchema` from `src/lib/validations.ts`.
+
 **Dependencies**: property and photos never import each other. The editor is downstream of both: its `application/` uses their `domain/` and `application/`, everything else only their `index.ts`. Listings may use a catalogue context from `adapters/` or `ui/` through its `index.ts`; the catalogue never imports listings. Tests may combine layers and contexts.
 
 ## Important Implementation Notes

@@ -295,6 +295,30 @@
       "status": "done",
       "finishedAt": "2026-12-20T16:23:25.047Z",
       "base": "1b784d7"
+    },
+    "LX1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:25:49.287Z",
+      "base": "1d8aa6d",
+      "score": 96.8,
+      "mutated": [
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/editor/ui/PropertyForm.tsx",
+        "src/modules/listings/editor/ui/sections/DetailsSection.tsx",
+        "src/modules/listings/editor/ui/usePropertyForm.ts",
+        "src/modules/listings/editor/ui/usePropertySubmit.ts",
+        "src/modules/listings/property/adapters/http/http-property-gateway.ts",
+        "src/modules/listings/property/adapters/in-memory/in-memory-property-gateway.ts",
+        "src/modules/listings/property/adapters/next/property-schemas.ts",
+        "src/modules/listings/property/application/ports.server.ts",
+        "src/modules/listings/property/application/property-gateway.ts",
+        "src/modules/listings/property/domain/layout.ts",
+        "src/modules/listings/property/domain/property-draft.ts",
+        "src/modules/listings/property/domain/property-rules.ts",
+        "src/modules/listings/property/index.ts",
+        "src/modules/listings/property/adapters/schema/property-schema.ts"
+      ],
+      "dbChecked": false
     }
   }
 }

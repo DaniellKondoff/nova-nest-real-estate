@@ -58,6 +58,17 @@ describe("usePropertySubmit", () => {
     expect(visited).toHaveLength(1);
   });
 
+  it("answers what the server found wrong with the fields", async () => {
+    const { result } = setUp();
+    const answers: object[] = [];
+    const send = (category_id: number) =>
+      act(async () => void answers.push(await result.current.submit({ draft: { ...DRAFT, category_id }, gallery: WITH_PHOTO })));
+    await send(NaN);
+    await send(4);
+
+    expect(answers).toEqual([{ category_id: "Изберете тип имот" }, {}]);
+  });
+
   it("shows a missing photo apart, next to the message of an earlier try, and forgets it at the next try", async () => {
     const { result, properties, submit } = setUp();
     properties.failNext("Няма база");
