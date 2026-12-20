@@ -212,6 +212,18 @@
         "src/modules/listings/editor/application/submit-listing.ts",
         "src/modules/listings/editor/index.ts"
       ]
+    },
+    "E2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:11:25.535Z",
+      "base": "4b7a5d9",
+      "score": 94,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/usePropertyForm.ts",
+        "src/modules/listings/editor/ui/usePropertySubmit.ts"
+      ]
     }
   }
 }

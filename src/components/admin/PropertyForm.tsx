@@ -1,26 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller } from "react-hook-form";
 import { Loader2 } from "lucide-react";
 import type { PropertyCategory, PropertyWithDetails } from "@/types/property";
 import type { StaraZagoraNeighborhood } from "@/types/search";
 import type { Tables } from "@/types/database.generated";
-import { submitListing } from "@/modules/listings/editor";
-import { photoGateway, photoStorage, useGalleryDraft } from "@/modules/listings/photos";
-import {
-  CURRENT_YEAR,
-  EMPTY_PROPERTY_DRAFT,
-  LAYOUT_FIELDS,
-  groupFeatures,
-  isPlotCategory as isPlot,
-  propertyFormSchema,
-  propertyGateway,
-  propertyToDraft,
-  type PropertyDraft,
-} from "@/modules/listings/property";
+import { usePropertyForm, usePropertySubmit } from "@/modules/listings/editor";
+import { useGalleryDraft } from "@/modules/listings/photos";
+import { CURRENT_YEAR, groupFeatures } from "@/modules/listings/property";
 import ImageUpload from "./ImageUpload";
 
 type PropertyFeature = Tables<"property_features">;
@@ -40,70 +27,31 @@ export default function PropertyForm({
   features,
   submitLabel = "Добави имот",
 }: PropertyFormProps) {
-  const router = useRouter();
   const photos = useGalleryDraft(initialData?.images);
-
-  const [imageError, setImageError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-
-
-  // Get feature IDs from initialData
-  const initialFeatureIds = initialData?.features?.map((feature) => feature.id) || [];
-
+  const { submit, isSubmitting, submitError, photoError: imageError } = usePropertySubmit();
   const {
-    register,
-    handleSubmit,
-    control,
-    watch,
-    formState: { errors },
-    trigger,
-    clearErrors,
-  } = useForm<PropertyDraft>({
-    mode: "onChange",
-    resolver: zodResolver(propertyFormSchema),
-    defaultValues: initialData ? propertyToDraft(initialData.property, initialFeatureIds) : EMPTY_PROPERTY_DRAFT,
+    form: {
+      register,
+      handleSubmit,
+      control,
+      formState: { errors },
+    },
+    isPlot: isPlotCategory,
+  } = usePropertyForm({
+    stored: initialData && {
+      property: initialData.property,
+      featureIds: initialData.features?.map((feature) => feature.id) ?? [],
+    },
+    categories,
   });
 
-  // Watch category_id to determine if it's a plot category
-  const watchedCategoryId = watch("category_id");
-  
-  const isPlotCategory = isPlot(categories.find((category) => category.id === watchedCategoryId));
-
-  // Re-validate form when category changes
-  useEffect(() => {
-    if (watchedCategoryId) {
-      const layoutFields = LAYOUT_FIELDS.map(({ name }) => name);
-      if (isPlotCategory) clearErrors(layoutFields);
-      else void trigger(layoutFields);
-    }
-  }, [isPlotCategory, trigger, watchedCategoryId, clearErrors]);
-
-  const handleFormSubmit = async (data: PropertyDraft) => {
-    setImageError(null);
-    setSubmitError(null);
-    setIsSubmitting(true);
-    const result = await submitListing(
-      { propertyId: initialData?.property.id, draft: data, gallery: photos.gallery },
-      { properties: propertyGateway, photos: photoGateway, storage: photoStorage }
-    );
-
-    if (result.ok) {
-      // The button stays busy until the list has loaded.
-      router.push("/admin/properties/");
-      return;
-    }
-    if (result.field === "photos") {
-      setImageError(result.message);
-      // Nothing was sent, so the message of an earlier try still holds.
-      setSubmitError(submitError);
-    } else setSubmitError(result.message);
-    setIsSubmitting(false);
-  };
-
-
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-8">
+    <form
+      onSubmit={handleSubmit((draft) =>
+        submit({ propertyId: initialData?.property.id, draft, gallery: photos.gallery })
+      )}
+      className="space-y-8"
+    >
       {/* Basic Information Section */}
       <div className="bg-white p-8 rounded-lg border border-gray-200">
         <h2 className="text-lg font-semibold text-gray-900 mb-6">
