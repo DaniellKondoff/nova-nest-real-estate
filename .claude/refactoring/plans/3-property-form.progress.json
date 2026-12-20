@@ -242,6 +242,19 @@
         "src/modules/listings/editor/ui/sections/DetailsSection.tsx",
         "src/modules/listings/editor/ui/sections/LocationSection.tsx"
       ]
+    },
+    "E4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:14:06.246Z",
+      "base": "db8d9b2",
+      "score": 97.5,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/sections/FeaturesSection.tsx",
+        "src/modules/listings/editor/ui/sections/PhotosSection.tsx",
+        "src/modules/listings/editor/ui/sections/SubmitBar.tsx"
+      ]
     }
   }
 }
