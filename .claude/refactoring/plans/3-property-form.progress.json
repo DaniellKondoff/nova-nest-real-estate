@@ -224,6 +224,24 @@
         "src/modules/listings/editor/ui/usePropertyForm.ts",
         "src/modules/listings/editor/ui/usePropertySubmit.ts"
       ]
+    },
+    "E3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:13:01.469Z",
+      "base": "2702ee9",
+      "score": 93.1,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/fields/Field.tsx",
+        "src/modules/listings/editor/ui/fields/FormSection.tsx",
+        "src/modules/listings/editor/ui/fields/RadioGroup.tsx",
+        "src/modules/listings/editor/ui/fields/index.ts",
+        "src/modules/listings/editor/ui/fields/inputs.tsx",
+        "src/modules/listings/editor/ui/sections/BasicInfoSection.tsx",
+        "src/modules/listings/editor/ui/sections/DetailsSection.tsx",
+        "src/modules/listings/editor/ui/sections/LocationSection.tsx"
+      ]
     }
   }
 }
