@@ -13,12 +13,13 @@ import {
   addPhotoFiles,
   checkGallery,
   openGallery,
+  photoGateway,
+  photoStorage,
   planPhotoRecords,
   removeNewPhoto,
   removeStoredPhoto,
 } from "@/modules/listings/photos";
 import ImageUpload from "./ImageUpload";
-import { uploadPropertyImage } from "@/lib/storage";
 
 type PropertyFeature = Tables<"property_features">;
 
@@ -181,35 +182,16 @@ export default function PropertyForm({
 
         // Step 2: Delete removed images
         if (gallery.removedIds.length > 0) {
-          await fetch(`/api/admin/properties/${propertyId}/images`, {
-            method: "DELETE",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ imageIds: gallery.removedIds }),
-          });
+          await photoGateway.remove(propertyId, gallery.removedIds);
         }
 
         // Step 3: Upload new images if any
         if (gallery.added.length > 0) {
-          const uploadPromises = gallery.added.map((file) =>
-            uploadPropertyImage(propertyId, file)
+          const urls = await Promise.all(gallery.added.map((file) => photoStorage.upload(propertyId, file)));
+          await photoGateway.add(
+            propertyId,
+            planPhotoRecords({ keptCount: gallery.kept.length, urls, title: data.title_bg })
           );
-          const uploadedImages = await Promise.all(uploadPromises);
-
-          const imageRecords = planPhotoRecords({
-            keptCount: gallery.kept.length,
-            urls: uploadedImages.map((img) => img.url),
-            title: data.title_bg,
-          });
-
-          await fetch(`/api/admin/properties/${propertyId}/images`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ images: imageRecords }),
-          });
         }
 
         // Success - redirect to properties list
@@ -231,33 +213,13 @@ export default function PropertyForm({
 
         const { property } = await response.json();
 
-        // Upload images
-        const uploadPromises = gallery.added.map((file) =>
-          uploadPropertyImage(property.id, file)
+        // Upload the photos, then store their rows
+        const urls = await Promise.all(gallery.added.map((file) => photoStorage.upload(property.id, file)));
+        const photosStored = await photoGateway.add(
+          property.id,
+          planPhotoRecords({ keptCount: 0, urls, title: data.title_bg })
         );
-        const uploadedImages = await Promise.all(uploadPromises);
-
-        // Save image records to database
-        const imageRecords = planPhotoRecords({
-          keptCount: 0,
-          urls: uploadedImages.map((img) => img.url),
-          title: data.title_bg,
-        });
-
-        const imagesResponse = await fetch(
-          `/api/admin/properties/${property.id}/images`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ images: imageRecords }),
-          }
-        );
-
-        if (!imagesResponse.ok) {
-          throw new Error("Грешка при запазване на снимките");
-        }
+        if (!photosStored) throw new Error("Грешка при запазване на снимките");
 
         // Success - redirect to properties list
         router.push("/admin/properties/");

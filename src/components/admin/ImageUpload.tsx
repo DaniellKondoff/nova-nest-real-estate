@@ -3,8 +3,7 @@
 import { useRef, useState, useCallback } from "react";
 import { Upload, X, Loader2 } from "lucide-react";
 import Image from "next/image";
-import { compressImage } from "@/lib/image-compression";
-import { MAX_PHOTOS, checkPhotoFiles, isNewPhotoPrimary, type PropertyPhoto } from "@/modules/listings/photos";
+import { MAX_PHOTOS, checkPhotoFiles, compressPhoto, isNewPhotoPrimary, type PropertyPhoto } from "@/modules/listings/photos";
 
 interface ImageUploadProps {
   images: readonly File[];
@@ -40,7 +39,7 @@ export default function ImageUpload({
 
       setIsCompressing(true);
       try {
-        onImagesAdd(await Promise.all(newFiles.map((file) => compressImage(file))));
+        onImagesAdd(await Promise.all(newFiles.map(compressPhoto)));
       } finally {
         setIsCompressing(false);
       }
