@@ -255,6 +255,17 @@
         "src/modules/listings/editor/ui/sections/PhotosSection.tsx",
         "src/modules/listings/editor/ui/sections/SubmitBar.tsx"
       ]
+    },
+    "E5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:14:59.721Z",
+      "base": "fdfdc73",
+      "score": 100,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/PropertyForm.tsx"
+      ]
     }
   }
 }
