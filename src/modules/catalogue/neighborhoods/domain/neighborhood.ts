@@ -38,6 +38,14 @@ export type NeighborhoodBody = Pick<NeighborhoodDraft, "name_bg" | "name_en" | "
   Partial<Pick<NeighborhoodDraft, "description" | "seo_title" | "seo_description" | "seo_keywords">> &
   Partial<Coordinates>;
 
+/**
+ * What the API stores. Unlike the form, it takes amenities and transport info, and doesn't require an English name.
+ * An optional field that is missing or empty means there is none.
+ */
+export type NeighborhoodData = Omit<NeighborhoodBody, "name_en"> &
+  Partial<Pick<NeighborhoodBody, "name_en">> &
+  Pick<Neighborhood, "amenities" | "transport_info">;
+
 export const NEIGHBORHOOD_NAME_MAX_LENGTH = 100;
 
 export const NEIGHBORHOOD_MESSAGES = {
@@ -45,6 +53,10 @@ export const NEIGHBORHOOD_MESSAGES = {
   nameTooLong: `Българското име не може да бъде повече от ${NEIGHBORHOOD_NAME_MAX_LENGTH} символа`,
   englishNameRequired: "Английското име е задължително",
   englishNameTooLong: `Английското име не може да бъде повече от ${NEIGHBORHOOD_NAME_MAX_LENGTH} символа`,
+  idInvalid: "Невалиден ID на квартал",
+  notFound: "Кварталът не е намерен",
+  slugTaken: "Квартал с този slug вече съществува",
+  inUse: "Не можете да изтриете квартал, който има свързани имоти",
 } as const;
 
 export const EMPTY_NEIGHBORHOOD_DRAFT: Readonly<NeighborhoodDraft> = {

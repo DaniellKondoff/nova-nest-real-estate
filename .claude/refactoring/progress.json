@@ -201,6 +201,13 @@
         "src/modules/catalogue/neighborhoods/ui/neighborhood-columns.tsx",
         "src/modules/catalogue/shared/ui/fields/TextAreaField.tsx"
       ]
+    },
+    "N8": {
+      "status": "done",
+      "finishedAt": "2026-12-20T10:49:22.536Z",
+      "base": "73864d9",
+      "dbChecked": true,
+      "dbCheckedAt": "2026-12-20T12:08:22.222Z"
     }
   }
 }
