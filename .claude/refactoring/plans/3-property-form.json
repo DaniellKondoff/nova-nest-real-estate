@@ -1,0 +1,114 @@
+{
+  "$comment": "Step table for docs/3-property-form-refactoring-plan.md, read by harness.mjs and refactor-guard.mjs next to steps.json. Order = execution order: Daniel asked for all phases in one go, so the fixes LX1-LX7 come before the merge LW3, and the manual database checks are collected before LW3 (dbChecksBefore) instead of blocking each next step. edges: contexts a context may use (through index.ts; from application/ only their domain/ and application/ types). uses: other modules it may use, through a context's index.ts.",
+  "plan": "docs/3-property-form-refactoring-plan.md",
+  "module": "src/modules/listings",
+  "contexts": [
+    "photos",
+    "property",
+    "editor"
+  ],
+  "edges": {
+    "editor": [
+      "property",
+      "photos"
+    ]
+  },
+  "uses": [
+    "src/modules/catalogue"
+  ],
+  "routes": [
+    "src/app/api/admin/properties/route.ts",
+    "src/app/api/admin/properties/[id]/route.ts",
+    "src/app/api/admin/properties/[id]/images/route.ts"
+  ],
+  "baseline": {
+    "photos": "L4",
+    "property": "L4",
+    "editor": "L4"
+  },
+  "dbChecksBefore": "LW3",
+  "phases": {
+    "L": "Phases 0 and 1 Tooling, safety net",
+    "PH": "Phase 2 Photos",
+    "PR": "Phase 3 Property",
+    "E": "Phase 4 Editor",
+    "LW": "Phase 5 Wrap-up",
+    "LX": "Phase 6 Behaviour fixes"
+  },
+  "macros": {
+    "PROPERTY": [
+      "src/modules/listings/property/**"
+    ],
+    "PHOTOS": [
+      "src/modules/listings/photos/**"
+    ],
+    "EDITOR": [
+      "src/modules/listings/editor/**"
+    ],
+    "LSHARED": [
+      "src/modules/listings/shared/**"
+    ],
+    "FORM": [
+      "src/components/admin/PropertyForm.tsx"
+    ],
+    "UPLOAD": [
+      "src/components/admin/ImageUpload.tsx"
+    ],
+    "ROUTES_PROPERTY": [
+      "src/app/api/admin/properties/route.ts",
+      "src/app/api/admin/properties/[id]/route.ts"
+    ],
+    "ROUTES_PHOTOS": [
+      "src/app/api/admin/properties/[id]/images/route.ts"
+    ],
+    "TEST": [
+      "src/components/admin/__tests__/PropertyForm.*.characterisation.test.tsx",
+      "src/test/property-form.tsx"
+    ],
+    "FAKE": [
+      "src/test/fakes/properties-backend.ts",
+      "src/test/fakes/properties-database.ts"
+    ],
+    "REPORT": [
+      "docs/characterisation/PropertyForm.md"
+    ]
+  },
+  "steps": [
+    {"id": "L0.1", "context": "all", "kind": "tooling", "title": "Harness for more than one plan", "edit": []},
+    {"id": "L0.2", "context": "all", "kind": "tooling", "title": "Listings boundary lint", "edit": []},
+    {"id": "L0.3", "context": "all", "kind": "tooling", "title": "Test seams", "edit": ["src/test/setup.ts", "src/test/next-router.tsx", "vitest.config.mts"]},
+    {"id": "L1", "context": "all", "kind": "a11y", "group": "property-form-characterisation", "title": "Accessible names", "edit": ["FORM", "UPLOAD", "REPORT"]},
+    {"id": "L2", "context": "all", "kind": "fake", "group": "property-form-characterisation", "title": "Fake backend + Storage", "edit": ["FAKE", "REPORT"]},
+    {"id": "L3", "context": "all", "kind": "suite", "group": "property-form-characterisation", "title": "Characterisation suites", "edit": ["TEST", "FAKE", "REPORT"]},
+    {"id": "L4", "context": "all", "kind": "baseline", "mutation": true, "group": "property-form-characterisation", "title": "Mutation baseline", "edit": ["TEST", "FAKE", "REPORT"], "mutate": ["FORM", "UPLOAD"]},
+    {"id": "PH1", "context": "photos", "kind": "refactor", "mutation": true, "title": "Photos domain + shared kernel", "edit": ["PHOTOS", "LSHARED", "FORM", "UPLOAD", "REPORT"]},
+    {"id": "PH2", "context": "photos", "kind": "refactor", "title": "Photo ports + adapters", "edit": ["PHOTOS", "LSHARED", "FORM", "UPLOAD", "REPORT"]},
+    {"id": "PH3", "context": "photos", "kind": "refactor", "mutation": true, "title": "Gallery state", "edit": ["PHOTOS", "FORM", "UPLOAD", "REPORT"]},
+    {"id": "PH4", "context": "photos", "kind": "refactor", "mutation": true, "title": "Photos UI", "edit": ["PHOTOS", "FORM", "UPLOAD", "REPORT"]},
+    {"id": "PH5", "context": "photos", "kind": "refactor", "mutation": true, "title": "Photos server pieces", "edit": ["PHOTOS", "LSHARED", "REPORT"]},
+    {"id": "PH6", "context": "photos", "kind": "server", "db": true, "title": "Photo routes", "edit": ["PHOTOS", "LSHARED", "ROUTES_PHOTOS", "REPORT"]},
+    {"id": "PH7", "context": "photos", "kind": "close", "mutation": true, "title": "Close the Photos context", "edit": ["PHOTOS", "LSHARED", "REPORT"], "mutate": ["src/modules/listings/photos/**", "src/modules/listings/shared/**"]},
+    {"id": "PR1", "context": "property", "kind": "refactor", "mutation": true, "title": "Property domain", "edit": ["PROPERTY", "LSHARED", "FORM", "REPORT"]},
+    {"id": "PR2", "context": "property", "kind": "refactor", "mutation": true, "title": "Feature groups", "edit": ["PROPERTY", "FORM", "REPORT"]},
+    {"id": "PR3", "context": "property", "kind": "refactor", "title": "Property port + adapters", "edit": ["PROPERTY", "LSHARED", "FORM", "REPORT"]},
+    {"id": "PR4", "context": "property", "kind": "refactor", "mutation": true, "title": "Property server pieces", "edit": ["PROPERTY", "LSHARED", "REPORT"]},
+    {"id": "PR5", "context": "property", "kind": "server", "db": true, "title": "Property routes", "edit": ["PROPERTY", "LSHARED", "ROUTES_PROPERTY", "REPORT"]},
+    {"id": "PR6", "context": "property", "kind": "close", "mutation": true, "title": "Close the Property context", "edit": ["PROPERTY", "LSHARED", "REPORT"], "mutate": ["src/modules/listings/property/**", "src/modules/listings/shared/**"]},
+    {"id": "E1", "context": "editor", "kind": "refactor", "mutation": true, "title": "Submit use case", "edit": ["EDITOR", "FORM", "REPORT"]},
+    {"id": "E2", "context": "editor", "kind": "refactor", "mutation": true, "title": "Form state hooks", "edit": ["EDITOR", "FORM", "REPORT"]},
+    {"id": "E3", "context": "editor", "kind": "refactor", "mutation": true, "title": "Field kit + first sections", "edit": ["EDITOR", "FORM", "REPORT"]},
+    {"id": "E4", "context": "editor", "kind": "refactor", "mutation": true, "title": "Features, photos and submit sections", "edit": ["EDITOR", "FORM", "REPORT"]},
+    {"id": "E5", "context": "editor", "kind": "refactor", "mutation": true, "title": "Composition root", "edit": ["EDITOR", "FORM", "REPORT"]},
+    {"id": "E6", "context": "editor", "kind": "close", "mutation": true, "title": "Close the Editor context", "edit": ["EDITOR", "REPORT"], "mutate": ["src/modules/listings/editor/**"]},
+    {"id": "LW1", "context": "all", "kind": "wrapup", "mutation": true, "title": "Remove dead code", "edit": ["PROPERTY", "PHOTOS", "EDITOR", "LSHARED", "FORM", "UPLOAD", "ROUTES_PROPERTY", "ROUTES_PHOTOS", "REPORT"], "mutate": ["src/modules/listings/**"]},
+    {"id": "LW2", "context": "all", "kind": "wrapup", "title": "Document", "edit": ["REPORT"]},
+    {"id": "LX1", "context": "all", "kind": "fix", "mutation": true, "db": true, "title": "One rule set", "edit": ["PROPERTY", "PHOTOS", "EDITOR", "LSHARED", "FORM", "ROUTES_PROPERTY", "TEST", "FAKE", "REPORT"]},
+    {"id": "LX2", "context": "all", "kind": "fix", "mutation": true, "title": "Keep zeros on edit", "edit": ["PROPERTY", "EDITOR", "TEST", "FAKE", "REPORT"]},
+    {"id": "LX3", "context": "all", "kind": "fix", "mutation": true, "db": true, "title": "Safe create, honest edit", "edit": ["PROPERTY", "PHOTOS", "EDITOR", "LSHARED", "ROUTES_PROPERTY", "ROUTES_PHOTOS", "TEST", "FAKE", "REPORT"]},
+    {"id": "LX4", "context": "all", "kind": "fix", "mutation": true, "db": true, "title": "Photo housekeeping", "edit": ["PHOTOS", "EDITOR", "LSHARED", "ROUTES_PHOTOS", "TEST", "FAKE", "REPORT"]},
+    {"id": "LX5", "context": "all", "kind": "fix", "mutation": true, "title": "Plot by slug", "edit": ["PROPERTY", "EDITOR", "TEST", "FAKE", "REPORT"]},
+    {"id": "LX6", "context": "all", "kind": "fix", "mutation": true, "title": "Feature groups from the catalogue", "edit": ["PROPERTY", "EDITOR", "TEST", "FAKE", "REPORT", "src/modules/catalogue/features/index.ts"]},
+    {"id": "LX7", "context": "all", "kind": "fix", "mutation": true, "title": "Smaller fixes", "edit": ["PHOTOS", "EDITOR", "FORM", "TEST", "FAKE", "REPORT"]},
+    {"id": "LW3", "context": "all", "kind": "wrapup", "title": "Merge into dev/ai-refactoring", "edit": []}
+  ]
+}

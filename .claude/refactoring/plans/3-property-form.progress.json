@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "active": {
+    "ids": [
+      "L1",
+      "L2",
+      "L3",
+      "L4"
+    ],
+    "startedAt": "2026-12-20T14:32:09.828Z",
+    "head": "1d1cafe",
+    "gate": {
+      "checks": {
+        "ok": false,
+        "fingerprint": "42676b2970261f86",
+        "at": "2026-12-20T14:40:32.916Z",
+        "problems": [
+          "npm run type-check failed"
+        ]
+      },
+      "mutation": {
+        "ok": false,
+        "fingerprint": "42676b2970261f86",
+        "at": "2026-12-20T14:44:48.396Z",
+        "files": [
+          "src/components/admin/PropertyForm.tsx",
+          "src/components/admin/ImageUpload.tsx",
+          "!**/__tests__/**",
+          "!**/*.test.ts",
+          "!**/*.test.tsx"
+        ],
+        "score": 64.2,
+        "scoreWithTimeouts": 72.1,
+        "survived": 195
+      }
+    }
+  },
+  "steps": {
+    "L0.1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T14:31:11.603Z",
+      "base": "e7d7983"
+    },
+    "L0.2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T14:31:34.144Z",
+      "base": "e7d7983"
+    },
+    "L0.3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T14:31:56.986Z",
+      "base": "e7d7983"
+    }
+  }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Claude Code hooks for the admin managers refactoring (docs/2-admin-managers-refactoring-plan.md).
+// Claude Code hooks for the refactoring plans (docs/2-admin-managers-refactoring-plan.md and .claude/refactoring/plans/).
 // Modes (first argument):
 //   edit     PreToolUse  Write|Edit|MultiEdit|NotebookEdit  architecture rules + one-step-at-a-time edit scope
 //   bash     PreToolUse  Bash                               no git writes or installs mid-step, no shell edits around the guard
@@ -9,23 +9,27 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
+  ALL_SCOPES,
   HARNESS_CMD,
   PROJECT_DIR,
   PROTECTED,
-  REFACTOR_SCOPE,
-  activeSteps,
   architectureViolations,
   boundaryLintChanged,
   fingerprint,
   harnessDisabled,
-  loadProgress,
-  loadSteps,
+  loadAllPlans,
   matchesAny,
   nextPendingStep,
   toRel,
 } from "../refactoring/lib.mjs";
 
 const mode = process.argv[2];
+
+/** The steps in progress, of whichever plan, with their plan's progress. */
+function activeWork() {
+  const { active } = loadAllPlans();
+  return active ? { active: active.active, progress: active.progress, plan: active.plan } : { active: [], progress: null, plan: null };
+}
 
 function readInput() {
   try {
@@ -80,12 +84,11 @@ function editHook(input) {
   const problems = after !== null ? architectureViolations(rel, after, before) : [];
 
   let scopeProblem = null;
-  if (matchesAny(rel, REFACTOR_SCOPE)) {
-    const steps = loadSteps();
-    const progress = loadProgress();
-    const active = activeSteps(progress, steps);
+  if (matchesAny(rel, ALL_SCOPES)) {
+    const { active } = activeWork();
     if (!active.length) {
-      const next = nextPendingStep(progress, steps);
+      const owner = loadAllPlans().all.find(({ plan }) => matchesAny(rel, plan.scope));
+      const next = nextPendingStep(owner.progress, owner.steps);
       scopeProblem = `${rel} is part of the refactoring plan and no step is active. Start the next step first: ${HARNESS_CMD} start ${next?.id ?? "<id>"} (it checks plan order, the characterisation gate and that Daniel committed the previous step).`;
     } else {
       const allowed = [...new Set(active.flatMap((s) => s.editGlobs))];
@@ -132,9 +135,7 @@ function bashHook(input) {
   if (writesInto(cmd, isProtected) || movesFiles(cmd, isProtected).length)
     problems.push("Don't change the harness, its progress file or the Stryker config from the shell. Only Daniel changes them.");
 
-  const steps = loadSteps();
-  const progress = loadProgress();
-  const active = activeSteps(progress, steps);
+  const { active } = activeWork();
   if (active.length) {
     const ids = active.map((s) => s.id).join(", ");
     if (GIT_WRITE.test(cmd))
@@ -147,7 +148,7 @@ function bashHook(input) {
       problems.push("Change source files with Edit or Write, not the shell, so the refactoring guard can check each change. Throwaway scripts go outside the repo (e.g. the system temp folder).");
     else {
       const allowed = [...new Set(active.flatMap((s) => s.editGlobs))];
-      const outside = movesFiles(cmd, (rel) => Boolean(rel && matchesAny(rel, REFACTOR_SCOPE) && !matchesAny(rel, allowed)));
+      const outside = movesFiles(cmd, (rel) => Boolean(rel && matchesAny(rel, ALL_SCOPES) && !matchesAny(rel, allowed)));
       if (outside.length) problems.push(`Moving or deleting ${[...new Set(outside)].join(", ")} is outside step ${ids}.`);
     }
   }
@@ -158,9 +159,7 @@ function stopHook(input) {
   if (input.stop_hook_active) return;
   const last = String(input.last_assistant_message || "").trimStart();
   if (/^BLOCKED:/.test(last)) return;
-  const steps = loadSteps();
-  const progress = loadProgress();
-  const active = activeSteps(progress, steps);
+  const { active, progress } = activeWork();
   if (!active.length) return;
   const fp = fingerprint();
   const g = progress.active.gate || {};
@@ -174,12 +173,10 @@ function stopHook(input) {
 }
 
 function sessionHook() {
-  const steps = loadSteps();
-  const progress = loadProgress();
-  const active = activeSteps(progress, steps);
+  const { active, plan } = activeWork();
   if (!active.length) return;
   process.stdout.write(
-    `Refactoring harness: step ${active.map((s) => `${s.id} (${s.title})`).join(", ")} of docs/2-admin-managers-refactoring-plan.md is active. ` +
+    `Refactoring harness: step ${active.map((s) => `${s.id} (${s.title})`).join(", ")} of ${plan.builtIn ? "docs/2-admin-managers-refactoring-plan.md" : plan.plan} is active. ` +
       `Edits in the refactor scope are limited to that step. See ${HARNESS_CMD} status; finish with gate + finish.\n`,
   );
 }

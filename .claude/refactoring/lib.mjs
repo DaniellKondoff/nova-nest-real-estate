@@ -2,7 +2,7 @@
 // Plain Node 20, no dependencies. Works on Windows (Git Bash) and Linux.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -57,6 +57,66 @@ export const PROTECTED = [
   "stryker/**",
 ];
 
+// ---------- plans ----------
+
+/**
+ * Plan 2 is built in (steps.json, progress.json and the constants above). Every other plan is a pair of files in
+ * plans/: <name>.json (module root, contexts, allowed cross-context edges, macros, routes, steps) and
+ * <name>.progress.json. Only one step is active per working tree, whichever plan it belongs to.
+ */
+const PLANS_DIR = path.join(HARNESS_DIR, "plans");
+
+const CATALOGUE_PLAN = {
+  name: "2-admin-managers",
+  builtIn: true,
+  stepsFile: STEPS_FILE,
+  progressFile: PROGRESS_FILE,
+  module: "src/modules/catalogue",
+  contexts: CONTEXTS,
+  edges: {},
+  uses: [],
+  routes: [],
+  scope: REFACTOR_SCOPE,
+};
+
+function loadExtraPlans() {
+  if (!existsSync(PLANS_DIR)) return [];
+  return readdirSync(PLANS_DIR)
+    .filter((file) => file.endsWith(".json") && !file.endsWith(".progress.json"))
+    .sort()
+    .map((file) => {
+      const name = file.replace(/\.json$/, "");
+      const data = JSON.parse(readFileSync(path.join(PLANS_DIR, file), "utf8"));
+      const override = process.env[`NOVA_REFACTOR_PROGRESS_${name.replace(/\W/g, "_")}`];
+      return {
+        edges: {},
+        uses: [],
+        routes: [],
+        ...data,
+        name,
+        stepsFile: path.join(PLANS_DIR, file),
+        progressFile: override || path.join(PLANS_DIR, `${name}.progress.json`),
+        scope: [...new Set([`${data.module}/**`, ...Object.values(data.macros).flat()])],
+      };
+    });
+}
+
+export const PLANS = [CATALOGUE_PLAN, ...loadExtraPlans()];
+/** Progress files are bookkeeping: they never count as a change of the step. */
+export const PROGRESS_RELS = [PROGRESS_REL, ...PLANS.slice(1).map((p) => `.claude/refactoring/plans/${p.name}.progress.json`)];
+/** Every file any plan owns. */
+export const ALL_SCOPES = PLANS.flatMap((p) => p.scope);
+
+/** Each plan with its steps and progress; `active` is the one with a step in progress, if any. */
+export function loadAllPlans() {
+  const all = PLANS.map((plan) => {
+    const steps = loadSteps(plan);
+    const progress = loadProgress(plan);
+    return { plan, steps, progress, active: activeSteps(progress, steps) };
+  });
+  return { all, active: all.find((p) => p.active.length) || null };
+}
+
 // ---------- globs and paths ----------
 
 const globCache = new Map();
@@ -90,19 +150,26 @@ export function toRel(filePath) {
 
 // ---------- steps ----------
 
-export function loadSteps() {
-  const { steps } = JSON.parse(readFileSync(STEPS_FILE, "utf8"));
+export function loadSteps(plan = CATALOGUE_PLAN) {
+  const { steps } = JSON.parse(readFileSync(plan.stepsFile, "utf8"));
   return steps.map((s, index) => ({
     ...s,
     index,
     mutation: Boolean(s.mutation),
     db: Boolean(s.db),
-    editGlobs: expandMacros(s.edit || [], s.context),
-    mutateGlobs: s.mutate ? expandMacros(s.mutate, s.context) : null,
+    editGlobs: expandMacros(s.edit || [], s.context, plan),
+    mutateGlobs: s.mutate ? expandMacros(s.mutate, s.context, plan) : null,
   }));
 }
 
-function expandMacros(list, stepCtx) {
+function expandMacros(list, stepCtx, plan) {
+  if (plan.macros) {
+    return list.flatMap((entry) => {
+      if (!/^[A-Z_]+$/.test(entry)) return [entry];
+      if (!plan.macros[entry]) throw new Error(`Unknown macro ${entry} in ${plan.name}.json`);
+      return plan.macros[entry];
+    });
+  }
   return list.flatMap((entry) => {
     const [macro, ctx] = entry.split(":");
     if (!/^[A-Z]+$/.test(macro)) return [entry];
@@ -119,15 +186,16 @@ export const mayChangeSafetyNet = (step) => isCharacterisation(step) || step.kin
 
 // ---------- progress state ----------
 
-export function loadProgress() {
-  if (!existsSync(PROGRESS_FILE)) return { version: 1, active: null, steps: {} };
-  return JSON.parse(readFileSync(PROGRESS_FILE, "utf8"));
+export function loadProgress(plan = CATALOGUE_PLAN) {
+  if (!existsSync(plan.progressFile)) return { version: 1, active: null, steps: {} };
+  return JSON.parse(readFileSync(plan.progressFile, "utf8"));
 }
 
-export function saveProgress(progress) {
+export function saveProgress(progress, plan = CATALOGUE_PLAN) {
   // Keep the file's existing line endings (Daniel's checkout may be CRLF).
-  const eol = existsSync(PROGRESS_FILE) && readFileSync(PROGRESS_FILE, "utf8").includes("\r\n") ? "\r\n" : "\n";
-  writeFileSync(PROGRESS_FILE, JSON.stringify(progress, null, 2).replace(/\n/g, eol) + eol);
+  const file = plan.progressFile;
+  const eol = existsSync(file) && readFileSync(file, "utf8").includes("\r\n") ? "\r\n" : "\n";
+  writeFileSync(file, JSON.stringify(progress, null, 2).replace(/\n/g, eol) + eol);
 }
 
 export const isDone = (progress, id) => progress.steps[id]?.status === "done";
@@ -168,13 +236,13 @@ export function changedFiles() {
     });
 }
 
-/** A hash of the working tree's changes (diff to HEAD plus untracked files), without progress.json. */
+/** A hash of the working tree's changes (diff to HEAD plus untracked files), without the progress files. */
 export function fingerprint() {
   const h = createHash("sha256");
   h.update(git(["rev-parse", "HEAD"]));
-  h.update(git(["diff", "HEAD", "--binary", "--", ".", `:(exclude)${PROGRESS_REL}`]));
+  h.update(git(["diff", "HEAD", "--binary", "--", ".", ...PROGRESS_RELS.map((rel) => `:(exclude)${rel}`)]));
   for (const f of changedFiles()) {
-    if (f.code !== "??" || f.path === PROGRESS_REL) continue;
+    if (f.code !== "??" || PROGRESS_RELS.includes(f.path)) continue;
     h.update(f.path);
     try {
       h.update(readFileSync(path.join(PROJECT_DIR, f.path)));
@@ -214,14 +282,27 @@ export function resolveImport(spec, fromRel) {
 }
 
 /** { context, layer, sub } for a path under src/modules/catalogue, else null. */
-export function catalogueLocation(rel) {
-  const m = /^src\/modules\/catalogue\/([^/]+)(?:\/(.*))?$/.exec(rel);
-  if (!m) return null;
-  const rest = m[2] || "";
-  const [layer = "", sub = ""] = rest.split("/");
+export const catalogueLocation = (rel) => moduleLocation(rel, CATALOGUE_PLAN);
+
+/** { plan, context, layer, sub } for a path under the plan's module, else null. */
+export function moduleLocation(rel, plan) {
+  if (!rel.startsWith(`${plan.module}/`)) return null;
+  const [context, ...parts] = rel.slice(plan.module.length + 1).split("/");
+  const rest = parts.join("/");
+  const [layer = "", sub = ""] = parts;
   const isServerEntry = /^server(\.tsx?)?$/.test(rest);
-  const isIndex = /^index(\.tsx?)?$/.test(rest);
-  return { context: m[1], layer: isServerEntry ? "server.ts" : isIndex ? "index.ts" : layer, sub, rest };
+  // A context's folder itself ("@/modules/listings/photos") is its index.ts.
+  const isIndex = /^index(\.tsx?)?$/.test(rest) || (rest === "" && !plan.builtIn);
+  return { plan, context, layer: isServerEntry ? "server.ts" : isIndex ? "index.ts" : layer, sub, rest };
+}
+
+/** The same for whichever plan's module the path is in. */
+export function locate(rel) {
+  for (const plan of PLANS) {
+    const location = moduleLocation(rel, plan);
+    if (location) return location;
+  }
+  return null;
 }
 
 const TEST_FILE = /(^|\/)__tests__\/|\.test\.tsx?$/;
@@ -239,12 +320,24 @@ export function architectureViolations(rel, content, before = "") {
   if (!/\.(ts|tsx|mts|js|mjs)$/.test(rel)) return problems;
   const code = stripComments(content);
   const added = (re) => re.test(code) && !re.test(stripComments(before));
-  const here = catalogueLocation(rel);
+  const here = locate(rel);
   const isTest = TEST_FILE.test(rel);
 
   for (const spec of importsOf(content)) {
     const target = resolveImport(spec, rel);
-    const there = target.rel ? catalogueLocation(target.rel) : null;
+    const there = target.rel ? locate(target.rel) : null;
+
+    if (here && there && here.plan !== there.plan) {
+      // Two modules know each other only through a context's index.ts, and never from their pure layers.
+      const throughIndex = there.layer === "index.ts" || there.rest === "";
+      if (!here.plan.uses.includes(there.plan.module))
+        problems.push(`Rule 6: ${here.plan.module} must not import ${there.plan.module} ("${spec}").`);
+      else if (!throughIndex || (PURE_LAYERS.has(here.layer) && !isTest))
+        problems.push(`Rule 6: ${here.plan.module} may use ${there.plan.module} only from adapters/ or ui/ and through a context's index.ts ("${spec}").`);
+      continue;
+    }
+    // An upstream context this one is allowed to use (the plan's "edges").
+    const upstream = Boolean(here && there && (here.plan.edges[here.context] || []).includes(there.context));
 
     if (here) {
       // Rules 1 and 2: domain/ and application/ are pure TypeScript.
@@ -254,14 +347,14 @@ export function architectureViolations(rel, content, before = "") {
           continue;
         }
         if (!there) {
-          problems.push(`Rule ${here.layer === "domain" ? 1 : 2}: ${here.layer}/ can't import app code outside the catalogue module ("${spec}").`);
+          problems.push(`Rule ${here.layer === "domain" ? 1 : 2}: ${here.layer}/ can't import app code outside ${here.plan.module} ("${spec}").`);
           continue;
         }
         const ok =
           here.layer === "domain"
             ? there.layer === "domain" && (there.context === here.context || there.context === "shared")
             : (there.layer === "domain" || there.layer === "application") &&
-              (there.context === here.context || there.context === "shared");
+              (there.context === here.context || there.context === "shared" || upstream);
         if (!ok) {
           problems.push(
             here.layer === "domain"
@@ -281,8 +374,12 @@ export function architectureViolations(rel, content, before = "") {
           ((there.layer === "adapters" && (there.sub === "supabase" || there.sub === "next")) || there.layer === "server.ts")
         )
           problems.push(`Rule 4: ui/ must not import server-only adapters (supabase/, next/) or server.ts ("${spec}").`);
-        // Rule 5: contexts don't import each other; shared imports no context.
-        if (there.context !== here.context && there.context !== "shared")
+        // Rule 5: contexts don't import each other; shared imports no context. A plan's edges allow a downstream
+        // context to use an upstream one: its application/ the domain/ and application/ types, the rest its index.ts.
+        if (upstream && !isTest) {
+          if (here.layer !== "application" && there.layer !== "index.ts" && there.rest !== "")
+            problems.push(`Rule 5: ${here.context} may use ${there.context} only through its index.ts ("${spec}").`);
+        } else if (there.context !== here.context && there.context !== "shared" && !upstream)
           problems.push(
             here.context === "shared"
               ? `Rule 5: shared/ must not import a context ("${spec}").`
@@ -294,9 +391,9 @@ export function architectureViolations(rel, content, before = "") {
       if (CHAR_TEST.test(rel))
         problems.push(`Characterisation tests are the fixed point of the refactor and never import from src/modules ("${spec}").`);
       else if (there.context === "shared")
-        problems.push(`Rule 6: shared/ is internal to the catalogue module ("${spec}").`);
+        problems.push(`Rule 6: shared/ is internal to its module ("${spec}").`);
       else if (there.layer !== "index.ts" && there.layer !== "server.ts" && there.rest !== "")
-        problems.push(`Rule 6: import a catalogue context only through its index.ts or server.ts ("${spec}").`);
+        problems.push(`Rule 6: import a context only through its index.ts or server.ts ("${spec}").`);
     }
   }
 
@@ -309,14 +406,14 @@ export function architectureViolations(rel, content, before = "") {
       problems.push('No select("*") or bare .select() in module code: list the columns the screen and routes need (plan rule 7).');
     // No any in module code.
     if (/(:\s*any\b|\bas\s+any\b|<any>|\bany\[\])/.test(code))
-      problems.push("No `any` in src/modules/catalogue: use the domain types or `unknown` (plan, W2).");
+      problems.push("No `any` in module code: use the domain types or `unknown`.");
     // server.ts starts with import "server-only".
     if (here.layer === "server.ts" && !/^\s*import\s+["']server-only["'];?/.test(code))
       problems.push('Rule 6: server.ts must start with import "server-only".');
   }
 
-  // Inline auth must survive in the six catalogue route handlers.
-  if (ROUTE_FILE.test(rel)) {
+  // Inline auth must survive in every route handler the plans own.
+  if (ROUTE_FILE.test(rel) || PLANS.some((plan) => plan.routes.includes(rel))) {
     const handlers = (code.match(/export\s+(async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE)\b/g) || []).length;
     const getUsers = (code.match(/supabase\.auth\.getUser\(\)/g) || []).length;
     const profiles = (code.match(/["']admin_profiles["']/g) || []).length;
@@ -353,7 +450,7 @@ export function boundaryLintChanged(before, after) {
     s
       .replace(/\r\n/g, "\n")
       .split("\n")
-      .filter((l) => /catalogue|CONTEXTS|Zones|zones|PURE_LAYER|no-restricted|OUTSIDE_MODULES/.test(l))
+      .filter((l) => /catalogue|listings|LISTINGS|CONTEXTS|Zones|zones|PURE_LAYER|no-restricted|OUTSIDE_MODULES/.test(l))
       .join("\n");
   return keyLines(before) !== keyLines(after);
 }

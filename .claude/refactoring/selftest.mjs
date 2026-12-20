@@ -22,6 +22,19 @@ const STATES = {
 };
 for (const [name, state] of Object.entries(STATES)) writeFileSync(path.join(tmp, `${name.replace(/\W/g, "_")}.json`), JSON.stringify(state));
 
+// The same for plan 3 (plans/3-property-form.json). Plan 2 is idle in these states, and plan 3 is idle in the ones above.
+const BEFORE_PH1 = ["L0.1", "L0.2", "L0.3", "L1", "L2", "L3", "L4"];
+const LISTINGS_STATES = {
+  none: { version: 1, active: null, steps: {} },
+  ...Object.fromEntries(
+    ["PH1", "PH4", "PH6", "PR1", "E1", "E2", "LX6"].map((id) => [
+      id,
+      { version: 1, active: { ids: [id], startedAt: "test", head: "test", gate: {} }, steps: done(BEFORE_PH1) },
+    ]),
+  ),
+};
+for (const [name, state] of Object.entries(LISTINGS_STATES)) writeFileSync(path.join(tmp, `listings-${name}.json`), JSON.stringify(state));
+
 const write = (rel, content) => ({ tool_name: "Write", tool_input: { file_path: P(rel), content } });
 const edit = (rel, old_string, new_string, replace_all = false) => ({ tool_name: "Edit", tool_input: { file_path: P(rel), old_string, new_string, replace_all } });
 const bash = (command) => ({ tool_input: { command } });
@@ -71,7 +84,8 @@ const CASES = [
   ["idle", "edit", "deny", "add an ignorer", write("stryker/ignore-noise.mjs", "export const strykerPlugins = [];\n")],
   ["idle", "edit", "deny", "edit progress.json", write(".claude/refactoring/progress.json", "{}")],
   ["idle", "edit", "deny", "edit the step table", write(".claude/refactoring/steps.json", "{}")],
-  ["idle", "edit", "deny", "loosen the boundary lint", edit("eslint.config.mjs", '"import/no-restricted-paths": ["error", { zones: catalogueZones }]', '"import/no-restricted-paths": ["warn", { zones: catalogueZones }]')],
+  ["idle", "edit", "deny", "loosen the boundary lint", edit("eslint.config.mjs", '"import/no-restricted-paths": ["error", { zones: [...catalogueZones, ...listingsZones] }]', '"import/no-restricted-paths": ["warn", { zones: [...catalogueZones, ...listingsZones] }]')],
+  ["idle", "edit", "deny", "drop a listings boundary rule", edit("eslint.config.mjs", 'target: LISTINGS,', 'target: "./src/nowhere",')],
   // Shell
   ["F9", "bash", "deny", "git commit mid-step", bash("git add -A && git commit -m step")],
   ["F9", "bash", "deny", "git stash mid-step", bash("git stash")],
@@ -94,6 +108,33 @@ const CASES = [
   ["idle", "bash", "deny", "overwrite progress.json from the shell", bash("echo '{}' > .claude/refactoring/progress.json")],
   ["idle", "bash", "deny", "delete progress.json", bash("rm -f ./.claude/refactoring/progress.json")],
   ["idle", "bash", "allow", "git commit with no active step (Daniel's own sessions)", bash("git status --short")],
+  // Plan 3: the listings module
+  ["PR1", "edit", "deny", "listings: property imports photos", write("src/modules/listings/property/ui/probe.ts", 'import { MAX_PHOTOS } from "@/modules/listings/photos";\n')],
+  ["PH1", "edit", "deny", "listings: photos imports editor", write("src/modules/listings/photos/ui/probe.ts", 'import { PropertyForm } from "@/modules/listings/editor";\n')],
+  ["PR1", "edit", "deny", "listings: React in property/domain", write("src/modules/listings/property/domain/probe.ts", 'import { useState } from "react";\n')],
+  ["PR1", "edit", "deny", "listings: Zod in property/domain", write("src/modules/listings/property/domain/probe.ts", 'import { z } from "zod";\n')],
+  ["PR1", "edit", "allow", "listings: Zod in property/adapters/form", write("src/modules/listings/property/adapters/form/probe.ts", 'import { z } from "zod";\nimport { PROPERTY_FORM_RULES } from "@/modules/listings/property/domain";\n')],
+  ["PR1", "edit", "deny", "listings: any in module code", write("src/modules/listings/property/domain/probe.ts", "export const f = (x: any) => x;\n")],
+  ["PH1", "edit", "deny", "listings: auth in photos/adapters", write("src/modules/listings/photos/adapters/supabase/probe.ts", "export const f = async (s: S) => { await s.auth.getUser(); };\n")],
+  ["PH1", "edit", "deny", "listings: bare .select() in photos/adapters", write("src/modules/listings/photos/adapters/supabase/probe.ts", 'export const q = (s: S) => s.from("property_images").insert([]).select();\n')],
+  ["E1", "edit", "deny", "listings: editor/application imports photos/ui", write("src/modules/listings/editor/application/probe.ts", 'import { PhotosField } from "@/modules/listings/photos/ui/PhotosField";\n')],
+  ["E1", "edit", "allow", "listings: editor/application uses its upstream contexts' domain and ports", write("src/modules/listings/editor/application/probe.ts", 'import { planPhotoRecords } from "@/modules/listings/photos/domain";\nimport type { PropertyGateway } from "@/modules/listings/property/application";\n')],
+  ["E2", "edit", "deny", "listings: editor/ui imports photos internals", write("src/modules/listings/editor/ui/probe.tsx", 'import { useGalleryDraft } from "@/modules/listings/photos/ui/useGalleryDraft";\n')],
+  ["E2", "edit", "allow", "listings: editor/ui uses photos through its index.ts", write("src/modules/listings/editor/ui/probe.tsx", 'import { useGalleryDraft } from "@/modules/listings/photos";\n')],
+  ["E2", "edit", "deny", "listings: ui imports server.ts", write("src/modules/listings/editor/ui/probe.tsx", 'import { makePhotoService } from "@/modules/listings/photos/server";\n')],
+  ["PR1", "edit", "deny", "listings: domain imports the catalogue", write("src/modules/listings/property/domain/probe.ts", 'import { FEATURE_CATEGORIES } from "@/modules/catalogue/features";\n')],
+  ["LX6", "edit", "allow", "listings: ui uses the catalogue through an index.ts", write("src/modules/listings/editor/ui/probe.tsx", 'import { FEATURE_CATEGORIES } from "@/modules/catalogue/features";\n')],
+  ["LX6", "edit", "deny", "listings: ui imports catalogue internals", write("src/modules/listings/editor/ui/probe.tsx", 'import { FEATURE_CATEGORIES } from "@/modules/catalogue/features/domain";\n')],
+  ["LX6", "edit", "deny", "the catalogue imports listings", write("src/modules/catalogue/features/index.ts", 'export { PropertyForm } from "@/modules/listings/editor";\n')],
+  ["PH4", "edit", "deny", "listings: PH4 edits the property context", write("src/modules/listings/property/domain/probe.ts", "export const a = 1;\n")],
+  ["PH4", "edit", "deny", "listings: PH4 edits a characterisation suite", edit("src/components/admin/__tests__/PropertyForm.photos.characterisation.test.tsx", "x", "y")],
+  ["PH4", "edit", "allow", "listings: PH4 edits the photo picker", edit("src/components/admin/ImageUpload.tsx", "x", "y")],
+  ["PH6", "edit", "deny", "listings: photo route loses inline auth", write("src/app/api/admin/properties/[id]/images/route.ts", 'import { makePhotoService } from "@/modules/listings/photos/server";\nexport async function POST() { return requireAdmin(); }\n')],
+  ["PH6", "edit", "deny", "listings: route imports module internals", write("src/app/api/admin/properties/[id]/images/route.ts", 'import { addPhotos } from "@/modules/listings/photos/application";\n')],
+  ["PH6", "bash", "deny", "listings: git commit mid-step", bash("git commit -am step")],
+  ["PH6", "stop", "block", "listings: stop before the gate", { stop_hook_active: false, last_assistant_message: "PH6 is done." }],
+  ["none", "edit", "deny", "listings: module edit with no active step", write("src/modules/listings/property/domain/probe.ts", "export const a = 1;\n")],
+  ["none", "edit", "deny", "listings: edit the plan 3 progress", write(".claude/refactoring/plans/3-property-form.progress.json", "{}")],
   // Stop
   ["F9", "stop", "block", "stop before the gate", { stop_hook_active: false, last_assistant_message: "F9 is done." }],
   ["F9", "stop", "allow", "second stop attempt", { stop_hook_active: true, last_assistant_message: "F9 is done." }],
@@ -103,10 +144,17 @@ const CASES = [
 
 let failed = 0;
 for (const [state, mode, expected, what, input] of CASES) {
+  const listings = state in LISTINGS_STATES;
   const r = spawnSync(process.execPath, [HOOK, mode], {
     input: JSON.stringify(input),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: PROJECT_DIR, NOVA_REFACTOR_PROGRESS: path.join(tmp, `${state.replace(/\W/g, "_")}.json`), NOVA_REFACTOR_HARNESS: "" },
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: PROJECT_DIR,
+      NOVA_REFACTOR_PROGRESS: path.join(tmp, `${(listings ? "idle" : state).replace(/\W/g, "_")}.json`),
+      NOVA_REFACTOR_PROGRESS_3_property_form: path.join(tmp, `listings-${listings ? state : "none"}.json`),
+      NOVA_REFACTOR_HARNESS: "",
+    },
   });
   let got = "allow";
   let reason = "";

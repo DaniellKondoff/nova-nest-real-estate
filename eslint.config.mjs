@@ -83,6 +83,102 @@ const catalogueZones = [
   },
 ];
 
+/*
+ * The same six rules for src/modules/listings, see docs/3-property-form-refactoring-plan.md. Two differences:
+ * the editor context is downstream of property and photos, so it may use them, and their tests may combine
+ * layers and contexts freely (an editor test runs on the in-memory adapters of the other two).
+ */
+const LISTINGS = "./src/modules/listings";
+const LISTINGS_CONTEXTS = ["photos", "property", "editor"];
+const ALL_LISTINGS_CONTEXTS = [...LISTINGS_CONTEXTS, "shared"];
+const LISTINGS_UPSTREAM = { editor: ["property", "photos"] };
+const upstreamOf = (context) => LISTINGS_UPSTREAM[context] ?? [];
+
+/** Rules that hold for every file of the module and for the code around it, tests included. */
+const listingsZones = [
+  // 3. adapters/ never import ui/.
+  ...ALL_LISTINGS_CONTEXTS.flatMap((context) =>
+    ALL_LISTINGS_CONTEXTS.map((source) => ({
+      target: `${LISTINGS}/${context}/adapters`,
+      from: `${LISTINGS}/${source}/ui`,
+      message: "Rule 3: adapters/ must not import ui/.",
+    })),
+  ),
+  // 4. ui/ never imports the server-only adapters (supabase/, next/) or server.ts.
+  ...ALL_LISTINGS_CONTEXTS.flatMap((context) =>
+    ALL_LISTINGS_CONTEXTS.flatMap((source) =>
+      ["adapters/supabase", "adapters/next", "server.ts"].map((entry) => ({
+        target: `${LISTINGS}/${context}/ui`,
+        from: `${LISTINGS}/${source}/${entry}`,
+        message: "Rule 4: ui/ must not import server-only adapters or server.ts.",
+      })),
+    ),
+  ),
+  // 5. Property and photos never import each other or the editor; shared/ never imports a context.
+  ...ALL_LISTINGS_CONTEXTS.flatMap((context) =>
+    LISTINGS_CONTEXTS.filter((other) => other !== context && !upstreamOf(context).includes(other)).map((other) => ({
+      target: `${LISTINGS}/${context}`,
+      from: `${LISTINGS}/${other}`,
+      message: "Rule 5: only the editor uses other listings contexts (property and photos).",
+    })),
+  ),
+  // 6. Outside the module only index.ts or server.ts. Listings uses the catalogue only through an index.ts,
+  //    and the catalogue never uses listings.
+  ...LISTINGS_CONTEXTS.map((context) => ({
+    target: OUTSIDE_MODULES,
+    from: `${LISTINGS}/${context}`,
+    except: ["./index.ts", "./server.ts"],
+    message: "Rule 6: import a listings context only through its index.ts or server.ts.",
+  })),
+  {
+    target: OUTSIDE_MODULES,
+    from: `${LISTINGS}/shared`,
+    message: "Rule 6: shared/ is internal to the listings module.",
+  },
+  ...CONTEXTS.map((context) => ({
+    target: LISTINGS,
+    from: `${CATALOGUE}/${context}`,
+    except: ["./index.ts"],
+    message: "Rule 6: listings may use a catalogue context only through its index.ts.",
+  })),
+  { target: LISTINGS, from: `${CATALOGUE}/shared`, message: "Rule 6: shared/ is internal to the catalogue module." },
+  { target: CATALOGUE, from: LISTINGS, message: "Rule 6: the catalogue must not import listings." },
+];
+
+/** Rules for the module's own code, not for its tests. */
+const listingsLayerZones = [
+  // 1. domain/ imports only its own domain/ and shared/domain/.
+  ...ALL_LISTINGS_CONTEXTS.map((context) => ({
+    target: `${LISTINGS}/${context}/domain`,
+    from: "./src",
+    except: unique([`./modules/listings/${context}/domain`, "./modules/listings/shared/domain"]),
+    message: "Rule 1: domain/ may import only its own domain/ and shared/domain/.",
+  })),
+  // 2. application/ imports only domain/ and application/: its own, shared, and those of its upstream contexts.
+  ...ALL_LISTINGS_CONTEXTS.map((context) => ({
+    target: `${LISTINGS}/${context}/application`,
+    from: "./src",
+    except: unique(
+      [context, "shared", ...upstreamOf(context)].flatMap((source) => [
+        `./modules/listings/${source}/application`,
+        `./modules/listings/${source}/domain`,
+      ]),
+    ),
+    message: "Rule 2: application/ may import only domain/ and application/ (own, shared, and upstream contexts).",
+  })),
+  // 5. Outside its application/, the editor uses property and photos only through their index.ts.
+  ...LISTINGS_CONTEXTS.flatMap((context) =>
+    upstreamOf(context).flatMap((source) =>
+      ["ui", "adapters", "index.ts"].map((part) => ({
+        target: `${LISTINGS}/${context}/${part}`,
+        from: `${LISTINGS}/${source}`,
+        except: ["./index.ts"],
+        message: "Rule 5: the editor uses property and photos only through their index.ts.",
+      })),
+    ),
+  ),
+];
+
 /** Frameworks and app code that domain/ and application/ must not depend on (rules 1 and 2). */
 const PURE_LAYER_BANNED_IMPORTS = {
   patterns: [
@@ -94,6 +190,16 @@ const PURE_LAYER_BANNED_IMPORTS = {
       group: ["@/lib/*", "@/components/*", "@/hooks/*", "@/app/*", "@/config/*", "@/types/*"],
       message: "domain/ and application/ must not depend on app code outside the catalogue module.",
     },
+  ],
+};
+
+const LISTINGS_PURE_LAYER_BANNED_IMPORTS = {
+  patterns: [
+    {
+      group: ["react", "react-dom", "react/*", "react-dom/*", "next", "next/*", "@supabase/*", "zod", "zod/*", "react-hook-form", "@hookform/*"],
+      message: "domain/ and application/ are pure TypeScript: no React, Next, Supabase, Zod or React Hook Form.",
+    },
+    PURE_LAYER_BANNED_IMPORTS.patterns[1],
   ],
 };
 
@@ -126,7 +232,21 @@ const eslintConfig = [
   {
     files: ["src/**/*.{ts,tsx}"],
     rules: {
-      "import/no-restricted-paths": ["error", { zones: catalogueZones }],
+      "import/no-restricted-paths": ["error", { zones: [...catalogueZones, ...listingsZones] }],
+    },
+  },
+  {
+    files: ["src/modules/listings/**/*.{ts,tsx}"],
+    ignores: ["src/modules/listings/**/__tests__/**"],
+    rules: {
+      "import/no-restricted-paths": ["error", { zones: [...catalogueZones, ...listingsZones, ...listingsLayerZones] }],
+    },
+  },
+  {
+    files: ["src/modules/listings/*/domain/**/*.{ts,tsx}", "src/modules/listings/*/application/**/*.{ts,tsx}"],
+    ignores: ["src/modules/listings/**/__tests__/**"],
+    rules: {
+      "no-restricted-imports": ["error", LISTINGS_PURE_LAYER_BANNED_IMPORTS],
     },
   },
   {
