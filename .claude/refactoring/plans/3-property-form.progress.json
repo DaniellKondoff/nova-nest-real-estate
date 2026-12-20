@@ -85,6 +85,21 @@
         "src/modules/listings/photos/index.ts",
         "src/modules/listings/photos/ui/useGalleryDraft.ts"
       ]
+    },
+    "PH4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:53:44.630Z",
+      "base": "85cdbe3",
+      "score": 85.5,
+      "mutated": [
+        "src/components/admin/ImageUpload.tsx",
+        "src/modules/listings/photos/index.ts",
+        "src/modules/listings/photos/ui/DropZone.tsx",
+        "src/modules/listings/photos/ui/ExistingPhotos.tsx",
+        "src/modules/listings/photos/ui/NewPhotos.tsx",
+        "src/modules/listings/photos/ui/PhotoTile.tsx",
+        "src/modules/listings/photos/ui/PhotosField.tsx"
+      ]
     }
   }
 }
