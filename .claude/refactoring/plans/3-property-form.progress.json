@@ -266,6 +266,18 @@
         "src/modules/listings/editor/index.ts",
         "src/modules/listings/editor/ui/PropertyForm.tsx"
       ]
+    },
+    "E6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:17:04.195Z",
+      "base": "62251a6",
+      "score": 95.5,
+      "mutated": [
+        "src/modules/listings/editor/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }

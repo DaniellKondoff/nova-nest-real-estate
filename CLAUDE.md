@@ -334,13 +334,16 @@ A neighborhood's update clears the optional fields that are sent empty ("" or, f
 
 ### 13. Listings module (the property form)
 
-The admin form behind "Добави нов имот" and "Редактирай имот" is moving to `src/modules/listings/`, one bounded context at a time, with the same layers and rules as the [catalogue module](#12-modules-ddd--hexagonal). Plan and reasons: `docs/3-property-form-refactoring-plan.md`.
+The admin form behind "Добави нов имот" and "Редактирай имот" lives in `src/modules/listings/`, with the same layers and rules as the [catalogue module](#12-modules-ddd--hexagonal). Plan and reasons: `docs/3-property-form-refactoring-plan.md`. The two pages import it through the one-line re-export `src/components/admin/PropertyForm.tsx`.
 
 | Context | Owns | Server side |
 | --- | --- | --- |
 | `photos/` | Picking, checking, uploading and ordering a property's photos; which one is the main photo | `makePhotoService`: `POST` and `DELETE /api/admin/properties/[id]/images` |
 | `property/` | The property record: its rules and messages, plots, feature groups | `makePropertyService`: `POST /api/admin/properties`, `PUT /api/admin/properties/[id]` |
+| `editor/` | Saving a property with its photos, and the form's sections | none |
 | `shared/` | `ListingError`, the `PublicPages` port, responses and the id check of the routes | |
+
+**How a save flows**: `PropertyForm` → `usePropertySubmit` → `submitListing` → `propertyGateway` (the record), `photoStorage` (files, from the browser straight to Storage), `photoGateway` (photo rows) → route handlers (inline auth) → services.
 
 `DELETE /api/admin/properties/[id]` and bulk-delete are not in the module.
 
