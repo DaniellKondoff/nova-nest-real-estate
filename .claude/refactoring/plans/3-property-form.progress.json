@@ -361,6 +361,17 @@
         "src/modules/listings/photos/domain/primary-photo.ts"
       ],
       "dbChecked": false
+    },
+    "LX5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:31:19.282Z",
+      "base": "ff79664",
+      "score": 97.6,
+      "mutated": [
+        "src/modules/listings/editor/ui/PropertyForm.tsx",
+        "src/modules/listings/editor/ui/usePropertyForm.ts",
+        "src/modules/listings/property/domain/plot.ts"
+      ]
     }
   }
 }

@@ -14,7 +14,7 @@ import { usePropertySubmit } from "./usePropertySubmit";
 export interface PropertyFormProps {
   /** The stored listing; without it the form adds a new one. */
   initialData?: PropertyWithDetails;
-  categories: readonly Choice[];
+  categories: readonly (Choice & { slug: string })[];
   neighborhoods: readonly Choice[];
   features: readonly FeatureChoice[];
   submitLabel?: string;

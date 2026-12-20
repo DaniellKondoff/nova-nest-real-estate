@@ -258,10 +258,10 @@ describe("PropertyForm, create – rooms, floors and year", () => {
 });
 
 describe("PropertyForm, create – plots", () => {
-  it.each(["Парцел", "Парцели"])("marks the six layout fields as optional for %s", async (category) => {
+  it("marks the six layout fields as optional for a plot", async () => {
     const { user } = openCreateForm();
     for (const label of LAYOUT_LABELS) expect(screen.getByLabelText(label)).toBeInTheDocument();
-    await choose(user, CATEGORY, category);
+    await choose(user, CATEGORY, "Парцел");
 
     for (const label of LAYOUT_LABELS) expect(screen.getByLabelText(label + PLOT_HINT)).toBeInTheDocument();
     expect(screen.getByLabelText(AREA)).toBeInTheDocument();
@@ -298,11 +298,11 @@ describe("PropertyForm, create – plots", () => {
     await expectMessage(NOT_AN_INTEGER);
   });
 
-  it("quirk: a plot category with another Bulgarian name is not treated as a plot", async () => {
+  it("a plot category with another Bulgarian name is still a plot", async () => {
     const { user } = openCreateForm({ categories: [{ ...CATEGORIES[1], name_bg: "Земя" }] });
     await choose(user, CATEGORY, "Земя");
 
-    expect(screen.getByLabelText("Брой стаи")).toBeInTheDocument();
+    expect(screen.getByLabelText(`Брой стаи${PLOT_HINT}`)).toBeInTheDocument();
   });
 });
 

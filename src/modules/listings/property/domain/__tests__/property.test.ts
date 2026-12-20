@@ -108,13 +108,8 @@ describe("layout fields", () => {
 });
 
 describe("isPlotCategory", () => {
-  it("quirk: knows a plot by its Bulgarian name only", () => {
-    expect(["Парцел", "Парцели", "Апартамент", "парцел"].map((name_bg) => isPlotCategory({ name_bg }))).toEqual([
-      true,
-      true,
-      false,
-      false,
-    ]);
+  it("knows a plot by its slug", () => {
+    expect(["parcel", "apartament", ""].map((slug) => isPlotCategory({ slug }))).toEqual([true, false, false]);
     expect(isPlotCategory(undefined)).toBe(false);
   });
 });

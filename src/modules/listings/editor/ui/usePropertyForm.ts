@@ -15,7 +15,7 @@ import {
 interface PropertyFormOptions {
   /** The stored property and the ids of its features; undefined for a new one. */
   stored?: { property: Property; featureIds: number[] };
-  categories: readonly { id: number; name_bg: string }[];
+  categories: readonly { id: number; slug: string }[];
   /** The last year of construction to accept. */
   currentYear?: number;
 }
