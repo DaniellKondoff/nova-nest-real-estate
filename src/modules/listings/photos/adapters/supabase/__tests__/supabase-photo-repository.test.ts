@@ -6,9 +6,9 @@ function setUp() {
   const database = installPropertiesDatabase({
     properties: [{ id: 7 }],
     photos: [
-      { id: 1, property_id: 7 },
-      { id: 2, property_id: 7 },
-      { id: 3, property_id: 8 },
+      { id: 1, property_id: 7, url: "/1.jpg", alt_text_bg: null, is_primary: true, sort_order: 0, filename: "1" },
+      { id: 2, property_id: 7, url: "/2.jpg", alt_text_bg: null, is_primary: false, sort_order: 1 },
+      { id: 3, property_id: 8, url: "/3.jpg", alt_text_bg: null, is_primary: false, sort_order: 0 },
     ],
   });
   return { database, repository: createSupabasePhotoRepository(database.client) };
@@ -42,11 +42,27 @@ describe("Supabase photo repository", () => {
     expect(database.rows("property_images").slice(3)).toEqual(added);
   });
 
-  it("deletes the rows with the given ids, of any property", async () => {
-    const { repository, database } = setUp();
-    await repository.delete([1, 3]);
+  it("lists the photos of a property", async () => {
+    const { repository } = setUp();
 
-    expect(database.rows("property_images").map((row) => row.id)).toEqual([2]);
+    expect(await repository.listOf(7)).toEqual([
+      { id: 1, property_id: 7, url: "/1.jpg", alt_text_bg: null, is_primary: true, sort_order: 0 },
+      { id: 2, property_id: 7, url: "/2.jpg", alt_text_bg: null, is_primary: false, sort_order: 1 },
+    ]);
+  });
+
+  it("deletes rows of that property only, and answers their addresses", async () => {
+    const { repository, database } = setUp();
+
+    expect(await repository.delete(7, [1, 3])).toEqual(["/1.jpg"]);
+    expect(database.rows("property_images").map((row) => row.id)).toEqual([2, 3]);
+  });
+
+  it("makes one photo the main one", async () => {
+    const { repository, database } = setUp();
+    await repository.makePrimary(2);
+
+    expect(database.rows("property_images").map((row) => row.is_primary)).toEqual([true, true, false]);
   });
 
   it("rejects with the admin's message when a write fails", async () => {
@@ -57,12 +73,12 @@ describe("Supabase photo repository", () => {
       message: "Грешка при запазване на снимките",
       cause: { message: "db down" },
     });
+    const notRemoved = { kind: "unavailable", message: "Грешка при изтриване на снимките", cause: { message: "db down" } };
     database.failNext("delete property_images");
-
-    await expect(repository.delete([1])).rejects.toMatchObject({
-      kind: "unavailable",
-      message: "Грешка при изтриване на снимките",
-      cause: { message: "db down" },
-    });
+    await expect(repository.delete(7, [1])).rejects.toMatchObject(notRemoved);
+    database.failNext("read property_images");
+    await expect(repository.listOf(7)).rejects.toMatchObject(notRemoved);
+    database.failNext("update property_images");
+    await expect(repository.makePrimary(2)).rejects.toMatchObject(notRemoved);
   });
 });

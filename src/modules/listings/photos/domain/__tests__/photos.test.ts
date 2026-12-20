@@ -7,6 +7,7 @@ import {
   addPhotoFiles,
   checkGallery,
   checkPhotoFiles,
+  nextPrimaryPhoto,
   openGallery,
   photoCount,
   planPhotoRecords,
@@ -27,9 +28,15 @@ describe("gallery draft", () => {
   });
 
   it("remembers which stored photos to remove, in order", () => {
-    const gallery = removeStoredPhoto(removeStoredPhoto(openGallery([stored(1), stored(2), stored(3)]), 3), 1);
+    const gallery = removeStoredPhoto(removeStoredPhoto(openGallery([stored(1), stored(2), stored(3)]), 3), 2);
 
-    expect(gallery).toEqual({ kept: [stored(2)], removedIds: [3, 1], added: [] });
+    expect(gallery).toEqual({ kept: [stored(1)], removedIds: [3, 2], added: [] });
+  });
+
+  it("marks another photo as the main one when the main one is removed", () => {
+    const gallery = removeStoredPhoto(openGallery([stored(1), stored(2), stored(3)]), 1);
+
+    expect(gallery.kept).toEqual([{ ...stored(2), is_primary: true }, stored(3)]);
   });
 
   it("adds new files after the earlier ones and removes one by its position", () => {
@@ -50,6 +57,20 @@ describe("gallery draft", () => {
     expect(checkGallery(openGallery())).toBe("Моля, добавете поне една снимка");
     expect(checkGallery(openGallery([stored(1)]))).toBeNull();
     expect(checkGallery(addPhotoFiles(openGallery(), [file()]))).toBeNull();
+  });
+});
+
+describe("nextPrimaryPhoto", () => {
+  const at = (id: number, sort_order: number, is_primary = false): PropertyPhoto => ({ id, url: "", sort_order, is_primary });
+
+  it("is the first photo in display order; of two in the same place, the older one", () => {
+    expect(nextPrimaryPhoto([at(1, 5), at(2, 3), at(3, 4)])?.id).toBe(2);
+    expect(nextPrimaryPhoto([at(5, 3), at(2, 3), at(4, 3)])?.id).toBe(2);
+  });
+
+  it("is none when there is a main photo, or no photo at all", () => {
+    expect(nextPrimaryPhoto([at(1, 0), at(2, 1, true)])).toBeNull();
+    expect(nextPrimaryPhoto([])).toBeNull();
   });
 });
 
@@ -90,18 +111,18 @@ describe("photo file rules", () => {
 
 describe("photo records", () => {
   it("for a new property: the first photo is the main one, numbered from 0, described by the title", () => {
-    expect(planPhotoRecords({ keptCount: 0, urls: ["/a.jpg", "/b.jpg"], title: "Къща с двор" })).toEqual([
+    expect(planPhotoRecords({ kept: [], urls: ["/a.jpg", "/b.jpg"], title: "Къща с двор" })).toEqual([
       { url: "/a.jpg", alt_text_bg: "Къща с двор", is_primary: true, sort_order: 0 },
       { url: "/b.jpg", alt_text_bg: "Къща с двор", is_primary: false, sort_order: 1 },
     ]);
   });
 
-  it("quirk: with kept photos no new one is the main photo, and they are numbered on from the count", () => {
-    const records = planPhotoRecords({ keptCount: 2, urls: ["/a.jpg", "/b.jpg"], title: "Къща" });
+  it("with kept photos no new one is the main photo, and they come after the last one", () => {
+    const records = planPhotoRecords({ kept: [stored(6), stored(2)], urls: ["/a.jpg", "/b.jpg"], title: "Къща" });
 
     expect(records.map((record) => [record.is_primary, record.sort_order])).toEqual([
-      [false, 2],
-      [false, 3],
+      [false, 6],
+      [false, 7],
     ]);
   });
 });

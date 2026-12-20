@@ -17,8 +17,17 @@ export function createInMemoryPhotoRepository({ propertyIds = [], photos = [] }:
       rows.push(...added);
       return added;
     },
-    async delete(photoIds) {
-      rows = rows.filter((row) => !photoIds.includes(row.id));
+    async listOf(propertyId) {
+      return rows.filter((row) => row.property_id === propertyId);
+    },
+    async delete(propertyId, photoIds) {
+      const deleted = rows.filter((row) => row.property_id === propertyId && photoIds.includes(row.id));
+      rows = rows.filter((row) => !deleted.includes(row));
+      return deleted.map((row) => row.url);
+    },
+    async makePrimary(photoId) {
+      const { property_id } = rows.find((row) => row.id === photoId)!;
+      rows = rows.map((row) => (row.property_id === property_id ? { ...row, is_primary: row.id === photoId } : row));
     },
   };
   return { repository, rows: () => rows };

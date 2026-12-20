@@ -85,6 +85,9 @@ export function installPropertiesBackend(seed: Seed = {}) {
   let nextId = Math.max(0, ...properties.map((row) => row.id)) + 1;
   let nextPhotoId = Math.max(0, ...photos.map((row) => row.id)) + 1;
 
+  const inOrder = (propertyId: number) =>
+    photos.filter((row) => row.property_id === propertyId).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+
   /** Records the request, and answers it with the failure planned for it, if any. */
   const begin = (operation: Operation) => {
     operations.push(operation);
@@ -175,14 +178,19 @@ export function installPropertiesBackend(seed: Seed = {}) {
       return HttpResponse.json({ images: added }, { status: 201 });
     }),
 
-    http.delete(ROUTES.photos, async ({ request }) => {
+    http.delete(ROUTES.photos, async ({ params, request }) => {
       const failed = begin("removePhotos");
       if (failed) return failed;
+      const propertyId = parseInt(String(params.id));
       const { imageIds } = (await request.json()) as { imageIds?: number[] };
       if (!Array.isArray(imageIds) || imageIds.length === 0) {
         return failure("Моля предоставете ID на снимки за изтриване", 400);
       }
-      photos = photos.filter((row) => !imageIds.includes(row.id));
+      const removed = photos.filter((row) => row.property_id === propertyId && imageIds.includes(row.id));
+      photos = photos.filter((row) => !removed.includes(row));
+      for (const row of removed) files.delete(row.url.replace(PUBLIC_FILES, ""));
+      const [first, ...others] = inOrder(propertyId);
+      if (first && ![first, ...others].some((row) => row.is_primary)) first.is_primary = true;
       return HttpResponse.json({ success: true });
     }),
 
@@ -199,8 +207,7 @@ export function installPropertiesBackend(seed: Seed = {}) {
     /** The stored properties, oldest first. */
     properties: () => properties,
     /** The photo rows of a property, in display order. */
-    photosOf: (propertyId: number) =>
-      photos.filter((row) => row.property_id === propertyId).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
+    photosOf: inOrder,
     featureIdsOf: (propertyId: number) => links.get(propertyId) ?? [],
     /** Whether the file behind a photo's address is in Storage. */
     hasFile: (url: string) => url.startsWith(PUBLIC_FILES) && files.has(url.replace(PUBLIC_FILES, "")),

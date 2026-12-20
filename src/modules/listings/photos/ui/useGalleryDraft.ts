@@ -25,8 +25,7 @@ export function useGalleryDraft(stored?: readonly PropertyPhoto[], compress: (fi
     setIsCompressing(true);
     try {
       const compressed = await Promise.all(files.map(compress));
-      // Added to the new photos of the moment they were picked: one removed in the meantime comes back.
-      setGallery((current) => addPhotoFiles({ ...current, added: gallery.added }, compressed));
+      setGallery((current) => addPhotoFiles(current, compressed));
     } finally {
       setIsCompressing(false);
     }

@@ -341,6 +341,26 @@
         "src/modules/listings/property/application/property-gateway.ts"
       ],
       "dbChecked": false
+    },
+    "LX4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:30:09.879Z",
+      "base": "c03f5ef",
+      "score": 92.9,
+      "mutated": [
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/photos/adapters/in-memory/in-memory-photo-repository.ts",
+        "src/modules/listings/photos/adapters/next/make-photo-service.ts",
+        "src/modules/listings/photos/adapters/supabase/supabase-photo-repository.ts",
+        "src/modules/listings/photos/application/photo-use-cases.ts",
+        "src/modules/listings/photos/application/ports.server.ts",
+        "src/modules/listings/photos/domain/gallery-draft.ts",
+        "src/modules/listings/photos/domain/index.ts",
+        "src/modules/listings/photos/domain/photo-records.ts",
+        "src/modules/listings/photos/ui/useGalleryDraft.ts",
+        "src/modules/listings/photos/domain/primary-photo.ts"
+      ],
+      "dbChecked": false
     }
   }
 }

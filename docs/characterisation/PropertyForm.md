@@ -41,6 +41,8 @@ The outline and the quirk lists below describe the form before these fixes.
 
 - **LX3, no half-saved listings (quirks 11 and 12).** When the photos of a new property fail, the property is deleted again, so a second try adds it once. If that fails too, the message says that the property is in the list without photos. On edit, photos that could not be removed or stored are reported, and saving again finishes the work. Files that were uploaded before such a failure can stay in Storage; nothing refers to them.
 
+- **LX4, photo housekeeping (quirks 13 and 14).** Removing a photo works only for photos of that property, and deletes the file too. New photos come after the last kept one. When the main photo is removed, the first of the others takes its place. A new photo removed while others are being made smaller stays removed.
+
 ## What the plan got wrong
 
 **The range messages of the six layout fields never appear.** "Брой стаи трябва да е между 1 и 20" and the five like it are in per-field `validate` functions. React Hook Form doesn't run those when the form has a schema (`resolver`), and this form has one. So today:

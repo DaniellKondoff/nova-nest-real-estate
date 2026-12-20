@@ -259,27 +259,29 @@ describe("PropertyForm, edit – saving the photos", () => {
     expect(backend.operations()).toEqual([]);
   });
 
-  it("quirk: a removed photo leaves its file in Storage", async () => {
+  it("removes a photo together with its file", async () => {
     const { user, backend, visited } = openEditForm(HOUSE, { photos: PHOTOS });
     await removeStoredPhoto(user, 2);
     await saveChanges(user);
     await waitForLeaving(visited);
 
     expect(backend.photosOf(7)).toEqual([FRONT, ROOF]);
-    expect(backend.hasFile(YARD.url)).toBe(true);
+    expect(backend.hasFile(YARD.url)).toBe(false);
+    expect(backend.hasFile(ROOF.url)).toBe(true);
   });
 
-  it("quirk: removing the main photo leaves the property without one, and a new photo can share a kept one's position", async () => {
+  it("after the main photo is removed the next one takes its place, and new photos come last", async () => {
     const { user, backend, visited } = openEditForm(HOUSE, { photos: PHOTOS });
     await removeStoredPhoto(user, 1);
+    expect(screen.getAllByText("Главна")).toHaveLength(1);
     await pickPhotos(user, "nova.jpg");
     await saveChanges(user);
     await waitForLeaving(visited);
 
     expect(backend.photosOf(7).map((row) => [row.sort_order, row.is_primary])).toEqual([
-      [1, false],
+      [1, true],
       [2, false],
-      [2, false],
+      [3, false],
     ]);
   });
 

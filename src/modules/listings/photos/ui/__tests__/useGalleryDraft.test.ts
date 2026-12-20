@@ -82,11 +82,11 @@ describe("useGalleryDraft", () => {
     act(() => result.current.removeStored(1));
     await finish();
 
-    expect(result.current.gallery).toMatchObject({ kept: [STORED[1]], removedIds: [1] });
+    expect(result.current.gallery).toMatchObject({ kept: [{ ...STORED[1], is_primary: true }], removedIds: [1] });
     expect(names(result.current.gallery.added)).toEqual(["small-a.jpg"]);
   });
 
-  it("quirk: a new photo removed while others are being made smaller comes back", async () => {
+  it("a new photo removed while others are being made smaller stays away", async () => {
     const { compress, finish } = heldCompression();
     const { result } = renderHook(() => useGalleryDraft(undefined, compress));
     act(() => void result.current.pick([file("a.jpg")]));
@@ -95,7 +95,7 @@ describe("useGalleryDraft", () => {
     act(() => result.current.removeNew(0));
     await finish();
 
-    expect(names(result.current.gallery.added)).toEqual(["small-a.jpg", "small-b.jpg"]);
+    expect(names(result.current.gallery.added)).toEqual(["small-b.jpg"]);
   });
 
   it("is ready for new files after compression throws", async () => {

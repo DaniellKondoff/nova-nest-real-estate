@@ -44,8 +44,10 @@ export async function POST(
   }
 }
 
-/** The property id in the address isn't looked at: the photo ids in the body decide what goes. */
-export async function DELETE(request: NextRequest) {
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   try {
     const supabase = await getServerClient();
 
@@ -76,7 +78,8 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    await makePhotoService(supabase).remove(await request.json());
+    const propertyId = parsePropertyId((await params).id);
+    await makePhotoService(supabase).remove(propertyId, await request.json());
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     return errorResponse(error);

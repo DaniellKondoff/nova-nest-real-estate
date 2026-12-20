@@ -1,4 +1,5 @@
 import type { PhotoFile, PropertyPhoto } from "./photo";
+import { nextPrimaryPhoto } from "./primary-photo";
 
 /** The photos of a property while the admin edits them. Nothing is stored before the property is saved. */
 export interface GalleryDraft<PickedFile extends PhotoFile = PhotoFile> {
@@ -14,14 +15,19 @@ export const openGallery = <PickedFile extends PhotoFile>(
   stored: readonly PropertyPhoto[] = []
 ): GalleryDraft<PickedFile> => ({ kept: stored, removedIds: [], added: [] });
 
-export const removeStoredPhoto = <PickedFile extends PhotoFile>(
+/** When the main photo goes, the draft shows which one the server will make the main photo. */
+export function removeStoredPhoto<PickedFile extends PhotoFile>(
   gallery: GalleryDraft<PickedFile>,
   id: number
-): GalleryDraft<PickedFile> => ({
-  ...gallery,
-  kept: gallery.kept.filter((photo) => photo.id !== id),
-  removedIds: [...gallery.removedIds, id],
-});
+): GalleryDraft<PickedFile> {
+  const kept = gallery.kept.filter((photo) => photo.id !== id);
+  const promoted = nextPrimaryPhoto(kept);
+  return {
+    ...gallery,
+    kept: promoted ? kept.map((photo) => (photo === promoted ? { ...photo, is_primary: true } : photo)) : kept,
+    removedIds: [...gallery.removedIds, id],
+  };
+}
 
 export const addPhotoFiles = <PickedFile extends PhotoFile>(
   gallery: GalleryDraft<PickedFile>,

@@ -25,7 +25,7 @@ export type SubmitResult =
 /** Uploads the new files at the same time, then stores their rows. */
 async function addNewPhotos(propertyId: number, { draft, gallery }: Listing, { photos, storage }: ListingPorts) {
   const urls = await Promise.all(gallery.added.map((file) => storage.upload(propertyId, file)));
-  const records = planPhotoRecords({ keptCount: gallery.kept.length, urls, title: draft.title_bg });
+  const records = planPhotoRecords({ kept: gallery.kept, urls, title: draft.title_bg });
   if (!(await photos.add(propertyId, records))) {
     throw new ListingError("unavailable", "Грешка при запазване на снимките");
   }
