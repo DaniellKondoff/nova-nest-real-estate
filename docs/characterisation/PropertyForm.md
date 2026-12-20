@@ -27,6 +27,10 @@ What is left over in L4:
 - **PH5, `PublicPages`, the responses and the id check are in `listings/shared/`**, because property needs the same ones.
 - **PH6, the answer to new photos lists six columns** instead of all of them. Nothing reads it.
 
+- **PR1, no `validateLayoutValue` and no `draftToBody` yet.** The first would be unused until LX1 makes the range messages appear. The second would do nothing: `JSON.stringify` turns an emptied number (NaN) into null, and a gateway test pins that.
+- **PR3, the two messages for a refusal without text are in the HTTP gateway**, not in the caller.
+- **PR5, the answers of `POST` and `PUT` hold only the property's `id`.** The form is their only reader and uses nothing else.
+
 ## What the plan got wrong
 
 **The range messages of the six layout fields never appear.** "Брой стаи трябва да е между 1 и 20" and the five like it are in per-field `validate` functions. React Hook Form doesn't run those when the form has a schema (`resolver`), and this form has one. So today:

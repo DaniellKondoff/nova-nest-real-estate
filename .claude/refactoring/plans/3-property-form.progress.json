@@ -187,6 +187,19 @@
       "finishedAt": "2026-12-20T16:04:46.265Z",
       "base": "725e202",
       "dbChecked": false
+    },
+    "PR6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:07:02.749Z",
+      "base": "a4b4a02",
+      "score": 93.7,
+      "mutated": [
+        "src/modules/listings/property/**",
+        "src/modules/listings/shared/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }

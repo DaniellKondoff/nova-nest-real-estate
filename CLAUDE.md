@@ -339,7 +339,10 @@ The admin form behind "Добави нов имот" and "Редактирай �
 | Context | Owns | Server side |
 | --- | --- | --- |
 | `photos/` | Picking, checking, uploading and ordering a property's photos; which one is the main photo | `makePhotoService`: `POST` and `DELETE /api/admin/properties/[id]/images` |
+| `property/` | The property record: its rules and messages, plots, feature groups | `makePropertyService`: `POST /api/admin/properties`, `PUT /api/admin/properties/[id]` |
 | `shared/` | `ListingError`, the `PublicPages` port, responses and the id check of the routes | |
+
+`DELETE /api/admin/properties/[id]` and bulk-delete are not in the module.
 
 **Dependencies**: property and photos never import each other. The editor is downstream of both: its `application/` uses their `domain/` and `application/`, everything else only their `index.ts`. Listings may use a catalogue context from `adapters/` or `ui/` through its `index.ts`; the catalogue never imports listings. Tests may combine layers and contexts.
 
