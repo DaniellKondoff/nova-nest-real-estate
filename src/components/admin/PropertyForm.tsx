@@ -8,13 +8,8 @@ import { Loader2 } from "lucide-react";
 import type { PropertyCategory, PropertyWithDetails } from "@/types/property";
 import type { StaraZagoraNeighborhood } from "@/types/search";
 import type { Tables } from "@/types/database.generated";
-import {
-  checkGallery,
-  photoGateway,
-  photoStorage,
-  planPhotoRecords,
-  useGalleryDraft,
-} from "@/modules/listings/photos";
+import { submitListing } from "@/modules/listings/editor";
+import { photoGateway, photoStorage, useGalleryDraft } from "@/modules/listings/photos";
 import {
   CURRENT_YEAR,
   EMPTY_PROPERTY_DRAFT,
@@ -47,12 +42,11 @@ export default function PropertyForm({
 }: PropertyFormProps) {
   const router = useRouter();
   const photos = useGalleryDraft(initialData?.images);
-  const { gallery } = photos;
+
   const [imageError, setImageError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const isEditMode = !!initialData;
 
   // Get feature IDs from initialData
   const initialFeatureIds = initialData?.features?.map((feature) => feature.id) || [];
@@ -86,60 +80,25 @@ export default function PropertyForm({
   }, [isPlotCategory, trigger, watchedCategoryId, clearErrors]);
 
   const handleFormSubmit = async (data: PropertyDraft) => {
-    // Validate images (need at least one - existing or new)
-    const photoProblem = checkGallery(gallery);
-    setImageError(photoProblem);
-    if (photoProblem) return;
-
+    setImageError(null);
     setSubmitError(null);
     setIsSubmitting(true);
+    const result = await submitListing(
+      { propertyId: initialData?.property.id, draft: data, gallery: photos.gallery },
+      { properties: propertyGateway, photos: photoGateway, storage: photoStorage }
+    );
 
-    try {
-      if (isEditMode) {
-        // UPDATE MODE
-        const propertyId = initialData.property.id;
-
-        // Step 1: Update property
-        await propertyGateway.update(propertyId, data);
-
-        // Step 2: Delete removed images
-        if (gallery.removedIds.length > 0) {
-          await photoGateway.remove(propertyId, gallery.removedIds);
-        }
-
-        // Step 3: Upload new images if any
-        if (gallery.added.length > 0) {
-          const urls = await Promise.all(gallery.added.map((file) => photoStorage.upload(propertyId, file)));
-          await photoGateway.add(
-            propertyId,
-            planPhotoRecords({ keptCount: gallery.kept.length, urls, title: data.title_bg })
-          );
-        }
-
-        // Success - redirect to properties list
-        router.push("/admin/properties/");
-      } else {
-        // CREATE MODE
-        const property = await propertyGateway.create(data);
-
-        // Upload the photos, then store their rows
-        const urls = await Promise.all(gallery.added.map((file) => photoStorage.upload(property.id, file)));
-        const photosStored = await photoGateway.add(
-          property.id,
-          planPhotoRecords({ keptCount: 0, urls, title: data.title_bg })
-        );
-        if (!photosStored) throw new Error("Грешка при запазване на снимките");
-
-        // Success - redirect to properties list
-        router.push("/admin/properties/");
-      }
-    } catch (error) {
-      console.error("Error submitting form:", error);
-      setSubmitError(
-        error instanceof Error ? error.message : "Грешка при запазване на имота"
-      );
-      setIsSubmitting(false);
+    if (result.ok) {
+      // The button stays busy until the list has loaded.
+      router.push("/admin/properties/");
+      return;
     }
+    if (result.field === "photos") {
+      setImageError(result.message);
+      // Nothing was sent, so the message of an earlier try still holds.
+      setSubmitError(submitError);
+    } else setSubmitError(result.message);
+    setIsSubmitting(false);
   };
 
 

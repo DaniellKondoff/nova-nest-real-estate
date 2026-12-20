@@ -200,6 +200,18 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "E1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:09:17.669Z",
+      "base": "ca06307",
+      "score": 93.3,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/application/index.ts",
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/editor/index.ts"
+      ]
     }
   }
 }
