@@ -170,6 +170,17 @@
       "status": "done",
       "finishedAt": "2026-12-20T16:03:44.795Z",
       "base": "a4aba6a"
+    },
+    "PR4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:04:23.299Z",
+      "base": "d68c16c",
+      "score": 91.3,
+      "mutated": [
+        "src/modules/listings/property/adapters/next/property-schemas.ts",
+        "src/modules/listings/property/application/ports.server.ts",
+        "src/modules/listings/property/application/property-use-cases.ts"
+      ]
     }
   }
 }
