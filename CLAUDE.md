@@ -31,7 +31,12 @@ npm run test:mutation -- --mutate <file>  # Stryker mutation run on one file (80
 npm run ci           # Run type-check, lint, tests, and build (for CI/CD pipelines)
 ```
 
-**Tests**: Vitest + React Testing Library + MSW in jsdom (`vitest.config.mts`, setup in `src/test/`). They run without Supabase. Two kinds exist so far: unit tests next to the code in `src/modules/catalogue/**/__tests__/` (see [Modules](#12-modules-ddd--hexagonal)), and characterisation tests of the admin Features screen (`src/components/admin/__tests__/FeaturesManager.characterisation.test.tsx`). Characterisation tests pin today's behaviour for a refactor: they only use roles, labels and visible text, plus an in-memory fake of `/api/admin/features` (`src/test/fakes/features-backend.ts`). Never mock `fetch`, hooks or modules there, and never assert on CSS classes or internals. Tests named `quirk:` record odd current behaviour; change one only on purpose. Elsewhere, verify via `npm run type-check`, `npm run lint`, and manual testing in the browser.
+**Tests**: Vitest + React Testing Library + MSW in jsdom (`vitest.config.mts`, setup in `src/test/`). They run without Supabase. Three kinds exist so far:
+- **Unit tests** next to the code in `src/modules/catalogue/**/__tests__/` (see [Modules](#12-modules-ddd--hexagonal)), and `src/lib/__tests__/utils.test.ts`.
+- **Characterisation tests** of the three admin screens on Настройки: `FeaturesManager`, `CategoriesManager` and `NeighborhoodsManager` (`src/components/admin/__tests__/<X>Manager.characterisation.test.tsx`). They pin today's behaviour: they only use roles, labels and visible text, plus an in-memory fake of each screen's API (`src/test/fakes/{features,categories,neighborhoods}-backend.ts`). Never mock `fetch`, hooks or modules there, and never assert on CSS classes or internals. Tests named `quirk:` record odd current behaviour; change one only on purpose. What each suite covers, its mutation score and its survivors are in `docs/characterisation/<X>Manager.md`.
+- **A smoke test** of the Настройки page (`src/app/admin/settings/__tests__/settings-page.test.tsx`): each tab shows its own screen.
+
+Elsewhere, verify via `npm run type-check`, `npm run lint`, and manual testing in the browser.
 
 ### Environment Setup
 ```bash
@@ -287,7 +292,7 @@ Dynamic neighborhood pages with SEO optimization:
 
 ### 12. Modules (DDD + Hexagonal)
 
-The admin reference data (features, categories, neighborhoods) lives in `src/modules/catalogue/`, one bounded context per kind of term plus a small `shared/` kernel. Plan and steps: `docs/2-admin-managers-refactoring-plan.md`. **All three contexts are done**; the wrap-up (phase 4) is left. Public pages read the same tables through `src/lib/queries/`, not through this module.
+The admin reference data (features, categories, neighborhoods) lives in `src/modules/catalogue/`, one bounded context per kind of term plus a small `shared/` kernel. The refactoring that built it is done; its plan, steps and reasons are in `docs/2-admin-managers-refactoring-plan.md`. The screens are used only by `src/app/admin/settings/page.tsx`, through the one-line re-exports in `src/components/admin/<X>Manager.tsx`. Public pages read the same tables through `src/lib/queries/`, not through this module.
 
 | Layer | Holds | May import |
 | --- | --- | --- |
@@ -304,11 +309,16 @@ The admin reference data (features, categories, neighborhoods) lives in `src/mod
 **Rules**:
 - Auth stays inline in every route handler ([pattern](#admin-route-auth-pattern)). Services get the Supabase client for data only and never check who the user is.
 - Failures are a `CatalogueError` with a `kind` and a Bulgarian message. `errorResponse()` turns it into the JSON answer; the HTTP gateway turns that back into a `CatalogueError`.
-- Each business rule and message lives once, in `domain/`. The Zod schemas in `adapters/next/` are built from it. The form and the API differ on purpose where they do today (the API accepts a name of only spaces).
+- Each business rule and message lives once, in `domain/`. The Zod schemas in `adapters/next/` are built from it. The form and the API differ on purpose where they do today: the API accepts a name of only spaces, and for neighborhoods it doesn't require an English name or check the range of the coordinates.
 - Repositories list their columns; no `select("*")`.
 - Terms with a slug: the format and its messages are in `shared/domain/slug.ts`, "no two terms share a slug" is the optional `uniqueSlug` policy of `createCrudUseCases`, and the suggestion made from a name stays in the context, filled in through `onFieldChange` (`suggestCategorySlug` from the Bulgarian name, `suggestNeighborhoodSlug` from the English one).
 - Put code in `shared/` only when at least two contexts use it the same way. If shared code needs to know which context it serves, move that part back into the context.
-- Known bugs are kept during the refactoring: errors only go to the console, changing a feature doesn't refresh the public pages (`nextFeatureCache`; categories and neighborhoods do, through the tag with their name), renaming a category replaces its stored slug, which landing pages look it up by, and changing a neighborhood's English name replaces its slug and so its public address. In Neighborhoods, an optional field can't be cleared on edit (`toNeighborhoodBody` leaves it out) and a coordinate of 0 is stored as null. Fix them only after phase 4 of the plan.
+
+**Known bugs**, kept on purpose by the refactoring. Fix each one in its own change, which also flips its `quirk:` test where it has one (order and approach: "After the refactor" in the plan):
+- All three: errors only go to the console, so a failed load, save, toggle or delete shows no message.
+- Features: a change doesn't refresh the public pages (`nextFeatureCache` does nothing). Categories and Neighborhoods refresh only the data tagged with their name.
+- Categories: renaming a category replaces its stored slug, which landing pages look it up by. A Cyrillic name gives a Cyrillic slug, which the form then refuses.
+- Neighborhoods: changing the English name replaces the slug and so the public address. An optional field can't be cleared on edit (`toNeighborhoodBody` leaves it out), and a coordinate of 0 is stored as null.
 
 **Tests**:
 - Characterisation tests import only `@/components/admin/<X>Manager` (a one-line re-export) and the fakes in `src/test/fakes/`, never `src/modules`. They are not edited to make a refactoring step pass.
@@ -316,7 +326,7 @@ The admin reference data (features, categories, neighborhoods) lives in `src/mod
 - Repositories: the real Supabase client against an in-memory database that answers like Supabase's HTTP API: `src/test/fakes/features-database.ts`, and for the others `categories-database.ts` and `neighborhoods-database.ts` next to the service tests.
 - `npm run test:mutation` covers this module by default and fails under 80%.
 
-**Adding a context**: write the characterisation suite first (the `characterisation-tester` agent), then copy the shape of `categories/` (or `features/` when the list has filters and sorting): `domain/` → `adapters/http/` gateway → `ui/` hook on `useCatalogueManager` → `ui/` components from `shared/ui/` → `adapters/supabase/` + `adapters/next/` → `index.ts` and `server.ts`.
+**Adding a context**: write the characterisation suite first (the `characterisation-tester` agent), then copy the shape of the closest one: `categories/` (name and slug), `features/` (a list with filters and sorting) or `neighborhoods/` (number and long text fields, a form shape that differs from the API's): `domain/` → `adapters/http/` gateway → `ui/` hook on `useCatalogueManager` → `ui/` components from `shared/ui/` → `adapters/supabase/` + `adapters/next/` → `index.ts` and `server.ts`.
 
 ## Important Implementation Notes
 

@@ -7,9 +7,11 @@ Files were ranked by size, number of symbols, fan-in (how many files depend on i
 ## Priority list
 
 ### 1. Merge the three admin "manager" screens (highest value, low risk)
-- [ ] `src/components/admin/FeaturesManager.tsx` (589 lines, 11 `useState`, 4 fetches)
-- [ ] `src/components/admin/CategoriesManager.tsx` (461 lines, 8 `useState`, 4 fetches)
-- [ ] `src/components/admin/NeighborhoodsManager.tsx` (537 lines, 8 `useState`, 3 fetches, 3 `any`)
+- [x] `src/components/admin/FeaturesManager.tsx` (589 lines, 11 `useState`, 4 fetches)
+- [x] `src/components/admin/CategoriesManager.tsx` (461 lines, 8 `useState`, 4 fetches)
+- [x] `src/components/admin/NeighborhoodsManager.tsx` (537 lines, 8 `useState`, 3 fetches, 3 `any`)
+
+_Done on 2026-12-20, as the `src/modules/catalogue/` module instead of one generic manager: [plan](2-admin-managers-refactoring-plan.md). The text below is the original idea._
 
 Near-identical list / create / edit / delete screens. Extract a generic `AdminEntityManager` (columns + form fields + endpoint as config) and keep only entity-specific fields per screen. Expected saving: ~1,000 lines.
 
