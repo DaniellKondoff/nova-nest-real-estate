@@ -14,7 +14,7 @@ export type StoredProperty = Tables<"properties">;
 export type StoredPhoto = Tables<"property_images">;
 
 /** What the form can ask for, in the words of an admin. */
-type Operation = "create" | "update" | "upload" | "addPhotos" | "removePhotos";
+type Operation = "create" | "update" | "delete" | "upload" | "addPhotos" | "removePhotos";
 
 const ROUTES = {
   create: "*/api/admin/properties",
@@ -27,6 +27,7 @@ const ROUTES = {
 const FAILURES: Record<Operation, string> = {
   create: "Грешка при създаване на имот",
   update: "Грешка при обновяване на имот",
+  delete: "Грешка при изтриване на имот",
   upload: "storage down",
   addPhotos: "Грешка при запазване на снимките",
   removePhotos: "Грешка при изтриване на снимките",
@@ -74,7 +75,7 @@ interface Seed {
 }
 
 export function installPropertiesBackend(seed: Seed = {}) {
-  const properties = (seed.properties ?? []).map((row) => ({ ...row }));
+  let properties = (seed.properties ?? []).map((row) => ({ ...row }));
   let photos = (seed.photos ?? []).map((row) => ({ ...row }));
   const links = new Map(Object.entries(seed.features ?? {}).map(([id, featureIds]) => [Number(id), [...featureIds]]));
   const files = new Set(photos.map((row) => row.url.replace(PUBLIC_FILES, "")));
@@ -138,6 +139,18 @@ export function installPropertiesBackend(seed: Seed = {}) {
       Object.assign(row, columns);
       if (features) links.set(id, features);
       return HttpResponse.json({ property: row });
+    }),
+
+    http.delete(ROUTES.update, ({ params }) => {
+      const failed = begin("delete");
+      if (failed) return failed;
+      const id = parseInt(String(params.id));
+      if (!properties.some((row) => row.id === id)) return failure("Имотът не е намерен", 404);
+      properties = properties.filter((row) => row.id !== id);
+      for (const row of photos.filter((stored) => stored.property_id === id)) files.delete(row.url.replace(PUBLIC_FILES, ""));
+      photos = photos.filter((row) => row.property_id !== id);
+      links.delete(id);
+      return HttpResponse.json({ message: "Имотът е изтрит успешно" });
     }),
 
     http.post(ROUTES.photos, async ({ params, request }) => {

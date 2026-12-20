@@ -84,16 +84,16 @@ describe("submitting a new listing", () => {
     });
   });
 
-  it("quirk: a failed upload is reported, but the property stays, without photos", async () => {
+  it("reports a failed upload, and takes the property back", async () => {
     const { ports, properties, photos, storage } = setUp();
     storage.failNext("Качването не успя");
 
     expect(await submitListing({ draft: DRAFT, gallery: withNew() }, ports)).toEqual({ ok: false, message: "Качването не успя" });
-    expect(properties.count()).toBe(2);
+    expect(properties.count()).toBe(1);
     expect(photos.photosOf(8)).toEqual([]);
   });
 
-  it("quirk: refused photo rows are reported, but the property stays, without photos", async () => {
+  it("reports refused photo rows, and takes the property back", async () => {
     const { ports, properties, photos } = setUp();
     photos.refuseNext("add");
 
@@ -101,8 +101,20 @@ describe("submitting a new listing", () => {
       ok: false,
       message: "Грешка при запазване на снимките",
     });
+    expect(properties.count()).toBe(1);
+  });
+
+  it("says that the property stays when it can't be taken back", async () => {
+    const { ports, properties, storage } = setUp();
+    storage.failNext("Качването не успя.");
+    properties.failNext("Няма база", "remove");
+
+    expect(await submitListing({ draft: DRAFT, gallery: withNew() }, ports)).toEqual({
+      ok: false,
+      message:
+        "Качването не успя. Имотът остана в списъка без снимки. Добавете ги оттам, вместо да запазвате отново.",
+    });
     expect(properties.count()).toBe(2);
-    expect(photos.photosOf(8)).toEqual([]);
   });
 });
 
@@ -171,11 +183,17 @@ describe("submitting a stored listing", () => {
     expect(photos.photosOf(7)).toEqual([STORED[1]]);
   });
 
-  it.each(["remove", "add"] as const)("quirk: says all went well when the server refuses to %s photos", async (operation) => {
+  it.each([
+    ["remove", "Грешка при изтриване на снимките", 2],
+    ["add", "Грешка при запазване на снимките", 1],
+  ] as const)("reports it when the server refuses to %s photos, and saving again finishes the work", async (operation, message, left) => {
     const { ports, photos } = setUp();
+    const gallery = withNew(removeStoredPhoto(stored, 1));
     photos.refuseNext(operation);
 
-    expect(await submit(withNew(removeStoredPhoto(stored, 1)), ports)).toEqual({ ok: true });
-    expect(photos.photosOf(7)).toHaveLength(operation === "remove" ? 4 : 1);
+    expect(await submit(gallery, ports)).toEqual({ ok: false, message });
+    expect(photos.photosOf(7)).toHaveLength(left);
+    expect(await submit(gallery, ports)).toEqual({ ok: true });
+    expect(photos.photosOf(7).map((photo) => photo.url)).toEqual(["/2.jpg", "memory://7/a.jpg", "memory://7/b.jpg"]);
   });
 });

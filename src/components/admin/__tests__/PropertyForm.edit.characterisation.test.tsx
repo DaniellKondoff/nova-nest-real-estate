@@ -283,24 +283,32 @@ describe("PropertyForm, edit – saving the photos", () => {
     ]);
   });
 
-  it("quirk: when removing photos fails, the form leaves as if all went well", async () => {
+  it("says so when removing photos fails, and saving again removes them", async () => {
     const { user, backend, visited } = openEditForm(HOUSE, { photos: PHOTOS });
     await removeStoredPhoto(user, 2);
     backend.failNext("removePhotos");
     await saveChanges(user);
+    await expectAlert("Грешка при изтриване на снимките");
+    expect(visited).toEqual([]);
+    expect(backend.photosOf(7)).toEqual(PHOTOS);
+    await saveChanges(user);
     await waitForLeaving(visited);
 
-    expect(backend.photosOf(7)).toEqual(PHOTOS);
+    expect(backend.photosOf(7)).toEqual([FRONT, ROOF]);
   });
 
-  it("quirk: when storing new photos fails, the form leaves as if all went well", async () => {
+  it("says so when storing new photos fails, and saving again stores them once", async () => {
     const { user, backend, visited } = openEditForm(HOUSE, { photos: PHOTOS });
     await pickPhotos(user, "dvor.jpg");
     backend.failNext("addPhotos");
     await saveChanges(user);
+    await expectAlert("Грешка при запазване на снимките");
+    expect(visited).toEqual([]);
+    expect(backend.photosOf(7)).toEqual(PHOTOS);
+    await saveChanges(user);
     await waitForLeaving(visited);
 
-    expect(backend.photosOf(7)).toEqual(PHOTOS);
+    expect(backend.photosOf(7)).toHaveLength(4);
   });
 
   it("a failed upload shows a message; the changed fields and the removed photos are stored by then", async () => {

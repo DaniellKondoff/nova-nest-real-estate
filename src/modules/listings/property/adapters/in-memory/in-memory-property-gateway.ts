@@ -6,14 +6,16 @@ import { ListingError } from "@/modules/listings/shared/domain";
 export function createInMemoryPropertyGateway(stored: Record<number, PropertyDraft> = {}) {
   const properties = new Map(Object.entries(stored).map(([id, draft]) => [Number(id), draft]));
   let nextId = Math.max(0, ...properties.keys()) + 1;
-  let failure: string | null = null;
+  const failures = new Map<"save" | "remove", string>();
+
+  function failIfPlanned(operation: "save" | "remove") {
+    const message = failures.get(operation);
+    failures.delete(operation);
+    if (message !== undefined) throw new ListingError("unavailable", message);
+  }
 
   function check(draft: PropertyDraft) {
-    if (failure !== null) {
-      const message = failure;
-      failure = null;
-      throw new ListingError("unavailable", message);
-    }
+    failIfPlanned("save");
     if (!draft.category_id) {
       throw new ListingError("validation", "Невалидни данни", { details: { category_id: "Изберете тип имот" } });
     }
@@ -30,12 +32,16 @@ export function createInMemoryPropertyGateway(stored: Record<number, PropertyDra
       check(draft);
       properties.set(id, draft);
     },
+    async remove(id) {
+      failIfPlanned("remove");
+      properties.delete(id);
+    },
   };
   return {
     gateway,
     property: (id: number) => properties.get(id),
     count: () => properties.size,
-    /** The server fails on the next call, with this message. */
-    failNext: (message: string) => void (failure = message),
+    /** The server fails on the next save (or removal), with this message. */
+    failNext: (message: string, operation: "save" | "remove" = "save") => void failures.set(operation, message),
   };
 }

@@ -22,25 +22,42 @@ export type SubmitResult =
   | { ok: true }
   | { ok: false; field?: "photos"; message: string; fieldErrors?: PropertyFieldErrors };
 
-/** Uploads the new files at the same time, then stores their rows. Answers whether the server stored them. */
+/** Uploads the new files at the same time, then stores their rows. */
 async function addNewPhotos(propertyId: number, { draft, gallery }: Listing, { photos, storage }: ListingPorts) {
   const urls = await Promise.all(gallery.added.map((file) => storage.upload(propertyId, file)));
-  return photos.add(propertyId, planPhotoRecords({ keptCount: gallery.kept.length, urls, title: draft.title_bg }));
-}
-
-/** When the photos fail, the property is stored already. */
-async function createListing(listing: Listing, ports: ListingPorts) {
-  const { id } = await ports.properties.create(listing.draft);
-  if (!(await addNewPhotos(id, listing, ports))) {
+  const records = planPhotoRecords({ keptCount: gallery.kept.length, urls, title: draft.title_bg });
+  if (!(await photos.add(propertyId, records))) {
     throw new ListingError("unavailable", "Грешка при запазване на снимките");
   }
 }
 
-/** A refusal to remove or store photos is ignored; only a failed upload is reported. */
+/** Takes back a property whose photos failed, so that saving again doesn't add a second one. */
+async function undoCreate(propertyId: number, { properties }: ListingPorts, reason: Error): Promise<never> {
+  try {
+    await properties.remove(propertyId);
+  } catch (cause) {
+    const stays = "Имотът остана в списъка без снимки. Добавете ги оттам, вместо да запазвате отново.";
+    throw new ListingError("unavailable", `${reason.message.replace(/\.?$/, ".")} ${stays}`, { cause });
+  }
+  throw reason;
+}
+
+async function createListing(listing: Listing, ports: ListingPorts) {
+  const { id } = await ports.properties.create(listing.draft);
+  try {
+    await addNewPhotos(id, listing, ports);
+  } catch (error) {
+    await undoCreate(id, ports, error as Error);
+  }
+}
+
+/** Every part can be saved again after a failure: what is stored already stays as it is. */
 async function updateListing(propertyId: number, listing: Listing, ports: ListingPorts) {
   const { removedIds, added } = listing.gallery;
   await ports.properties.update(propertyId, listing.draft);
-  if (removedIds.length > 0) await ports.photos.remove(propertyId, removedIds);
+  if (removedIds.length > 0 && !(await ports.photos.remove(propertyId, removedIds))) {
+    throw new ListingError("unavailable", "Грешка при изтриване на снимките");
+  }
   if (added.length > 0) await addNewPhotos(propertyId, listing, ports);
 }
 

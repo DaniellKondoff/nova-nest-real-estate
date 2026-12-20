@@ -21,7 +21,7 @@ interface GatewayUnderTest {
   gateway: PropertyGateway;
   titleOf(id: number): string | undefined;
   count(): number;
-  failNext(message: string): void;
+  failNext(message: string, operation?: "save" | "remove"): void;
 }
 
 /** What every PropertyGateway does, so tests on the in-memory one say something about the real one. */
@@ -41,6 +41,16 @@ function describePropertyGatewayContract(name: string, setUp: () => GatewayUnder
 
       expect(titleOf(7)).toBe("Къща с басейн");
       expect(count()).toBe(1);
+    });
+
+    it("removes a property, or rejects with the server's message", async () => {
+      const { gateway, count, failNext } = setUp();
+      failNext("Няма база", "remove");
+      await expect(gateway.remove(7)).rejects.toMatchObject({ kind: "unavailable", message: "Няма база" });
+      expect(count()).toBe(1);
+      await gateway.remove(7);
+
+      expect(count()).toBe(0);
     });
 
     it.each(["create", "update"] as const)("%s rejects with the server's message", async (operation) => {
@@ -67,7 +77,8 @@ function setUpHttp() {
     gateway: httpPropertyGateway,
     titleOf: (id: number) => backend.properties().find((row) => row.id === id)?.title_bg,
     count: () => backend.properties().length,
-    failNext(message: string) {
+    failNext(message: string, operation: "save" | "remove" = "save") {
+      if (operation === "remove") return void backend.failNext("delete", 500, message);
       backend.failNext("create", 500, message);
       backend.failNext("update", 500, message);
     },
@@ -104,7 +115,9 @@ describe("HTTP property gateway", () => {
     const { gateway, backend } = setUpHttp();
     backend.failNext("create", 502, null);
     backend.failNext("update", 404, null);
+    backend.failNext("delete", 500, null);
 
+    await expect(gateway.remove(7)).rejects.toMatchObject({ kind: "unavailable", message: "Грешка при изтриване на имота" });
     await expect(gateway.create(DRAFT)).rejects.toMatchObject({ kind: "unavailable", message: "Грешка при запазване на имота" });
     await expect(gateway.update(7, DRAFT)).rejects.toMatchObject({ kind: "not-found", message: "Грешка при обновяване на имота" });
   });

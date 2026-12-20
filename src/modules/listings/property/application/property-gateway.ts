@@ -7,4 +7,6 @@ import type { PropertyDraft } from "@/modules/listings/property/domain";
 export interface PropertyGateway {
   create(draft: PropertyDraft): Promise<{ id: number }>;
   update(id: number, draft: PropertyDraft): Promise<void>;
+  /** Deletes the property for good, with its photo rows and feature links. */
+  remove(id: number): Promise<void>;
 }

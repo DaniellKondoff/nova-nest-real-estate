@@ -328,6 +328,19 @@
       "mutated": [
         "src/modules/listings/property/domain/property-draft.ts"
       ]
+    },
+    "LX3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:28:21.813Z",
+      "base": "d965dce",
+      "score": 94.8,
+      "mutated": [
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/property/adapters/http/http-property-gateway.ts",
+        "src/modules/listings/property/adapters/in-memory/in-memory-property-gateway.ts",
+        "src/modules/listings/property/application/property-gateway.ts"
+      ],
+      "dbChecked": false
     }
   }
 }

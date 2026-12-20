@@ -501,19 +501,31 @@ describe("PropertyForm, create – failures", () => {
   it.each([
     ["an upload", "upload", "Качването на изображение неуспешно. Опитайте отново."],
     ["storing the photos", "addPhotos", "Грешка при запазване на снимките"],
-  ] as const)("quirk: when %s fails the property stays without photos, and saving again adds a second one", async (_, operation, message) => {
+  ] as const)("when %s fails nothing of the property stays, and saving again adds it once", async (_, operation, message) => {
     const { user, backend, visited } = openCreateForm();
     await fillRequired(user);
     backend.failNext(operation);
     await save(user);
     await expectAlert(message);
     expect(visited).toEqual([]);
-    expect(backend.properties()).toHaveLength(1);
-    expect(backend.photosOf(1)).toEqual([]);
+    expect(backend.properties()).toEqual([]);
     await save(user);
     await waitForLeaving(visited);
 
-    expect(backend.properties()).toHaveLength(2);
-    expect(backend.photosOf(2)).toHaveLength(1);
+    expect(backend.properties()).toHaveLength(1);
+    expect(backend.photosOf(backend.properties()[0].id)).toHaveLength(1);
+  });
+
+  it("says that the property stays without photos when it can't be taken back", async () => {
+    const { user, backend } = openCreateForm();
+    await fillRequired(user);
+    backend.failNext("addPhotos");
+    backend.failNext("delete");
+    await save(user);
+
+    await expectAlert(
+      "Грешка при запазване на снимките. Имотът остана в списъка без снимки. Добавете ги оттам, вместо да запазвате отново."
+    );
+    expect(backend.properties()).toHaveLength(1);
   });
 });
