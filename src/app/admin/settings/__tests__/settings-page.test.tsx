@@ -6,6 +6,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import SettingsPage from "@/app/admin/settings/page";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import { category, installCategoriesBackend } from "@/test/fakes/categories-backend";
 import { feature, installFeaturesBackend } from "@/test/fakes/features-backend";
 import { installNeighborhoodsBackend, neighborhood } from "@/test/fakes/neighborhoods-backend";
@@ -19,7 +20,7 @@ function renderPage() {
   installCategoriesBackend([category({ id: 1, name_bg: CATEGORIES.term, slug: "apartments" })]);
   installNeighborhoodsBackend([neighborhood({ id: 1, name_bg: NEIGHBORHOODS.term, slug: "lozenets" })]);
   installFeaturesBackend([feature({ id: 1, name_bg: FEATURES.term })]);
-  render(<SettingsPage />);
+  render(<SettingsPage />, { wrapper: AdminToastProvider });
   return userEvent.setup({ delay: null });
 }
 

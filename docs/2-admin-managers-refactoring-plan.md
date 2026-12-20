@@ -363,7 +363,7 @@ These are today’s odd behaviours found while reading the code. Each gets a `qu
 
 Behaviour fixes come only once phase 4 is done. Each one flips the matching `quirk:` test on purpose, in its own step, so a reviewer sees exactly what changed.
 
-1. Show save, delete, toggle and load errors with `useAdminToast()` on all three screens (one change in the shared hook).
+1. _Done (X1)._ Show save, delete, toggle and load errors with `useAdminToast()` on all three screens (one change in the shared hook).
 2. Revalidate public pages after catalogue changes: Features gets `revalidateTag("features")`; Categories and Neighborhoods also call `revalidatePublicPages()`, because landing and neighborhood pages are ISR. Only the `PublicCache` adapters change.
 3. Slugs: suggest a Latin slug from the Bulgarian name for categories (transliterate), and never auto-change the slug of an existing category or neighborhood; changing it needs an explicit edit with a warning that the public URL changes.
 4. Neighborhoods: clearing an optional field on edit really clears it.

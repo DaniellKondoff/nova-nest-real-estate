@@ -243,6 +243,18 @@
       "status": "done",
       "finishedAt": "2026-12-20T12:51:46.786Z",
       "base": "85df56b"
+    },
+    "X1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T13:05:01.317Z",
+      "base": "4710cee",
+      "score": 93.3,
+      "mutated": [
+        "src/modules/catalogue/features/application/feature-list-view.ts",
+        "src/modules/catalogue/neighborhoods/domain/coordinates.ts",
+        "src/modules/catalogue/shared/ui/catalogue-manager-state.ts",
+        "src/modules/catalogue/shared/ui/useCatalogueManager.ts"
+      ]
     }
   }
 }

@@ -4,8 +4,8 @@ import {
   type FeatureCategory,
 } from "@/modules/catalogue/features/domain";
 
-type FeatureSortField= "name_bg" | "category" | "sort_order" | "created_at";
-type SortDirection= "asc" | "desc";
+type FeatureSortField = "name_bg" | "category" | "sort_order" | "created_at";
+type SortDirection = "asc" | "desc";
 
 /** What the admin picked in the toolbar above the list. */
 export interface FeatureListQuery {

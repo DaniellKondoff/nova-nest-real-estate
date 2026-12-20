@@ -11,6 +11,7 @@
 import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import FeaturesManager from "@/components/admin/FeaturesManager";
 import { feature, installFeaturesBackend, type StoredFeature } from "@/test/fakes/features-backend";
 
@@ -62,10 +63,16 @@ const setupUser = () => userEvent.setup({ delay: null });
 async function renderScreen(seed: StoredFeature[] = ALL, options?: { usedIds?: number[] }) {
   const backend = installFeaturesBackend(seed, options);
   const user = setupUser();
-  render(<FeaturesManager />);
+  renderManager();
   await screen.findByRole("table");
   return { backend, user };
 }
+
+/** The admin layout shows the error messages, so the screen needs its provider. */
+const renderManager = () => render(<FeaturesManager />, { wrapper: AdminToastProvider });
+
+const expectError = async (message: string) =>
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
 
 /** Names of the listed features, top to bottom. */
 function listedNames(): string[] {
@@ -95,7 +102,7 @@ async function openCreateForm(user: ReturnType<typeof userEvent.setup>) {
 describe("FeaturesManager – loading and list", () => {
   it("shows a loading message until the list arrives", async () => {
     installFeaturesBackend(ALL);
-    render(<FeaturesManager />);
+    renderManager();
     expect(screen.getByText("Зареждане...")).toBeInTheDocument();
     await waitForList();
     expect(screen.queryByText("Зареждане...")).not.toBeInTheDocument();
@@ -145,11 +152,12 @@ describe("FeaturesManager – loading and list", () => {
     expect(screen.getByText("Няма създадени характеристики")).toBeInTheDocument();
   });
 
-  it("quirk: a failed load shows the empty list message and no error", async () => {
+  it("a failed load shows the error above the empty list", async () => {
     const backend = installFeaturesBackend(ALL);
     backend.failNext("GET", 500);
-    render(<FeaturesManager />);
+    renderManager();
     expect(await screen.findByText("Няма създадени характеристики")).toBeInTheDocument();
+    await expectError("Грешка");
   });
 });
 
@@ -394,16 +402,16 @@ describe("FeaturesManager – create", () => {
     expect(await screen.findAllByText("—")).toHaveLength(2);
   });
 
-  it("quirk: when the server rejects the save, the form stays open with the values and no message", async () => {
+  it("when the server rejects the save, the form stays open with the values and shows the error", async () => {
     const { user, backend } = await renderScreen([]);
     backend.failNext("POST", 500);
     await openCreateForm(user);
     await user.type(screen.getByLabelText("Име (български) *"), "Гараж");
     await user.click(screen.getByRole("button", { name: "Създай характеристика" }));
 
-    await waitFor(() => expect(screen.getByLabelText("Име (български) *")).toHaveValue("Гараж"));
+    await expectError("Грешка");
+    expect(screen.getByLabelText("Име (български) *")).toHaveValue("Гараж");
     expect(screen.getByRole("heading", { name: "Нова характеристика" })).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(backend.all()).toHaveLength(0);
   });
 
@@ -430,7 +438,7 @@ describe("FeaturesManager – create", () => {
     );
   });
 
-  it("quirk: when the reload after a save fails, the form closes and the old list stays without the new feature", async () => {
+  it("when the reload after a save fails, the form closes, the old list stays and the error is shown", async () => {
     const { user, backend } = await renderScreen([PARKING]);
     backend.failNext("GET", 500);
     await openCreateForm(user);
@@ -442,7 +450,7 @@ describe("FeaturesManager – create", () => {
       expect(listedNames()).toEqual(["Паркинг"]);
     });
     expect(backend.find("Гараж")).toBeDefined();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await expectError("Грешка");
   });
 });
 
@@ -509,13 +517,13 @@ describe("FeaturesManager – activation", () => {
     expect(backend.find("Паркинг")!.is_active).toBe(true);
   });
 
-  it("quirk: a failed change leaves the feature as it was with no message, and clicking again works", async () => {
+  it("a failed change leaves the feature as it was and shows the error, and clicking again works", async () => {
     const { user, backend } = await renderScreen();
     backend.failNext("PUT", 500);
     await user.click(within(rowOf("Паркинг")).getByRole("button", { name: "Активна" }));
+    await expectError("Грешка");
     expect(within(rowOf("Паркинг")).getByRole("button", { name: "Активна" })).toBeInTheDocument();
     expect(backend.find("Паркинг")!.is_active).toBe(true);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     await user.click(within(rowOf("Паркинг")).getByRole("button", { name: "Активна" }));
     await waitFor(() => expect(within(rowOf("Паркинг")).getByRole("button", { name: "Неактивна" })).toBeInTheDocument());
@@ -556,15 +564,14 @@ describe("FeaturesManager – delete", () => {
     expect(backend.find("Паркинг")).toBeUndefined();
   });
 
-  it("quirk: a feature used by properties is not deleted and no message is shown", async () => {
+  it("a feature used by properties is not deleted and a message says why", async () => {
     const { user, backend } = await renderScreen(ALL, { usedIds: [PARKING.id] });
     await user.click(screen.getByRole("button", { name: "Изтрий Паркинг" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Изтрий" }));
 
+    await expectError("Не можете да изтриете характеристика, която се използва в имоти");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitForList();
     expect(listedNames()).toContain("Паркинг");
     expect(backend.find("Паркинг")).toBeDefined();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

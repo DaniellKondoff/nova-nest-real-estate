@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import type { Neighborhood, NeighborhoodBody } from "@/modules/catalogue/neighborhoods/domain";
 import { createInMemoryGateway } from "@/modules/catalogue/shared/adapters/in-memory";
 import { neighborhood } from "@/test/fakes/neighborhoods-backend";
@@ -31,7 +32,7 @@ function inMemory() {
 
 async function renderNeighborhoods() {
   const { gateway } = inMemory();
-  const { result } = renderHook(() => useNeighborhoodsManager(gateway));
+  const { result } = renderHook(() => useNeighborhoodsManager(gateway), { wrapper: AdminToastProvider });
   await waitFor(() => expect(result.current.loading).toBe(false));
   return { gateway, result };
 }
@@ -44,7 +45,7 @@ describe("useNeighborhoodsManager", () => {
       const manager = useNeighborhoodsManager(gateway);
       seen.push(manager.loading);
       return manager;
-    });
+    }, { wrapper: AdminToastProvider });
 
     await waitFor(() => expect(result.current.items).toEqual([KAZANSKI, CENTER]));
     expect(seen[0]).toBe(true);

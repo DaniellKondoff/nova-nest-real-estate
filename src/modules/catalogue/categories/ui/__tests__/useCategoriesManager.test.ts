@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import type { Category, CategoryDraft } from "@/modules/catalogue/categories/domain";
 import { createInMemoryGateway } from "@/modules/catalogue/shared/adapters/in-memory";
 import { category } from "@/test/fakes/categories-backend";
@@ -19,7 +20,7 @@ function inMemory() {
 
 async function renderCategories() {
   const { gateway } = inMemory();
-  const { result } = renderHook(() => useCategoriesManager(gateway));
+  const { result } = renderHook(() => useCategoriesManager(gateway), { wrapper: AdminToastProvider });
   await waitFor(() => expect(result.current.loading).toBe(false));
   return { gateway, result };
 }
@@ -32,7 +33,7 @@ describe("useCategoriesManager", () => {
       const manager = useCategoriesManager(gateway);
       seen.push(manager.loading);
       return manager;
-    });
+    }, { wrapper: AdminToastProvider });
 
     await waitFor(() => expect(result.current.items).toEqual([HOUSES, PLOTS]));
     expect(seen[0]).toBe(true);

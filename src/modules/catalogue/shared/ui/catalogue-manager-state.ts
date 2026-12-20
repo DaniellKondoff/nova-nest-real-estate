@@ -1,6 +1,6 @@
 import type { FieldErrors } from "@/modules/catalogue/shared/domain";
 
-type FormState= { mode: "closed" } | { mode: "create" } | { mode: "edit"; id: number };
+type FormState = { mode: "closed" } | { mode: "create" } | { mode: "edit"; id: number };
 
 /** Everything an admin catalogue screen remembers, apart from its own toolbar. */
 export interface CatalogueManagerState<Term, Draft> {

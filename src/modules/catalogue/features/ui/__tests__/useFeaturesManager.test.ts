@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import type { Feature, FeatureDraft } from "@/modules/catalogue/features/domain";
 import { createInMemoryGateway } from "@/modules/catalogue/shared/adapters/in-memory";
 import { feature } from "@/test/fakes/features-backend";
@@ -15,7 +16,7 @@ async function renderFeatures() {
     toTerm: (id, body) => ({ ...body, id, created_at: "2026-06-01T00:00:00Z" }),
     applyUpdate: (term, body) => ({ ...term, ...body }),
   });
-  const { result } = renderHook(() => useFeaturesManager(gateway));
+  const { result } = renderHook(() => useFeaturesManager(gateway), { wrapper: AdminToastProvider });
   await waitFor(() => expect(result.current.loading).toBe(false));
   const names = () => result.current.list.items.map((item) => item.name_bg);
   return { gateway, result, names };

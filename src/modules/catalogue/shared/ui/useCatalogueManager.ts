@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useReducer } from "react";
+import { useAdminToast } from "@/components/admin/AdminToast";
 import type { CatalogueGateway } from "@/modules/catalogue/shared/application";
-import { hasErrors, type FieldErrors } from "@/modules/catalogue/shared/domain";
+import { CatalogueError, hasErrors, type FieldErrors } from "@/modules/catalogue/shared/domain";
 import {
   catalogueManagerReducer,
   initialCatalogueManagerState,
@@ -23,9 +24,12 @@ export interface CatalogueManagerConfig<Term, Draft, CreateBody, UpdateBody> ext
   logLabel: string;
 }
 
+/** Shown for a failure that isn't a CatalogueError, so has no text for the admin. */
+export const UNEXPECTED_ERROR_MESSAGE = "Възникна неочаквана грешка. Моля, опитайте отново.";
+
 /**
  * The state and actions behind every catalogue screen. After each change the whole list is loaded again.
- * Failures only go to the console, as today; the actions never reject.
+ * A failure is shown as a toast and logged in the console; the actions never reject.
  */
 export function useCatalogueManager<Term extends { id: number }, Draft, CreateBody, UpdateBody>(
   config: CatalogueManagerConfig<Term, Draft, CreateBody, UpdateBody>
@@ -38,15 +42,24 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
     initialCatalogueManagerState<Term, Draft>
   );
 
+  const toast = useAdminToast();
+  const reportFailure = useCallback(
+    (action: string, error: unknown) => {
+      console.error(`Error ${action} ${logLabel}:`, error);
+      toast.error(error instanceof CatalogueError ? error.message : UNEXPECTED_ERROR_MESSAGE);
+    },
+    [toast, logLabel]
+  );
+
   const load = useCallback(async () => {
     dispatch({ type: "loadStarted" });
     try {
       dispatch({ type: "loadSucceeded", items: await gateway.list() });
     } catch (error) {
-      console.error(`Error loading ${logLabel}:`, error);
+      reportFailure("loading", error);
       dispatch({ type: "loadFailed" });
     }
-  }, [gateway, logLabel]);
+  }, [gateway, reportFailure]);
 
   useEffect(() => {
     load();
@@ -66,7 +79,7 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
       await load();
       dispatch({ type: "formClosed" });
     } catch (error) {
-      console.error(`Error saving ${logLabel}:`, error);
+      reportFailure("saving", error);
     }
   };
 
@@ -76,7 +89,7 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
       await gateway.update(term.id, config.toggleActive(term));
       await load();
     } catch (error) {
-      console.error(`Error updating ${logLabel}:`, error);
+      reportFailure("updating", error);
     }
   };
 
@@ -89,7 +102,7 @@ export function useCatalogueManager<Term extends { id: number }, Draft, CreateBo
       await gateway.remove(term.id);
       await load();
     } catch (error) {
-      console.error(`Error deleting ${logLabel}:`, error);
+      reportFailure("deleting", error);
     }
   };
 

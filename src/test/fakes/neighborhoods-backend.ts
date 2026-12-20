@@ -82,12 +82,9 @@ export function installNeighborhoodsBackend(
   const usedIds = new Set(options.usedIds ?? []);
   const failures = new Map<Method, number>();
   let listHold = Promise.resolve();
-  let refusalSeen = () => {};
 
-  const failure = (error: string, status: number, details?: z.ZodIssue[]) => {
-    refusalSeen();
-    return HttpResponse.json({ error, details }, { status });
-  };
+  const failure = (error: string, status: number, details?: z.ZodIssue[]) =>
+    HttpResponse.json({ error, details }, { status });
   const invalid = (error: z.ZodError) => failure("Невалидни данни", 400, error.issues);
 
   const failIfScheduled = (method: Method) => {
@@ -167,11 +164,6 @@ export function installNeighborhoodsBackend(
       });
       return release;
     },
-    /** Resolves when the backend next answers with an error, so a test can look at the screen after it. */
-    nextRefusal: () =>
-      new Promise<void>((resolve) => {
-        refusalSeen = resolve;
-      }),
   };
 }
 

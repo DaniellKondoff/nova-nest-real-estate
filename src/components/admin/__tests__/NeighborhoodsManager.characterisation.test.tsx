@@ -11,6 +11,7 @@
 import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import NeighborhoodsManager from "@/components/admin/NeighborhoodsManager";
 import {
   installNeighborhoodsBackend,
@@ -56,7 +57,8 @@ const SLUG_INVALID = "Slug може да съдържа само малки бу
 const BOTH_COORDINATES = "Ако е предоставена една координата, трябва да бъдат предоставени и двете";
 const LAT_INVALID = "Невалидна ширина (трябва да бъде между -90 и 90)";
 const LNG_INVALID = "Невалидна дължина (трябва да бъде между -180 и 180)";
-const ANY_SERVER_MESSAGE = /Грешка|Невалидни данни|вече съществува|не е намерен|Не можете да изтриете/;
+const LOAD_FAILED = "Грешка при зареждане на квартали";
+const SLUG_TAKEN = "Квартал с този slug вече съществува";
 
 /** user-event waits for a timer between steps, about 15 ms each on Windows. The screen has no timing of its own, so skip it. */
 const setupUser = () => userEvent.setup({ delay: null });
@@ -65,10 +67,13 @@ type User = ReturnType<typeof setupUser>;
 async function renderScreen(seed: StoredNeighborhood[] = ALL, options?: { usedIds?: number[] }) {
   const backend = installNeighborhoodsBackend(seed, options);
   const user = setupUser();
-  render(<NeighborhoodsManager />);
+  renderManager();
   await waitForList();
   return { backend, user };
 }
+
+/** The admin layout shows the error messages, so the screen needs its provider. */
+const renderManager = () => render(<NeighborhoodsManager />, { wrapper: AdminToastProvider });
 
 /** Names of the listed neighborhoods, top to bottom. */
 function listedNames(): string[] {
@@ -134,15 +139,13 @@ async function confirmDelete(user: User, name: string) {
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Изтрий" }));
 }
 
-function expectNoServerMessage() {
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(screen.queryByText(ANY_SERVER_MESSAGE)).not.toBeInTheDocument();
-}
+const expectError = async (message: string) =>
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
 
 describe("NeighborhoodsManager – loading and list", () => {
   it("shows a loading message until the list arrives", async () => {
     installNeighborhoodsBackend(ALL);
-    render(<NeighborhoodsManager />);
+    renderManager();
     expect(screen.getByText("Зареждане...")).toBeInTheDocument();
     await waitForList();
 
@@ -187,13 +190,13 @@ describe("NeighborhoodsManager – loading and list", () => {
     expect(screen.getByText("Няма създадени квартали")).toBeInTheDocument();
   });
 
-  it("quirk: a failed load shows the empty list message and no error", async () => {
+  it("a failed load shows the error above the empty list", async () => {
     const backend = installNeighborhoodsBackend(ALL);
     backend.failNext("GET", 500);
-    render(<NeighborhoodsManager />);
+    renderManager();
 
     expect(await screen.findByText("Няма създадени квартали")).toBeInTheDocument();
-    expectNoServerMessage();
+    await expectError(LOAD_FAILED);
   });
 
   it("quirk: every reload replaces the whole screen with the loading message, and an open form comes back with its values", async () => {
@@ -313,41 +316,35 @@ describe("NeighborhoodsManager – create", () => {
     );
   });
 
-  it("quirk: after a server error the form stays open with its values and no message, and saving again works", async () => {
+  it("after a server error the form stays open with its values and shows the error, and saving again works", async () => {
     const { user, backend } = await renderScreen([]);
     backend.failNext("POST", 500);
-    const refusal = backend.nextRefusal();
     await openCreateForm(user);
     await fillNames(user, "Казански", "Kazanski");
     await submitNew(user);
-    await refusal;
-    await fill(user, DESCRIPTION, "Тих квартал");
+    await expectError("Грешка при създаване на квартал");
 
     expect(screen.getByLabelText(NAME)).toHaveValue("Казански");
-    expectNoServerMessage();
     expect(backend.all()).toHaveLength(0);
     await submitNew(user);
     await waitFor(() => expect(listedNames()).toEqual(["Казански"]));
   });
 
-  it("quirk: a slug that is already used is refused with no message, and a corrected slug is saved", async () => {
+  it("a slug that is already used is refused with a message, and a corrected slug is saved", async () => {
     const { user, backend } = await renderScreen([LOZENETS]);
-    const refusal = backend.nextRefusal();
     await openCreateForm(user);
     await fillNames(user, "Нов Лозенец", "Lozenets");
     await submitNew(user);
-    await refusal;
-    await fill(user, DESCRIPTION, "Тих квартал");
+    await expectError(SLUG_TAKEN);
 
     expect(createForm()).toBeInTheDocument();
-    expectNoServerMessage();
     expect(backend.all()).toEqual([LOZENETS]);
     await fill(user, SLUG, "nov-lozenets");
     await submitNew(user);
     await waitFor(() => expect(backend.find("Нов Лозенец")).toMatchObject({ slug: "nov-lozenets" }));
   });
 
-  it("quirk: when the reload after a save fails, the form closes and the old list stays without the new neighborhood", async () => {
+  it("when the reload after a save fails, the form closes, the old list stays and the error is shown", async () => {
     const { user, backend } = await renderScreen([LOZENETS]);
     backend.failNext("GET", 500);
     await openCreateForm(user);
@@ -359,7 +356,7 @@ describe("NeighborhoodsManager – create", () => {
       expect(listedNames()).toEqual(["Лозенец"]);
     });
     expect(backend.find("Казански")).toBeDefined();
-    expectNoServerMessage();
+    await expectError(LOAD_FAILED);
   });
 });
 
@@ -737,32 +734,27 @@ describe("NeighborhoodsManager – edit", () => {
     expect(screen.getByText(SLUG_REQUIRED)).toBeInTheDocument();
   });
 
-  it("quirk: another neighborhood's slug is refused with no message and the form stays open", async () => {
+  it("another neighborhood's slug is refused with a message and the form stays open", async () => {
     const { user, backend } = await renderScreen();
-    const refusal = backend.nextRefusal();
     await openEditForm(user, "Център");
     await fill(user, SLUG, "lozenets");
     await submitChanges(user);
-    await refusal;
-    await fill(user, DESCRIPTION, "Тих квартал");
+    await expectError(SLUG_TAKEN);
 
     expect(editForm()).toBeInTheDocument();
-    expectNoServerMessage();
     expect(backend.find("Център")).toEqual(CENTER);
   });
 
-  it("quirk: after a server error the edit form stays open with no message, and saving again works", async () => {
+  it("after a server error the edit form stays open and shows the error, and saving again works", async () => {
     const { user, backend } = await renderScreen();
     backend.failNext("PUT", 500);
-    const refusal = backend.nextRefusal();
     await openEditForm(user, "Център");
     await fill(user, SEO_TITLE, "Център на града");
     await submitChanges(user);
-    await refusal;
+    await expectError("Грешка при обновяване на квартал");
     await fill(user, DESCRIPTION, "Тих квартал");
 
     expect(editForm()).toBeInTheDocument();
-    expectNoServerMessage();
     expect(backend.find("Център")).toEqual(CENTER);
     await submitChanges(user);
     await waitFor(() =>
@@ -803,39 +795,29 @@ describe("NeighborhoodsManager – delete", () => {
     expect(backend.all()).toEqual([LOZENETS, SAMARA]);
   });
 
-  it("quirk: a neighborhood with listings is not deleted; the dialog closes with no message", async () => {
+  it("a neighborhood with listings is not deleted; the dialog closes and a message says why", async () => {
     const { user, backend } = await renderScreen(ALL, { usedIds: [CENTER.id] });
-    const refusal = backend.nextRefusal();
     await confirmDelete(user, "Център");
-    await refusal;
-    await openCreateForm(user);
-    await fill(user, NAME, "Казански");
+    await expectError("Не можете да изтриете квартал, който има свързани имоти");
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(listedNames()).toContain("Център");
-    expectNoServerMessage();
     expect(backend.find("Център")).toBeDefined();
   });
 
-  it("quirk: after a server error the list stays with no reload or message, and deleting again works", async () => {
+  it("after a server error the list stays and the error is shown, and deleting again works", async () => {
     const { user, backend } = await renderScreen();
-    const releaseList = backend.holdList();
     backend.failNext("DELETE", 500);
-    const refusal = backend.nextRefusal();
     await confirmDelete(user, "Център");
-    await refusal;
-    await openCreateForm(user);
-    await fill(user, NAME, "Казански");
-    expect(screen.queryByText("Зареждане...")).not.toBeInTheDocument();
-    releaseList();
-    expectNoServerMessage();
+    await expectError("Грешка при изтриване на квартал");
+    expect(listedNames()).toContain("Център");
     expect(backend.find("Център")).toBeDefined();
     await confirmDelete(user, "Център");
 
     await waitFor(() => expect(listedNames()).toEqual(["Лозенец", "Самара"]));
   });
 
-  it("quirk: when the reload after a delete fails, the deleted neighborhood stays in the list", async () => {
+  it("quirk: when the reload after a delete fails, the error is shown but the deleted neighborhood stays in the list", async () => {
     const { user, backend } = await renderScreen();
     const releaseList = backend.holdList();
     backend.failNext("GET", 500);
@@ -846,21 +828,18 @@ describe("NeighborhoodsManager – delete", () => {
 
     await waitForList();
     expect(listedNames()).toEqual(["Лозенец", "Самара", "Център"]);
-    expectNoServerMessage();
+    await expectError(LOAD_FAILED);
   });
 
-  it("quirk: deleting the neighborhood being edited leaves its form open, and saving it does nothing", async () => {
+  it("quirk: deleting the neighborhood being edited leaves its form open, and saving it says it is gone", async () => {
     const { user, backend } = await renderScreen();
     await openEditForm(user, "Център");
     await confirmDelete(user, "Център");
     await waitFor(() => expect(listedNames()).toEqual(["Лозенец", "Самара"]));
-    const refusal = backend.nextRefusal();
     await submitChanges(user);
-    await refusal;
-    await fill(user, DESCRIPTION, "Тих квартал");
+    await expectError("Кварталът не е намерен");
 
     expect(editForm()).toBeInTheDocument();
-    expectNoServerMessage();
     expect(backend.all()).toEqual([LOZENETS, SAMARA]);
   });
 });

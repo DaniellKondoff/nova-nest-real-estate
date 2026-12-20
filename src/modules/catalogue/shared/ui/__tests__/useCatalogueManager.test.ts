@@ -1,8 +1,9 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { AdminToastProvider } from "@/components/admin/AdminToast";
 import { createInMemoryGateway } from "@/modules/catalogue/shared/adapters/in-memory";
 import { CatalogueError } from "@/modules/catalogue/shared/domain";
-import { useCatalogueManager, type CatalogueManagerConfig } from "..";
+import { UNEXPECTED_ERROR_MESSAGE, useCatalogueManager, type CatalogueManagerConfig } from "..";
 
 type Term = { id: number; name: string; active: boolean };
 type Draft = { name: string };
@@ -37,10 +38,15 @@ const configFor = (gateway: Config["gateway"], overrides: Partial<Config> = {}):
 });
 
 async function renderManager(overrides: Partial<Config> = {}, backend = inMemory()) {
-  const { result } = renderHook(() => useCatalogueManager(configFor(backend.gateway, overrides)));
+  const { result } = renderHook(() => useCatalogueManager(configFor(backend.gateway, overrides)), {
+    wrapper: AdminToastProvider,
+  });
   await waitFor(() => expect(result.current.loading).toBe(false));
   return { ...backend, result };
 }
+
+/** The error toasts on the screen, oldest first. */
+const shownErrors = () => screen.queryAllByRole("alert").map((toast) => toast.textContent);
 
 /** Makes the next list() of this backend wait until the returned function is called. */
 function holdNextList({ gateway }: ReturnType<typeof inMemory>) {
@@ -63,19 +69,30 @@ describe("useCatalogueManager – loading", () => {
       const manager = useCatalogueManager(configFor(gateway));
       seen.push(manager.loading);
       return manager;
-    });
+    }, { wrapper: AdminToastProvider });
 
     await waitFor(() => expect(result.current.items).toEqual([PARKING, ELEVATOR]));
     expect(seen[0]).toBe(true);
     expect(result.current.loading).toBe(false);
+    expect(shownErrors()).toEqual([]);
   });
 
-  it("ends with an empty list when loading fails", async () => {
+  it("ends with an empty list and shows the error when loading fails", async () => {
     const backend = inMemory();
     backend.failNext("list", BROKEN);
     const { result } = await renderManager({}, backend);
 
     expect(result.current.items).toEqual([]);
+    expect(shownErrors()).toEqual(["Грешка"]);
+  });
+
+  it("shows a general message for a failure without a text for the admin", async () => {
+    const backend = inMemory();
+    backend.gateway.list = () => Promise.reject(new TypeError("x is not a function"));
+    await renderManager({}, backend);
+
+    expect(shownErrors()).toEqual([UNEXPECTED_ERROR_MESSAGE]);
+    expect(UNEXPECTED_ERROR_MESSAGE).toBe("Възникна неочаквана грешка. Моля, опитайте отново.");
   });
 });
 
@@ -110,19 +127,20 @@ describe("useCatalogueManager – save", () => {
     expect(await gateway.list()).toEqual([PARKING, ELEVATOR]);
   });
 
-  it("keeps the form and its values when saving fails, and can save again", async () => {
+  it("keeps the form and its values and shows the error when saving fails, and can save again", async () => {
     const { result, failNext } = await renderManager();
     failNext("create", BROKEN);
     act(() => result.current.openCreateForm());
     act(() => result.current.changeField("name", "Гараж"));
     await act(() => result.current.submit());
     expect(result.current).toMatchObject({ form: { mode: "create" }, draft: { name: "Гараж" }, loading: false });
+    expect(shownErrors()).toEqual(["Грешка"]);
 
     await act(() => result.current.submit());
     expect(result.current.items).toHaveLength(3);
   });
 
-  it("quirk: closes the form and keeps the old list when only the reload fails", async () => {
+  it("closes the form, keeps the old list and shows the error when only the reload fails", async () => {
     const { result, gateway, failNext } = await renderManager();
     act(() => result.current.openCreateForm());
     act(() => result.current.changeField("name", "Гараж"));
@@ -131,6 +149,7 @@ describe("useCatalogueManager – save", () => {
 
     expect(result.current).toMatchObject({ form: { mode: "closed" }, items: [PARKING, ELEVATOR], loading: false });
     expect(await gateway.list()).toHaveLength(3);
+    expect(shownErrors()).toEqual(["Грешка"]);
   });
 
   it("is loading during the reload and closes the form only after it", async () => {
@@ -174,6 +193,7 @@ describe("useCatalogueManager – activation", () => {
     await act(() => result.current.toggleActive(PARKING));
 
     expect(result.current.items).toEqual([PARKING, ELEVATOR]);
+    expect(shownErrors()).toEqual(["Грешка"]);
   });
 
   it("does nothing for terms without an active switch", async () => {
@@ -215,6 +235,7 @@ describe("useCatalogueManager – delete", () => {
     await act(() => result.current.confirmDelete());
 
     expect(result.current).toMatchObject({ deleteTarget: null, items: [PARKING, ELEVATOR], loading: false });
+    expect(shownErrors()).toEqual(["Използва се"]);
   });
 
   it("does nothing when no term was chosen", async () => {
