@@ -6,58 +6,29 @@ import { Input } from "@/components/ui/input";
 import { Typography } from "@/components/ui/typography";
 import DeleteConfirmModal from "./DeleteConfirmModal";
 import { Plus, Edit2, Trash2, Eye, EyeOff } from "lucide-react";
-import { generateSlug } from "@/lib/utils";
-
-interface Neighborhood {
-  id: number;
-  name_bg: string;
-  name_en?: string;
-  slug: string;
-  description?: string;
-  center_lat?: number;
-  center_lng?: number;
-  amenities?: any;
-  transport_info?: any;
-  seo_title?: string;
-  seo_description?: string;
-  seo_keywords?: string;
-}
-
-interface NeighborhoodFormData {
-  name_bg: string;
-  name_en: string;
-  slug: string;
-  description: string;
-  center_lat: string;
-  center_lng: string;
-  seo_title: string;
-  seo_description: string;
-  seo_keywords: string;
-}
-
-const initialFormData: NeighborhoodFormData = {
-  name_bg: "",
-  name_en: "",
-  slug: "",
-  description: "",
-  center_lat: "",
-  center_lng: "",
-  seo_title: "",
-  seo_description: "",
-  seo_keywords: "",
-};
+import {
+  EMPTY_NEIGHBORHOOD_DRAFT,
+  hasErrors,
+  neighborhoodToDraft,
+  suggestNeighborhoodSlug,
+  toNeighborhoodBody,
+  validateNeighborhoodDraft,
+  type Neighborhood,
+  type NeighborhoodDraft,
+  type NeighborhoodDraftErrors,
+} from "@/modules/catalogue/neighborhoods";
 
 export default function NeighborhoodsManager() {
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingNeighborhood, setEditingNeighborhood] = useState<Neighborhood | null>(null);
-  const [formData, setFormData] = useState<NeighborhoodFormData>(initialFormData);
+  const [formData, setFormData] = useState<NeighborhoodDraft>(EMPTY_NEIGHBORHOOD_DRAFT);
   const [showForm, setShowForm] = useState(false);
   const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; neighborhood: Neighborhood | null }>({
     isOpen: false,
     neighborhood: null,
   });
-  const [errors, setErrors] = useState<Partial<NeighborhoodFormData>>({});
+  const [errors, setErrors] = useState<NeighborhoodDraftErrors>({});
 
   // Load neighborhoods
   const loadNeighborhoods = async () => {
@@ -78,13 +49,13 @@ export default function NeighborhoodsManager() {
     loadNeighborhoods();
   }, []);
 
-  const handleInputChange = (field: keyof NeighborhoodFormData, value: string) => {
+  const handleInputChange = (field: keyof NeighborhoodDraft, value: string) => {
     setFormData(prev => {
       const updated = { ...prev, [field]: value };
       
       // Auto-generate slug when English name changes
       if (field === "name_en") {
-        updated.slug = generateSlug(value);
+        updated.slug = suggestNeighborhoodSlug(value);
       }
       
       return updated;
@@ -97,51 +68,9 @@ export default function NeighborhoodsManager() {
   };
 
   const validateForm = (): boolean => {
-    const newErrors: Partial<NeighborhoodFormData> = {};
-    
-    if (!formData.name_bg.trim()) {
-      newErrors.name_bg = "Българското име е задължително";
-    } else if (formData.name_bg.length > 100) {
-      newErrors.name_bg = "Българското име не може да бъде повече от 100 символа";
-    }
-    
-    if (!formData.name_en.trim()) {
-      newErrors.name_en = "Английското име е задължително";
-    } else if (formData.name_en.length > 100) {
-      newErrors.name_en = "Английското име не може да бъде повече от 100 символа";
-    }
-    
-    if (!formData.slug.trim()) {
-      newErrors.slug = "Slug е задължителен";
-    } else if (!/^[a-z0-9-]+$/.test(formData.slug)) {
-      newErrors.slug = "Slug може да съдържа само малки букви, цифри и тирета";
-    }
-
-    // Validate coordinates - both or neither
-    const hasLat = formData.center_lat.trim() !== "";
-    const hasLng = formData.center_lng.trim() !== "";
-    
-    if (hasLat !== hasLng) {
-      newErrors.center_lat = "Ако е предоставена една координата, трябва да бъдат предоставени и двете";
-      newErrors.center_lng = "Ако е предоставена една координата, трябва да бъдат предоставени и двете";
-    }
-
-    // Validate coordinate values if provided
-    if (hasLat && hasLng) {
-      const lat = parseFloat(formData.center_lat);
-      const lng = parseFloat(formData.center_lng);
-      
-      if (isNaN(lat) || lat < -90 || lat > 90) {
-        newErrors.center_lat = "Невалидна ширина (трябва да бъде между -90 и 90)";
-      }
-      
-      if (isNaN(lng) || lng < -180 || lng > 180) {
-        newErrors.center_lng = "Невалидна дължина (трябва да бъде между -180 и 180)";
-      }
-    }
-    
+    const newErrors = validateNeighborhoodDraft(formData);
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return !hasErrors(newErrors);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -156,27 +85,10 @@ export default function NeighborhoodsManager() {
       
       const method = editingNeighborhood ? "PUT" : "POST";
       
-      // Prepare data for API
-      const apiData: any = {
-        name_bg: formData.name_bg,
-        name_en: formData.name_en, // Required field
-        slug: formData.slug,
-        description: formData.description || undefined,
-        seo_title: formData.seo_title || undefined,
-        seo_description: formData.seo_description || undefined,
-        seo_keywords: formData.seo_keywords || undefined,
-      };
-
-      // Add coordinates if both are provided
-      if (formData.center_lat.trim() && formData.center_lng.trim()) {
-        apiData.center_lat = parseFloat(formData.center_lat);
-        apiData.center_lng = parseFloat(formData.center_lng);
-      }
-      
       const response = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(apiData),
+        body: JSON.stringify(toNeighborhoodBody(formData)),
       });
       
       if (!response.ok) {
@@ -194,17 +106,7 @@ export default function NeighborhoodsManager() {
 
   const handleEdit = (neighborhood: Neighborhood) => {
     setEditingNeighborhood(neighborhood);
-    setFormData({
-      name_bg: neighborhood.name_bg,
-      name_en: neighborhood.name_en || "",
-      slug: neighborhood.slug,
-      description: neighborhood.description || "",
-      center_lat: neighborhood.center_lat?.toString() || "",
-      center_lng: neighborhood.center_lng?.toString() || "",
-      seo_title: neighborhood.seo_title || "",
-      seo_description: neighborhood.seo_description || "",
-      seo_keywords: neighborhood.seo_keywords || "",
-    });
+    setFormData(neighborhoodToDraft(neighborhood));
     setShowForm(true);
   };
 
@@ -227,7 +129,7 @@ export default function NeighborhoodsManager() {
   };
 
   const resetForm = () => {
-    setFormData(initialFormData);
+    setFormData(EMPTY_NEIGHBORHOOD_DRAFT);
     setEditingNeighborhood(null);
     setShowForm(false);
     setErrors({});

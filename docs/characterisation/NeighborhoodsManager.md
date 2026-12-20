@@ -157,6 +157,40 @@ Lines refer to `NeighborhoodsManager.tsx` after N1. Numbers are Stryker mutant i
 | --- | --- | --- | --- |
 | 52 | 12 | The first frame would show an empty table instead of "Зареждане...". The effect corrects it before a test can look | Hook test of the initial state (N6) |
 
+## After N5: domain in the module
+
+The sections above describe the N4 baseline. N5 moved the form's types, rules and request body to `src/modules/catalogue/neighborhoods/domain/`, and `generateSlug` from `src/lib/utils.ts` to `shared/domain/slug.ts`. Stryker ran on the changed files with the unit tests and this suite.
+
+| File | Killed | Survived | No coverage | Score |
+| --- | --- | --- | --- | --- |
+| `NeighborhoodsManager.tsx` | 124 | 27 | 3 | 80.5 % |
+| `neighborhoods/domain/coordinates.ts` | 39 | 0 | 0 | 100 % |
+| `neighborhoods/domain/neighborhood.ts` | 66 | 0 | 0 | 100 % |
+| `shared/domain/slug.ts` | 24 | 4 | 0 | 85.7 % |
+| Catalogue files together | 253 | 31 | 3 | **88.15 %** |
+| `src/lib/utils.ts` | 0 | 16 | 91 | 0 % |
+| Every changed file | 253 | 47 | 94 | **64.2 %** |
+
+No timeouts. The gate counts every changed file, so it is red: `utils.ts` only lost `generateSlug`, but its other functions (dates, inquiry labels, class names) have no unit tests.
+
+### Survivors in the catalogue files (34)
+
+Lines refer to the files after N5. All are equivalent except the one marked real.
+
+| File and lines | Mutants | Count | Why |
+| --- | --- | --- | --- |
+| `NeighborhoodsManager.tsx` 38, 96, 121 | 13, 55-58, 72-75 | 9 | Text of an error that is only written to the console |
+| `NeighborhoodsManager.tsx` 41, 101, 125 | 18, 59, 76 | 3 | The `catch` block only logs; an empty one swallows the error just the same |
+| `NeighborhoodsManager.tsx` 90 | 49, 50 | 2 | `Content-Type` header. The routes read `request.json()` and never look at it |
+| `NeighborhoodsManager.tsx` 40 | 17 | 1 | Fallback for a missing `neighborhoods` key. The route always sends one |
+| `NeighborhoodsManager.tsx` 27, 143, 147 | 4, 84, 87 | 3 | `{}` behaves like a closed dialog, and confirm can't be clicked without a neighborhood |
+| `NeighborhoodsManager.tsx` 50 | 23 | 1 | A constant dependency still runs the effect once |
+| `NeighborhoodsManager.tsx` 65 | 32 | 1 | Clearing an error that isn't there changes nothing |
+| `NeighborhoodsManager.tsx` 205, 221, 237, 271, 289 | 106, 113, 120, 129, 136 | 5 | Same message text, without its styling |
+| `NeighborhoodsManager.tsx` 442 | 160-162, 164 | 4 | `propertyTitle` is not shown when the dialog gets a `message` |
+| `slug.ts` 18, 22, 24 | 392, 397, 403, 405 | 4 | Overlapping steps in the slug, kept as they were: outer spaces become hyphens that the last line trims, and runs of hyphens are already merged into one |
+| `NeighborhoodsManager.tsx` 23 | 2 | 1 | **Real, not testable here.** The first frame would show an empty table instead of "Зареждане...". A hook test of the initial state (N6) would catch it |
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running, with the verbose reporter.
