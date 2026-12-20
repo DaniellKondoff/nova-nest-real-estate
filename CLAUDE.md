@@ -332,6 +332,17 @@ A neighborhood's update clears the optional fields that are sent empty ("" or, f
 
 **Adding a context**: write the characterisation suite first (the `characterisation-tester` agent), then copy the shape of the closest one: `categories/` (name and slug), `features/` (a list with filters and sorting) or `neighborhoods/` (number and long text fields, a form shape that differs from the API's): `domain/` → `adapters/http/` gateway → `ui/` hook on `useCatalogueManager` → `ui/` components from `shared/ui/` → `adapters/supabase/` + `adapters/next/` → `index.ts` and `server.ts`.
 
+### 13. Listings module (the property form)
+
+The admin form behind "Добави нов имот" and "Редактирай имот" is moving to `src/modules/listings/`, one bounded context at a time, with the same layers and rules as the [catalogue module](#12-modules-ddd--hexagonal). Plan and reasons: `docs/3-property-form-refactoring-plan.md`.
+
+| Context | Owns | Server side |
+| --- | --- | --- |
+| `photos/` | Picking, checking, uploading and ordering a property's photos; which one is the main photo | `makePhotoService`: `POST` and `DELETE /api/admin/properties/[id]/images` |
+| `shared/` | `ListingError`, the `PublicPages` port, responses and the id check of the routes | |
+
+**Dependencies**: property and photos never import each other. The editor is downstream of both: its `application/` uses their `domain/` and `application/`, everything else only their `index.ts`. Listings may use a catalogue context from `adapters/` or `ui/` through its `index.ts`; the catalogue never imports listings. Tests may combine layers and contexts.
+
 ## Important Implementation Notes
 
 ### API Response Envelope

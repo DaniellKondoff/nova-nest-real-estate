@@ -124,6 +124,19 @@
       "finishedAt": "2026-12-20T15:54:42.846Z",
       "base": "5b4e795",
       "dbChecked": false
+    },
+    "PH7": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:57:05.152Z",
+      "base": "6e23fb8",
+      "score": 91.4,
+      "mutated": [
+        "src/modules/listings/photos/**",
+        "src/modules/listings/shared/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }

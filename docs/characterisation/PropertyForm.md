@@ -8,6 +8,8 @@ Steps L1 to L4 of [the PropertyForm refactoring plan](../3-property-form-refacto
 | --- | --- | --- | --- | --- | --- | --- |
 | L4 | `PropertyForm.tsx` without the six dead checks, `ImageUpload.tsx` | 460 | 41 | 29 | 6 | **85.8 %** |
 
+| PH1 | Photos domain, the form, the picker | 461 | 57 | 29 | 5 | **83.5 %** |
+
 With the six dead checks (157 mutants nobody can reach) the score would be 68.6 %, and 80 % could not be reached. Daniel decided on 20 Dec 2026 to leave them out of L4, by line range in `.claude/refactoring/plans/3-property-form.json`. They were the per-field `validate` functions of Брой стаи, Спални, Бани, Етаж, Общо етажи and Година на строителство.
 
 What is left over in L4:
@@ -16,6 +18,14 @@ What is left over in L4:
 - **No difference anyone can see:** `price_bgn`, `latitude` and `longitude` are left out of the request either way; the fake reads JSON whatever the content type says; the English message of a Zod union.
 - **Only looks (3):** the highlight while a file is dragged over the drop area.
 - **Not reachable here (6):** a picture that loads, defaults that are always given, the message for an error that isn't an `Error`.
+
+## Decisions during the refactoring
+
+- **PH1, the six dead checks are deleted here instead of in PR1.** PH1 and PH3 mutate the whole form, so the dead checks would count again, and leaving them out was agreed for L4 only. Deleting them changes nothing for an admin: they never ran.
+- **PH2, the request for new photos no longer repeats `property_id`.** The route always took the id from the address.
+- **PH3, one known race is kept.** A new photo removed while others are being made smaller comes back. A `quirk:` test in `useGalleryDraft.test.ts` pins it until LX4.
+- **PH5, `PublicPages`, the responses and the id check are in `listings/shared/`**, because property needs the same ones.
+- **PH6, the answer to new photos lists six columns** instead of all of them. Nothing reads it.
 
 ## What the plan got wrong
 
