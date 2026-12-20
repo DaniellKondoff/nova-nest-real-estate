@@ -114,6 +114,8 @@ function expandMacros(list, stepCtx) {
 
 export const CHARACTERISATION_KINDS = new Set(["a11y", "fake", "suite", "baseline"]);
 export const isCharacterisation = (step) => CHARACTERISATION_KINDS.has(step.kind);
+/** Behaviour fixes ("After the refactor" in the plan) flip `quirk:` tests on purpose, so they may change the safety net too. */
+export const mayChangeSafetyNet = (step) => isCharacterisation(step) || step.kind === "fix";
 
 // ---------- progress state ----------
 

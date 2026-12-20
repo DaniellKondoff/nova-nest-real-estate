@@ -28,6 +28,7 @@ import {
   loadProgress,
   loadSteps,
   matchesAny,
+  mayChangeSafetyNet,
   nextPendingStep,
   saveProgress,
 } from "./lib.mjs";
@@ -60,7 +61,7 @@ function status() {
   const lines = [];
   let phase = "";
   for (const s of steps) {
-    const ph = s.id.startsWith("0") ? "Phase 0" : { F: "Phase 1 Features", C: "Phase 2 Categories", N: "Phase 3 Neighborhoods", W: "Phase 4 Wrap-up" }[s.id[0]];
+    const ph = s.id.startsWith("0") ? "Phase 0" : { F: "Phase 1 Features", C: "Phase 2 Categories", N: "Phase 3 Neighborhoods", W: "Phase 4 Wrap-up", X: "After the refactor" }[s.id[0]];
     if (ph !== phase) lines.push(`\n${(phase = ph)}`);
     const rec = progress.steps[s.id];
     const mark = active.includes(s) ? "▶" : rec?.status === "done" ? "✓" : "·";
@@ -166,7 +167,7 @@ async function gate(flags) {
   if (doChecks) {
     const problems = [];
     // Refactor steps never touch the safety net.
-    if (!active.every(isCharacterisation)) {
+    if (!active.every(mayChangeSafetyNet)) {
       const touched = changedFiles().filter((f) => matchesAny(f.path, SAFETY_NET));
       if (touched.length) problems.push(`Characterisation tests or fakes changed in a refactor step: ${touched.map((f) => f.path).join(", ")}`);
     }
