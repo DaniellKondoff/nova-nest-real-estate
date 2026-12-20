@@ -100,6 +100,24 @@
         "src/modules/listings/photos/ui/PhotoTile.tsx",
         "src/modules/listings/photos/ui/PhotosField.tsx"
       ]
+    },
+    "PH5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:54:21.111Z",
+      "base": "007aa72",
+      "score": 92.7,
+      "mutated": [
+        "src/modules/listings/photos/adapters/in-memory/index.ts",
+        "src/modules/listings/photos/adapters/in-memory/in-memory-photo-repository.ts",
+        "src/modules/listings/photos/adapters/next/photo-bodies.ts",
+        "src/modules/listings/photos/application/photo-use-cases.ts",
+        "src/modules/listings/photos/application/ports.server.ts",
+        "src/modules/listings/shared/adapters/next/index.ts",
+        "src/modules/listings/shared/adapters/next/next-public-pages.ts",
+        "src/modules/listings/shared/adapters/next/parse-property-id.ts",
+        "src/modules/listings/shared/adapters/next/responses.ts",
+        "src/modules/listings/shared/application/ports.server.ts"
+      ]
     }
   }
 }
