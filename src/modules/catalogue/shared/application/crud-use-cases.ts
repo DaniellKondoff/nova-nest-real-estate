@@ -2,14 +2,14 @@ import { CatalogueError } from "@/modules/catalogue/shared/domain";
 import type { CatalogueRepository, ListingUsage, PublicCache, SlugLookup } from "./ports.server";
 
 /** The rule that no two terms of a context have the same slug. */
-export interface UniqueSlugPolicy<CreateData, UpdateData> {
+interface UniqueSlugPolicy<CreateData, UpdateData> {
   lookup: SlugLookup;
   /** The slug in the data, or undefined when an update leaves it as it is. */
   slugOf: (data: CreateData | UpdateData) => string | undefined;
   takenMessage: string;
 }
 
-export interface CrudUseCasesConfig<Term, CreateData, UpdateData> {
+interface CrudUseCasesConfig<Term, CreateData, UpdateData> {
   repository: CatalogueRepository<Term, CreateData, UpdateData>;
   usage: ListingUsage;
   cache: PublicCache;

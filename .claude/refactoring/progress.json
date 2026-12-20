@@ -226,6 +226,18 @@
       "status": "done",
       "finishedAt": "2026-12-20T12:28:22.972Z",
       "base": "b1f82f0"
+    },
+    "W2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T12:46:29.138Z",
+      "base": "c8d4dba",
+      "score": 96.1,
+      "mutated": [
+        "src/modules/catalogue/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }

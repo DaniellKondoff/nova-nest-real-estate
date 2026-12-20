@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/supabase/server";
 import { errorResponse, makeCategoryService } from "@/modules/catalogue/categories/server";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const supabase = await getServerClient();
 

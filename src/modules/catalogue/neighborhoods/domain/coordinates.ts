@@ -12,8 +12,8 @@ export interface CoordinatesDraft {
   center_lng: string;
 }
 
-export const MAX_LATITUDE = 90;
-export const MAX_LONGITUDE = 180;
+const MAX_LATITUDE= 90;
+const MAX_LONGITUDE= 180;
 
 export const COORDINATES_MESSAGES = {
   incomplete: "Ако е предоставена една координата, трябва да бъдат предоставени и двете",

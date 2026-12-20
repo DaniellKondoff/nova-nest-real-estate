@@ -1,6 +1,6 @@
 import type { CatalogueRepository } from "@/modules/catalogue/shared/application/ports.server";
 
-export interface InMemoryRepositoryConfig<Term, CreateData, UpdateData> {
+interface InMemoryRepositoryConfig<Term, CreateData, UpdateData> {
   seed: readonly Term[];
   toTerm: (id: number, data: CreateData) => Term;
   applyUpdate: (term: Term, data: UpdateData) => Term;

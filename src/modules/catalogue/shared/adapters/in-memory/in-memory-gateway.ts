@@ -1,7 +1,7 @@
 import type { CatalogueGateway } from "@/modules/catalogue/shared/application";
 import { CatalogueError } from "@/modules/catalogue/shared/domain";
 
-export interface InMemoryGatewayConfig<Term, CreateBody, UpdateBody> {
+interface InMemoryGatewayConfig<Term, CreateBody, UpdateBody> {
   seed: readonly Term[];
   /** Ids that listings use, so they can't be removed. */
   usedIds?: readonly number[];

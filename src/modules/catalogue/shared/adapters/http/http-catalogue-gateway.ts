@@ -1,7 +1,7 @@
 import type { CatalogueGateway } from "@/modules/catalogue/shared/application";
 import { CatalogueError, type CatalogueErrorKind } from "@/modules/catalogue/shared/domain";
 
-export interface HttpCatalogueGatewayConfig {
+interface HttpCatalogueGatewayConfig {
   /** For example "/api/admin/features". */
   basePath: string;
   /** The key that holds the list in the GET response, for example "features". */

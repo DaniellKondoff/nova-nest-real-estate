@@ -268,6 +268,28 @@ Line counts, without tests:
 | `api/admin/neighborhoods/[id]/route.ts` | 260 | 89 |
 | `catalogue/neighborhoods/` | - | 621 |
 
+## The whole module (W2)
+
+W2 removed ten unused `export` keywords in the module and the unused `request` parameter of the three list routes. Final mutation run over all of `src/modules/catalogue/**`, without tests: **95.94 %** (1134 of 1182), timeouts not counted as caught.
+
+| Part | Killed | Survived | Timeouts | Score without timeouts |
+| --- | --- | --- | --- | --- |
+| Features | 276 | 13 | 0 | 95.50 % |
+| Categories | 194 | 8 | 0 | 96.04 % |
+| Neighborhoods | 296 | 3 | 0 | 98.99 % |
+| Shared | 368 | 18 | 6 | 93.88 % |
+
+All 42 survivors are in the tables of F10, C9 and N9. The timeouts are the two effect dependencies of `useCatalogueManager.ts` and four mutants of the request in `http-catalogue-gateway.ts`, also described there.
+
+Line counts for all three screens, without tests:
+
+| | Before the plan (`eabf267`) | After W2 |
+| --- | --- | --- |
+| The three managers in `src/components/admin/` | 1596 | 3 (re-exports) |
+| The six routes | 1301 | 545 |
+| `src/modules/catalogue/` | - | 2690 (features 635, categories 426, neighborhoods 621, shared 1008) |
+| Together | 2897 | 3238 |
+
 ## Runtime
 
 Measured on Daniel's PC with nothing else running, with the verbose reporter.

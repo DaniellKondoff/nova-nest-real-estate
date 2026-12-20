@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerClient } from "@/lib/supabase/server";
 import { errorResponse, makeFeatureService } from "@/modules/catalogue/features/server";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     const supabase = await getServerClient();
 
