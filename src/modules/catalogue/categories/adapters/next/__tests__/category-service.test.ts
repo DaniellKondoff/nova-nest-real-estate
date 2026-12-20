@@ -3,12 +3,13 @@ import type { Category } from "@/modules/catalogue/categories/domain";
 import { makeCategoryService, parseCategoryId } from "../make-category-service";
 import { installCategoriesDatabase } from "./categories-database";
 
-/** The tags refreshed since the start of the test. Next's own cache only works inside a running server. */
-const refreshedTags = vi.hoisted(() => [] as string[]);
-vi.mock("next/cache", () => ({ revalidateTag: (tag: string) => refreshedTags.push(tag) }));
+/** What was refreshed since the start of the test. Next's own cache only works inside a running server. */
+const refreshed = vi.hoisted(() => [] as string[]);
+vi.mock("next/cache", () => ({ revalidateTag: (tag: string) => refreshed.push(tag) }));
+vi.mock("@/lib/revalidate", () => ({ revalidatePublicPages: () => refreshed.push("public pages") }));
 
 beforeEach(() => {
-  refreshedTags.length = 0;
+  refreshed.length = 0;
 });
 
 const APARTMENT: Category = {
@@ -82,7 +83,7 @@ describe("category service – create", () => {
     const created = await service.create(body);
     expect(created).toEqual({ ...body, id: 4, sort_order: 0, created_at: "2026-06-01T00:00:00+00:00" });
     expect(database.all()).toEqual([...SEED, created]);
-    expect(refreshedTags).toEqual(["categories"]);
+    expect(refreshed).toEqual(["categories", "public pages"]);
   });
 
   it("is active by default, and stores missing or empty optional texts as null", async () => {
@@ -122,7 +123,7 @@ describe("category service – create", () => {
 
     await expect(service.create({ ...GARAGE, slug: "house" })).rejects.toMatchObject(SLUG_TAKEN);
     expect(database.all()).toEqual(SEED);
-    expect(refreshedTags).toEqual([]);
+    expect(refreshed).toEqual([]);
   });
 
   it("quirk: treats the slug as free when the slug lookup fails", async () => {
@@ -146,7 +147,7 @@ describe("category service – update", () => {
 
     expect(await service.update(1, { is_active: false })).toEqual({ ...APARTMENT, is_active: false });
     expect(database.all()).toEqual([{ ...APARTMENT, is_active: false }, HOUSE, OFFICE]);
-    expect(refreshedTags).toEqual(["categories"]);
+    expect(refreshed).toEqual(["categories", "public pages"]);
   });
 
   it("changes every field, and stores empty optional texts as null", async () => {
@@ -194,7 +195,7 @@ describe("category service – remove", () => {
     await service.remove(1);
 
     expect(database.all()).toEqual([HOUSE, OFFICE]);
-    expect(refreshedTags).toEqual(["categories"]);
+    expect(refreshed).toEqual(["categories", "public pages"]);
   });
 
   it("keeps a category that has listings", async () => {

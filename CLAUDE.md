@@ -310,12 +310,12 @@ The admin reference data (features, categories, neighborhoods) lives in `src/mod
 - Auth stays inline in every route handler ([pattern](#admin-route-auth-pattern)). Services get the Supabase client for data only and never check who the user is.
 - Failures are a `CatalogueError` with a `kind` and a Bulgarian message. `errorResponse()` turns it into the JSON answer; the HTTP gateway turns that back into a `CatalogueError`, and `useCatalogueManager` shows its message with `useAdminToast()`. Tests that render a manager or its hook need `AdminToastProvider` as wrapper.
 - Each business rule and message lives once, in `domain/`. The Zod schemas in `adapters/next/` are built from it. The form and the API differ on purpose where they do today: the API accepts a name of only spaces, and for neighborhoods it doesn't require an English name or check the range of the coordinates.
+- Every successful change refreshes the public site through `createNextPublicCache(tag)`: the data tagged with the context's name, and the ISR pages (`revalidatePublicPages()`).
 - Repositories list their columns; no `select("*")`.
 - Terms with a slug: the format and its messages are in `shared/domain/slug.ts`, "no two terms share a slug" is the optional `uniqueSlug` policy of `createCrudUseCases`, and the suggestion made from a name stays in the context, filled in through `onFieldChange` (`suggestCategorySlug` from the Bulgarian name, `suggestNeighborhoodSlug` from the English one).
 - Put code in `shared/` only when at least two contexts use it the same way. If shared code needs to know which context it serves, move that part back into the context.
 
 **Known bugs**, kept on purpose by the refactoring. Fix each one in its own change, which also flips its `quirk:` test where it has one (order and approach: "After the refactor" in the plan):
-- Features: a change doesn't refresh the public pages (`nextFeatureCache` does nothing). Categories and Neighborhoods refresh only the data tagged with their name.
 - Categories: renaming a category replaces its stored slug, which landing pages look it up by. A Cyrillic name gives a Cyrillic slug, which the form then refuses.
 - Neighborhoods: changing the English name replaces the slug and so the public address. An optional field can't be cleared on edit (`toNeighborhoodBody` leaves it out), and a coordinate of 0 is stored as null.
 

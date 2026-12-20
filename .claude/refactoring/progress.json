@@ -255,6 +255,18 @@
         "src/modules/catalogue/shared/ui/catalogue-manager-state.ts",
         "src/modules/catalogue/shared/ui/useCatalogueManager.ts"
       ]
+    },
+    "X2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T13:06:49.340Z",
+      "base": "abc0e6e",
+      "score": 100,
+      "mutated": [
+        "src/modules/catalogue/categories/adapters/next/make-category-service.ts",
+        "src/modules/catalogue/features/adapters/next/make-feature-service.ts",
+        "src/modules/catalogue/neighborhoods/adapters/next/make-neighborhood-service.ts",
+        "src/modules/catalogue/shared/adapters/next/next-public-cache.ts"
+      ]
     }
   }
 }

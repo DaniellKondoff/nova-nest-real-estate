@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { feature } from "@/test/fakes/features-backend";
 import { installFeaturesDatabase } from "@/test/fakes/features-database";
 import { makeFeatureService, parseFeatureId } from "../make-feature-service";
+
+/** What was refreshed since the start of the test. Next's own cache only works inside a running server. */
+const refreshed = vi.hoisted(() => [] as string[]);
+vi.mock("next/cache", () => ({ revalidateTag: (tag: string) => refreshed.push(tag) }));
+vi.mock("@/lib/revalidate", () => ({ revalidatePublicPages: () => refreshed.push("public pages") }));
+
+beforeEach(() => {
+  refreshed.length = 0;
+});
 
 const PARKING = feature({
   id: 1,
@@ -53,7 +62,7 @@ describe("feature service – read", () => {
 });
 
 describe("feature service – create", () => {
-  it("stores every field and returns the stored feature", async () => {
+  it("stores every field, returns the stored feature and refreshes the public pages", async () => {
     const { database, service } = setUp();
     const body = {
       name_bg: "Гараж",
@@ -67,6 +76,7 @@ describe("feature service – create", () => {
     const created = await service.create(body);
     expect(created).toEqual({ ...body, id: 4, created_at: "2026-06-01T00:00:00+00:00" });
     expect(database.all()).toContainEqual(created);
+    expect(refreshed).toEqual(["features", "public pages"]);
   });
 
   it("fills in the defaults, and stores missing or empty optional texts as null", async () => {
@@ -116,11 +126,12 @@ describe("feature service – create", () => {
 });
 
 describe("feature service – update", () => {
-  it("changes only the given fields of only that feature", async () => {
+  it("changes only the given fields of only that feature, and refreshes the public pages", async () => {
     const { database, service } = setUp();
 
     expect(await service.update(1, { is_active: false })).toEqual({ ...PARKING, is_active: false });
     expect(database.all()).toEqual([{ ...PARKING, is_active: false }, ELEVATOR, CELLAR]);
+    expect(refreshed).toEqual(["features", "public pages"]);
   });
 
   it("changes every field, and stores empty optional texts as null", async () => {
@@ -156,11 +167,12 @@ describe("feature service – update", () => {
 });
 
 describe("feature service – remove", () => {
-  it("deletes only that feature", async () => {
+  it("deletes only that feature and refreshes the public pages", async () => {
     const { database, service } = setUp({ usedIds: [2] });
     await service.remove(1);
 
     expect(database.all()).toEqual([ELEVATOR, CELLAR]);
+    expect(refreshed).toEqual(["features", "public pages"]);
   });
 
   it("keeps a feature that a listing uses", async () => {
@@ -183,6 +195,7 @@ describe("feature service – remove", () => {
     database.failNext("delete feature");
     await expect(service.remove(1)).rejects.toMatchObject(failure("Грешка при изтриване на характеристика"));
     expect(database.all()).toHaveLength(3);
+    expect(refreshed).toEqual([]);
   });
 });
 

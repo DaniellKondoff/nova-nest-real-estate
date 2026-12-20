@@ -3,12 +3,13 @@ import type { Neighborhood } from "@/modules/catalogue/neighborhoods/domain";
 import { makeNeighborhoodService, parseNeighborhoodId } from "../make-neighborhood-service";
 import { installNeighborhoodsDatabase } from "./neighborhoods-database";
 
-/** The tags refreshed since the start of the test. Next's own cache only works inside a running server. */
-const refreshedTags = vi.hoisted(() => [] as string[]);
-vi.mock("next/cache", () => ({ revalidateTag: (tag: string) => refreshedTags.push(tag) }));
+/** What was refreshed since the start of the test. Next's own cache only works inside a running server. */
+const refreshed = vi.hoisted(() => [] as string[]);
+vi.mock("next/cache", () => ({ revalidateTag: (tag: string) => refreshed.push(tag) }));
+vi.mock("@/lib/revalidate", () => ({ revalidatePublicPages: () => refreshed.push("public pages") }));
 
 beforeEach(() => {
-  refreshedTags.length = 0;
+  refreshed.length = 0;
 });
 
 const DETAILS = {
@@ -104,7 +105,7 @@ describe("neighborhood service – create", () => {
     const created = await service.create({ ...ZORA, ...DETAILS });
     expect(created).toEqual({ id: 4, ...ZORA, ...DETAILS });
     expect(database.all()).toEqual([...SEED, created]);
-    expect(refreshedTags).toEqual(["neighborhoods"]);
+    expect(refreshed).toEqual(["neighborhoods", "public pages"]);
   });
 
   it("stores missing optional fields as null", async () => {
@@ -161,7 +162,7 @@ describe("neighborhood service – create", () => {
 
     await expect(service.create({ ...ZORA, slug: "samara" })).rejects.toMatchObject(SLUG_TAKEN);
     expect(database.all()).toEqual(SEED);
-    expect(refreshedTags).toEqual([]);
+    expect(refreshed).toEqual([]);
   });
 
   it("quirk: treats the slug as free when the slug lookup fails", async () => {
@@ -186,7 +187,7 @@ describe("neighborhood service – update", () => {
 
     expect(await service.update(1, { name_bg: "Център 2" })).toEqual(renamed);
     expect(database.all()).toEqual([renamed, SAMARA, LOZENETS]);
-    expect(refreshedTags).toEqual(["neighborhoods"]);
+    expect(refreshed).toEqual(["neighborhoods", "public pages"]);
   });
 
   it("changes every field", async () => {
@@ -234,7 +235,7 @@ describe("neighborhood service – remove", () => {
     await service.remove(1);
 
     expect(database.all()).toEqual([SAMARA, LOZENETS]);
-    expect(refreshedTags).toEqual(["neighborhoods"]);
+    expect(refreshed).toEqual(["neighborhoods", "public pages"]);
   });
 
   it("keeps a neighborhood that has listings", async () => {
@@ -255,7 +256,7 @@ describe("neighborhood service – remove", () => {
     database.failNext("delete neighborhood");
     await expect(service.remove(1)).rejects.toMatchObject(failure("Грешка при изтриване на квартал"));
     expect(database.all()).toEqual(SEED);
-    expect(refreshedTags).toEqual([]);
+    expect(refreshed).toEqual([]);
   });
 });
 
