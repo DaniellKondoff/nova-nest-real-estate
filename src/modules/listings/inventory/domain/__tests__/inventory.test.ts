@@ -108,7 +108,6 @@ describe("the texts", () => {
   it("says what failed", () => {
     expect(INVENTORY_MESSAGES).toMatchObject({
       loadFailed: "Грешка при зареждане на имотите",
-      removeFailed: "Грешка при изтриване на имота",
       removeManyFailed: "Грешка при изтриване на имотите",
       noListings: "Няма добавени имоти",
     });

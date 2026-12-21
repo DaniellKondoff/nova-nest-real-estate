@@ -15,6 +15,7 @@ import {
   PAGE_SIZE,
   categoryOptions,
   listingReader,
+  listingRemover,
   pageCount,
   type CategoryOption,
   type ListingPage,
@@ -70,15 +71,7 @@ export default function PropertiesListPage() {
 
     setIsDeleting(true);
     try {
-      const response = await fetch(`/api/admin/properties/${listingToDelete.id}`, {
-        method: "DELETE",
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || INVENTORY_MESSAGES.removeFailed);
-      }
-
+      await listingRemover.remove(listingToDelete.id);
       setListingPage({ items: listings.filter(({ id }) => id !== listingToDelete.id), total: total - 1 });
       setListingToDelete(null);
     } catch (err) {
@@ -92,21 +85,7 @@ export default function PropertiesListPage() {
   const confirmBulkDelete = async () => {
     setIsBulkDeleting(true);
     try {
-      const response = await fetch("/api/admin/properties/bulk-delete", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ propertyIds: selection }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || INVENTORY_MESSAGES.removeManyFailed);
-      }
-
-      setSuccessMessage(data.message || INVENTORY_MESSAGES.removedMany(data.deleted));
+      setSuccessMessage((await listingRemover.removeMany(selection)).message);
 
       try {
         setListingPage(await listingReader.find(query));
