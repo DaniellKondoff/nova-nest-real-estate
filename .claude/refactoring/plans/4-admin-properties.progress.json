@@ -11,6 +11,11 @@
       "status": "done",
       "finishedAt": "2026-12-21T16:55:15.547Z",
       "base": "4263061"
+    },
+    "I0.3": {
+      "status": "done",
+      "finishedAt": "2026-12-21T16:55:41.533Z",
+      "base": "c5fe2a6"
     }
   }
 }
