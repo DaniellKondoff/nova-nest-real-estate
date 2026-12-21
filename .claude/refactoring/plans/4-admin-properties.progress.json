@@ -288,6 +288,20 @@
         "src/modules/listings/inventory/domain/messages.ts"
       ],
       "dbChecked": false
+    },
+    "IX6": {
+      "status": "done",
+      "finishedAt": "2026-12-21T18:15:18.197Z",
+      "base": "fd27676",
+      "score": 91.8,
+      "mutated": [
+        "src/modules/listings/inventory/domain/formatting.ts",
+        "src/modules/listings/inventory/ui/EmptyList.tsx",
+        "src/modules/listings/inventory/ui/InventoryHeading.tsx",
+        "src/modules/listings/inventory/ui/InventoryToolbar.tsx",
+        "src/modules/listings/inventory/ui/ListingRow.tsx",
+        "src/modules/listings/inventory/ui/LoadState.tsx"
+      ]
     }
   }
 }

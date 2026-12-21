@@ -60,10 +60,10 @@ describe("Имоти – the list", () => {
     expect(screen.queryByText(LOADING)).not.toBeInTheDocument();
   });
 
-  it("quirk: writes the heading with a Ukrainian І", async () => {
+  it("has its heading in Bulgarian letters", async () => {
     await openPropertiesPage();
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("\u0406моти");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("\u0418моти");
   });
 
   it("lists the newest first", async () => {
@@ -113,10 +113,10 @@ describe("Имоти – the list", () => {
     expect(cellOf("Без цена", "Цена")).toBe("—");
   });
 
-  it("quirk: shows a price of 0 as missing", async () => {
-    await openPropertiesPage({ listings: [listing(1, "Безплатно", { price_eur: 0, price_bgn: 0 })] });
+  it("shows a price of 0", async () => {
+    await openPropertiesPage({ listings: [listing(1, "Безплатно", { price_eur: 0, price_bgn: null })] });
 
-    expect(cellOf("Безплатно", "Цена")).toBe("—");
+    expect(cellOf("Безплатно", "Цена")).toBe("€0");
   });
 
   it("names every status", async () => {
@@ -144,10 +144,10 @@ describe("Имоти – the list", () => {
     ]);
   });
 
-  it('quirk: shows 999 950 views as "1000.0K"', async () => {
+  it("shows almost a million views as a million", async () => {
     await openPropertiesPage({ listings: [listing(1, "Търсен", { view_count: 999950 })] });
 
-    expect(cellOf("Търсен", "Прегледи")).toBe("1000.0K");
+    expect(cellOf("Търсен", "Прегледи")).toBe("1.0M");
   });
 
   it("shows the main photo, else the first one, else the logo", async () => {

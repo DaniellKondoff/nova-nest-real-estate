@@ -2,7 +2,7 @@ import { Loader2 } from "lucide-react";
 
 export const Loading = () => (
   <div role="status" className="flex items-center justify-center py-12">
-    <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
+    <Loader2 className="h-8 w-8 animate-spin text-accent" />
     <span className="ml-3 text-gray-600">Зареждане...</span>
   </div>
 );

@@ -62,6 +62,14 @@ The outline and the quirk lists below describe the page before these fixes.
 - **IX3, the same feedback for one and for many (quirks 7 to 11, new quirk 2).** After every deletion a message says so and the list is loaded again, so the next listing moves up. A page without listings left gives way to the last one, also when a link points to it. A deleted listing leaves the selection. The green box is gone. When only some could be deleted, the message is a red one, because `AdminToast` has no warning and stays as it is for the other screens. The question before a bulk deletion says that the listings go for good, with their photos.
 - **IX4, safe search and loading (quirks 5, 6, 12 and 13, new quirk 1).** The search takes every sign literally; only `*` still stands for any one character, because Supabase offers no way to escape it. The escaping was checked against the live database, read only. When the list can't be loaded, the message is under the filters with "Опитай отново". Only the answer to the latest request counts, and none after the page is left. Without a connection, or with an answer that isn't JSON, a deletion fails with the Bulgarian message.
 - **IX5, honest bulk deletion (quirks 15 and 16).** The row goes before the files, for one listing and for many, so a failure never leaves a listing without its photos. Files that can't be removed stay in Storage and are logged; nothing refers to them. A repeated id counts once, one that is no number refuses the whole request, and listings that weren't there are counted apart: "Изтрити 1 от 2 имота (1 вече не съществуват)". When none of them is there, the answer is a 404. A database lookup that fails still counts as "not there", as everywhere in the module.
+- **IX6, small fixes (quirks 4 and 14).** The heading is "Имоти" in Bulgarian letters, 999 950 views show as "1.0M", and a price of 0 as "€0". Colours are the design tokens. Pointing at the edit button now gives the light gold it was meant to have: `hover:bg-opacity-10` doesn't exist in Tailwind 4, so the gold icon used to disappear on solid gold.
+
+All 16 quirks of the plan and both new ones are fixed. What is still open:
+
+- "Избрани 1 имота": the counts have no singular.
+- When everything selected is already gone, or a single listing is, the message says so but the list isn't loaded again.
+- `AdminPagination` has English accessible names and fixed colours. Three other screens use it.
+- The edit page loads its listing in the browser and has an `any`.
 
 ## What the plan got wrong
 

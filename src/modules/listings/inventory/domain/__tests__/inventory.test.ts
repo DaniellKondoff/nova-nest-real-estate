@@ -120,8 +120,9 @@ describe("formatting", () => {
     expect(formatPrice(null, null)).toBe("—");
   });
 
-  it("quirk: shows a price of 0 as missing", () => {
-    expect(formatPrice(0, 0)).toBe("—");
+  it("shows a price of 0", () => {
+    expect(formatPrice(0, null)).toBe("€0");
+    expect(formatPrice(null, 0)).toMatch(/^0\sлв$/);
   });
 
   it("shortens large view counts", () => {
@@ -130,8 +131,8 @@ describe("formatting", () => {
     ]);
   });
 
-  it('quirk: shows 999 950 views as "1000.0K"', () => {
-    expect(formatViewCount(999950)).toBe("1000.0K");
+  it("goes from thousands to millions without a step between", () => {
+    expect([999949, 999950].map(formatViewCount)).toEqual(["999.9K", "1.0M"]);
   });
 });
 

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { NO_VALUE, formatPrice, formatViewCount, type ListingSummary } from "@/modules/listings/inventory/domain";
 import { StatusBadge } from "./StatusBadge";
 
-export const CHECKBOX = "w-4 h-4 text-[#D4AF37] border-gray-300 rounded focus:ring-[#D4AF37]";
+export const CHECKBOX = "w-4 h-4 text-accent border-gray-300 rounded focus:ring-accent";
 
 const Cell = ({ children }: { children: ReactNode }) => <td className="px-4 py-3">{children}</td>;
 
@@ -61,7 +61,7 @@ export function ListingRow({ listing, isSelected, onSelect, onEdit, onDelete }: 
         <div className="flex items-center gap-2">
           <button
             onClick={onEdit}
-            className="p-1.5 text-[#D4AF37] hover:bg-[#D4AF37] hover:bg-opacity-10 rounded transition-colors"
+            className="p-1.5 text-accent hover:bg-accent/10 rounded transition-colors"
             title="Редактирай"
             aria-label={`Редактирай ${title}`}
           >

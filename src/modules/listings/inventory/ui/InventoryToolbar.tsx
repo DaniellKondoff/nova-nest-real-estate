@@ -5,7 +5,7 @@ import { STATUS_FILTERS, type ListingQuery } from "@/modules/listings/inventory/
 import { useSearchTerm } from "./useSearchTerm";
 
 const SELECT =
-  "block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm";
+  "block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-accent focus:border-accent text-sm";
 
 interface InventoryToolbarProps {
   query: ListingQuery;
@@ -31,7 +31,7 @@ export function InventoryToolbar({ query, categories, onChange, onAdd }: Invento
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Търсене по заглавие или адрес..."
             aria-label="Търсене"
-            className="block w-full h-10 pl-10 pr-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
+            className="block w-full h-10 pl-10 pr-3 border border-gray-300 rounded-md focus:ring-accent focus:border-accent text-sm"
           />
         </div>
 
@@ -69,7 +69,7 @@ export function InventoryToolbar({ query, categories, onChange, onAdd }: Invento
 
         <button
           onClick={onAdd}
-          className="inline-flex items-center justify-center gap-2 px-4 h-10 bg-[#D4AF37] text-white font-medium rounded-md hover:bg-[#B8941F] transition-colors whitespace-nowrap md:ml-auto"
+          className="inline-flex items-center justify-center gap-2 px-4 h-10 bg-accent text-white font-medium rounded-md hover:bg-accent-dark transition-colors whitespace-nowrap md:ml-auto"
         >
           <Plus className="h-5 w-5" />
           <span>Добави имот</span>
