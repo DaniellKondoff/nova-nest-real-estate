@@ -87,8 +87,12 @@ function editHook(input) {
   if (matchesAny(rel, ALL_SCOPES)) {
     const { active } = activeWork();
     if (!active.length) {
-      const owner = loadAllPlans().all.find(({ plan }) => matchesAny(rel, plan.scope));
-      const next = nextPendingStep(owner.progress, owner.steps);
+      // Two plans may own the file (3 and 4 share a module): name the newest one that still has steps to do.
+      const next = loadAllPlans()
+        .all.filter(({ plan }) => matchesAny(rel, plan.scope))
+        .map((owner) => nextPendingStep(owner.progress, owner.steps))
+        .filter(Boolean)
+        .at(-1);
       scopeProblem = `${rel} is part of the refactoring plan and no step is active. Start the next step first: ${HARNESS_CMD} start ${next?.id ?? "<id>"} (it checks plan order, the characterisation gate and that Daniel committed the previous step).`;
     } else {
       const allowed = [...new Set(active.flatMap((s) => s.editGlobs))];
