@@ -10,7 +10,7 @@ import {
   type ListingReader,
   type ListingRemover,
 } from "@/modules/listings/inventory/application";
-import type { ListingQuery, Selection } from "@/modules/listings/inventory/domain";
+import { NOTHING_SELECTED, type ListingQuery, type Selection } from "@/modules/listings/inventory/domain";
 
 interface InventoryPorts {
   reader: ListingReader;
@@ -89,6 +89,7 @@ export function useInventory({ reader, remover, categories: categorySource } = B
     categories,
     changeQuery,
     select: (selection: Selection) => dispatch({ type: "selectionChanged", selection }),
+    clearSelection: () => dispatch({ type: "selectionChanged", selection: NOTHING_SELECTED }),
     askToRemove: (id: number) => dispatch({ type: "deleteAsked", id }),
     cancelRemove: () => dispatch({ type: "deleteCancelled" }),
     confirmRemove,
