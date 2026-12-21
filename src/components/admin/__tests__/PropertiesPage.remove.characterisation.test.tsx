@@ -331,7 +331,7 @@ describe("Имоти – deleting the selected listings", () => {
 
   it("warns when only some could be deleted, and shows the rest", async () => {
     const { user, backend } = await openPropertiesPage({ listings: THREE });
-    backend.breakStorageFor(2);
+    backend.lock(2);
     await user.click(pageCheckbox());
 
     await deleteSelected(user);
@@ -341,9 +341,20 @@ describe("Имоти – deleting the selected listings", () => {
     expect(selectionText()).toBeUndefined();
   });
 
+  it("says when some were gone already", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.removeBehindTheScenes(2);
+    await select(user, "Първа", "Втора");
+
+    await deleteSelected(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Изтрити 1 от 2 имота (1 вече не съществуват)");
+    await expectListed(["Трета"]);
+  });
+
   it("shows the server's message when none could be deleted, and keeps the selection", async () => {
     const { user, backend } = await openPropertiesPage({ listings: THREE });
-    backend.breakStorageFor(2, 3);
+    backend.lock(2, 3);
     await select(user, "Първа", "Втора");
 
     await deleteSelected(user);

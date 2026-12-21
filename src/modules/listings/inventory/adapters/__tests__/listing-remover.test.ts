@@ -25,7 +25,7 @@ function describeListingRemoverContract(name: string, setUp: () => RemoverUnderT
       const { remover, left, lock } = setUp();
       lock(2);
 
-      await expect(remover.remove(2)).rejects.toThrow("Грешка при изтриване на снимките от хранилището");
+      await expect(remover.remove(2)).rejects.toThrow("Грешка при изтриване на имот");
       expect(left()).toEqual([1, 2, 3]);
     });
 
@@ -60,7 +60,7 @@ function describeListingRemoverContract(name: string, setUp: () => RemoverUnderT
 
 function setUpHttp() {
   const backend = installAdminListingsBackend({ listings: [1, 2, 3].map((id) => listing(id, String(id))) });
-  return { remover: httpListingRemover, left: () => backend.titles().map(Number), lock: backend.breakStorageFor, backend };
+  return { remover: httpListingRemover, left: () => backend.titles().map(Number), lock: backend.lock, backend };
 }
 
 describeListingRemoverContract("HTTP", setUpHttp);
@@ -78,6 +78,15 @@ describe("HTTP listing remover", () => {
     backend.failNext("bulk", { status: 200, body: { deleted: 4 } });
 
     expect(await remover.removeMany([1])).toEqual({ message: "Успешно изтрити 4 имота", isComplete: true });
+  });
+
+  it("isn't complete when some were gone already", async () => {
+    const { remover } = setUpHttp();
+
+    expect(await remover.removeMany([1, 99])).toEqual({
+      message: "Изтрити 1 от 2 имота (1 вече не съществуват)",
+      isComplete: false,
+    });
   });
 
   it("has its own messages when the answer isn't JSON, and keeps the cause for the log", async () => {

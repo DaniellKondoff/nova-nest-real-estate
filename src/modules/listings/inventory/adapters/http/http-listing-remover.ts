@@ -1,5 +1,5 @@
 import type { ListingRemover } from "@/modules/listings/inventory/application";
-import { INVENTORY_MESSAGES } from "@/modules/listings/inventory/domain";
+import { INVENTORY_MESSAGES, removalMessage } from "@/modules/listings/inventory/domain";
 import { propertyGateway } from "@/modules/listings/property";
 import { ListingError } from "@/modules/listings/shared/domain";
 
@@ -18,9 +18,9 @@ async function removeMany(ids: readonly number[]) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ propertyIds: ids }),
   });
-  const { error, message, deleted, failed } = await response.json();
+  const { error, message, deleted, notFound, failed } = await response.json();
   if (!response.ok) throw new ListingError("unavailable", error || INVENTORY_MESSAGES.removeManyFailed);
-  return { message: message || INVENTORY_MESSAGES.removedMany(deleted), isComplete: !failed };
+  return { message: message || removalMessage({ deleted, notFound, failed }), isComplete: !notFound && !failed };
 }
 
 export const httpListingRemover: ListingRemover = {

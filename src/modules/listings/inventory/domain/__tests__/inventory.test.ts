@@ -15,6 +15,7 @@ import {
   pageCount,
   queryFromParams,
   queryToParams,
+  removalMessage,
   rowRange,
   selectPage,
   thumbnailOf,
@@ -153,11 +154,16 @@ describe("the texts", () => {
   });
 
   it("counts in its messages", () => {
-    expect(INVENTORY_MESSAGES.removedMany(3)).toBe("Успешно изтрити 3 имота");
     expect(INVENTORY_MESSAGES.selected(2)).toBe("Избрани 2 имота");
     expect(INVENTORY_MESSAGES.removeManyQuestion(2)).toBe(
       "Сигурни ли сте, че искате да изтриете 2 имота? Те ще бъдат изтрити завинаги, заедно със снимките им."
     );
+  });
+
+  it("sums up a removal of several listings", () => {
+    expect(removalMessage({ deleted: 3 })).toBe("Успешно изтрити 3 имота");
+    expect(removalMessage({ deleted: 2, failed: 1 })).toBe("Изтрити 2 от 3 имота");
+    expect(removalMessage({ deleted: 2, notFound: 2 })).toBe("Изтрити 2 от 4 имота (2 вече не съществуват)");
   });
 
   it("says what failed", () => {

@@ -55,24 +55,27 @@ describe("makeInventoryService", () => {
   it("removes several", async () => {
     const { removeMany, removedFiles, ids } = setUp();
 
-    expect(await removeMany([7, 8])).toEqual({ requested: 2, deleted: 2 });
+    expect(await removeMany([7, 8])).toEqual({ deleted: 2, notFound: 0, failed: 0 });
     expect(ids()).toEqual([]);
     expect(removedFiles).toEqual(["7/a.jpg", "7/b.jpg", "8/c.jpg"]);
   });
 
-  it("keeps the listing when Storage refuses", async () => {
+  it("removes the listing also when Storage refuses", async () => {
     const { removeOne, ids } = setUp();
     server.use(http.delete(BUCKET, () => HttpResponse.json({ message: "storage down" }, { status: 500 })));
+    await removeOne(7);
 
-    await expect(removeOne(7)).rejects.toMatchObject({ kind: "storage" });
-    expect(ids()).toEqual([7, 8]);
-    expect(refreshed).toEqual([]);
+    expect(ids()).toEqual([8]);
+    expect(refreshed).toEqual(["/"]);
   });
 
-  it("says when the database can't delete the row", async () => {
-    const { removeOne, database } = setUp();
+  it("keeps the files when the database can't delete the row", async () => {
+    const { removeOne, database, removedFiles, ids } = setUp();
     database.failNext("delete properties");
 
     await expect(removeOne(7)).rejects.toMatchObject({ kind: "unavailable", message: "Грешка при изтриване на имот" });
+    expect(ids()).toEqual([7, 8]);
+    expect(removedFiles).toEqual([]);
+    expect(refreshed).toEqual([]);
   });
 });

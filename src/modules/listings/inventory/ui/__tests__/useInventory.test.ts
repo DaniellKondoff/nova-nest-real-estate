@@ -158,7 +158,7 @@ describe("deleting one listing", () => {
     expect(result.current.deleting).toBe(true);
     await act(() => removing);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Грешка при изтриване на снимките от хранилището");
+    expect(screen.getByRole("alert")).toHaveTextContent("Грешка при изтриване на имот");
     expect(result.current).toMatchObject({ deleting: false, total: 3, pendingDelete: { id: 2 } });
   });
 });

@@ -103,13 +103,11 @@ export function installAdminListingsBackend(seed: ListingsSeed = {}) {
   let photos = [...(seed.photos ?? [])];
   const categories = seed.categories ?? CATEGORIES;
   const files = new Set(photos.map((row) => row.url));
-  const storageDownFor = new Set<number>();
-  const operations: Operation[] = [];
+  const locked = new Set<number>();
   const failures = new Map<Operation, () => Response>();
 
-  /** Records the request, and answers it with the failure planned for it, if any. */
+  /** The failure planned for this request, if any. */
   const begin = (operation: Operation) => {
-    operations.push(operation);
     const planned = failures.get(operation);
     failures.delete(operation);
     return planned?.();
@@ -121,9 +119,9 @@ export function installAdminListingsBackend(seed: ListingsSeed = {}) {
     return NEIGHBORHOODS.find((stored) => stored.id === row.neighborhood_id) ?? null;
   };
 
-  /** Files first, then the row, like the routes. False when Storage refuses, and then the listing stays. */
+  /** The listing with its photos and their files. False when the database refuses, and then everything stays. */
   const remove = (id: number) => {
-    if (storageDownFor.has(id)) return false;
+    if (locked.has(id)) return false;
     for (const row of photos.filter((stored) => stored.property_id === id)) files.delete(row.url);
     photos = photos.filter((stored) => stored.property_id !== id);
     listings = listings.filter((stored) => stored.id !== id);
@@ -168,17 +166,17 @@ export function installAdminListingsBackend(seed: ListingsSeed = {}) {
       if (failed) return failed;
       const { propertyIds } = (await request.json()) as { propertyIds?: unknown[] };
       if (!Array.isArray(propertyIds) || !propertyIds.length) return failure("Моля предоставете ID на имоти за изтриване", 400);
-      const ids = propertyIds.map((id) => parseInt(String(id))).filter((id) => !isNaN(id));
-      if (!ids.length) return failure("Невалидни ID на имоти", 400);
-      // An id that isn't there counts as deleted, and a repeated one counts twice.
-      const deleted = ids.filter(remove).length;
-      const missed = ids.length - deleted;
-      if (!deleted) return failure("Грешка при изтриване на имотите", 500, { failed: missed });
-      return HttpResponse.json(
-        missed
-          ? { success: true, deleted, failed: missed, message: `Изтрити ${deleted} от ${ids.length} имота` }
-          : { success: true, deleted, message: `Успешно изтрити ${deleted} имота` }
-      );
+      const ids = [...new Set(propertyIds.map(Number))];
+      if (ids.some((id) => !Number.isInteger(id) || id < 1)) return failure("Невалидни ID на имоти", 400);
+      const found = ids.filter((id) => listings.some((stored) => stored.id === id));
+      const deleted = found.filter(remove).length;
+      const counts = { notFound: ids.length - found.length, failed: found.length - deleted };
+      if (!found.length) return failure("Имотите не са намерени", 404, counts);
+      if (!deleted) return failure("Грешка при изтриване на имотите", 500, counts);
+      const gone = counts.notFound ? ` (${counts.notFound} вече не съществуват)` : "";
+      const message =
+        deleted === ids.length ? `Успешно изтрити ${deleted} имота` : `Изтрити ${deleted} от ${ids.length} имота${gone}`;
+      return HttpResponse.json({ success: true, deleted, ...counts, message });
     }),
 
     http.delete(DELETE_URL, ({ params }) => {
@@ -187,7 +185,7 @@ export function installAdminListingsBackend(seed: ListingsSeed = {}) {
       const id = parseInt(String(params.id));
       if (isNaN(id)) return failure("Невалиден ID на имот", 400);
       if (!listings.some((stored) => stored.id === id)) return failure("Имотът не е намерен", 404);
-      if (!remove(id)) return failure("Грешка при изтриване на снимките от хранилището", 500);
+      if (!remove(id)) return failure("Грешка при изтриване на имот", 500);
       return HttpResponse.json({ message: "Имотът е изтрит успешно" });
     })
   );
@@ -196,14 +194,10 @@ export function installAdminListingsBackend(seed: ListingsSeed = {}) {
     titles: () => listings.map((row) => row.title_bg),
     photosOf: (id: number) => photos.filter((row) => row.property_id === id),
     hasFile: (url: string) => files.has(url),
-    /** Another admin adds a listing meanwhile. */
-    add: (row: StoredProperty) => void listings.push(row),
     /** Another admin deletes a listing meanwhile. */
     removeBehindTheScenes: (id: number) => void remove(id),
-    /** Everything the backend was asked to do, in order. */
-    operations: () => [...operations],
-    /** The photo files of these listings can't be deleted, so the listings stay. */
-    breakStorageFor: (...ids: number[]) => ids.forEach((id) => storageDownFor.add(id)),
+    /** The database can't delete these listings. */
+    lock: (...ids: number[]) => ids.forEach((id) => locked.add(id)),
     /** The next request of this kind gets this answer. A string is sent as a web page, as a broken proxy does. */
     failNext: (operation: Operation, answer: { status?: number; body?: Row | string } = {}) =>
       failures.set(operation, () => {

@@ -25,7 +25,7 @@ export function createInMemoryListingRecords(stored: Record<number, string[]>) {
       return rows.get(id) ?? [];
     },
     async remove(urls) {
-      for (const [id, own] of rows) if (own.some((url) => urls.includes(url))) run("files", id);
+      for (const [id, own] of Object.entries(stored)) if (own.some((url) => urls.includes(url))) run("files", Number(id));
       urls.forEach((url) => present.delete(url));
     },
   };
