@@ -44,9 +44,9 @@ export const INITIAL_STATE: InventoryState = {
 export function inventoryReducer(state: InventoryState, action: InventoryAction): InventoryState {
   switch (action.type) {
     case "loadStarted":
-      return { ...state, loading: true, selection: NOTHING_SELECTED };
+      return { ...state, loading: true, loadError: null, selection: NOTHING_SELECTED };
     case "loaded":
-      return { ...state, ...action.page, loading: false };
+      return { ...state, ...action.page, loading: false, loadError: null };
     case "loadFailed":
       return { ...state, loading: false, loadError: action.message };
 

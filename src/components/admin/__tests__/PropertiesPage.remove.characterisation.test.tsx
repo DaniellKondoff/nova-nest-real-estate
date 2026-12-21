@@ -151,13 +151,13 @@ describe("Имоти – deleting one listing", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Грешка при изтриване на имота");
   });
 
-  it("quirk: shows the browser's English message when the answer isn't JSON", async () => {
+  it("has its own message when the answer isn't JSON", async () => {
     const { user, backend } = await openPropertiesPage({ listings: THREE });
     backend.failNext("delete", { status: 502, body: "<html>Bad gateway</html>" });
 
     await deleteListing(user, "Втора");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/is not valid JSON/);
+    expect((await screen.findByRole("alert")).textContent).toBe("Грешка при изтриване на имота");
   });
 });
 
@@ -377,14 +377,14 @@ describe("Имоти – deleting the selected listings", () => {
     await expectSuccess("Успешно изтрити 4 имота");
   });
 
-  it("quirk: shows the browser's English message when the answer isn't JSON", async () => {
+  it("has its own message when the answer isn't JSON", async () => {
     const { user, backend } = await openPropertiesPage({ listings: THREE });
     backend.failNext("bulk", { status: 502, body: "<html>Bad gateway</html>" });
     await select(user, "Първа");
 
     await deleteSelected(user);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/is not valid JSON/);
+    expect((await screen.findByRole("alert")).textContent).toBe("Грешка при изтриване на имотите");
   });
 
   it("says when the list can't be loaded again", async () => {

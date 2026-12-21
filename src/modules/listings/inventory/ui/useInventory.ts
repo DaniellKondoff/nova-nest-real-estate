@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { useAdminToast } from "@/components/admin/AdminToast";
 import { categoryOptions, supabaseListingReader } from "@/modules/listings/inventory/adapters/browser";
 import { httpListingRemover } from "@/modules/listings/inventory/adapters/http/http-listing-remover";
@@ -38,23 +38,37 @@ export function useInventory({ reader, remover, categories: categorySource } = B
     categorySource.list().then(setCategories, (error) => console.error("Failed to load the categories:", error));
   }, [categorySource]);
 
-  const load = useCallback(async () => {
+  // Only the answer to the latest request counts; an older one can come later.
+  const latestRequest = useRef(0);
+  const abandonRequest = useCallback(() => void latestRequest.current++, []);
+
+  /** Loads the list without hiding the one that is shown. */
+  const refresh = useCallback(async () => {
+    const request = ++latestRequest.current;
+    const isOutdated = () => request !== latestRequest.current;
     try {
       const page = await reader.find(query);
+      if (isOutdated()) return;
       const lastPage = Math.max(1, pageCount(page.total));
       // The page can be gone, for example because its last listing was deleted.
       if (query.page > lastPage) correctPage(lastPage);
       else dispatch({ type: "loaded", page });
     } catch (error) {
+      if (isOutdated()) return;
       console.error("Failed to load the listings:", error);
       dispatch({ type: "loadFailed", message: (error as Error).message });
     }
   }, [reader, query, correctPage]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     dispatch({ type: "loadStarted" });
-    void load();
-  }, [load]);
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    load();
+    return abandonRequest;
+  }, [load, abandonRequest]);
 
   async function confirmRemove() {
     if (!pendingDelete) return;
@@ -69,7 +83,7 @@ export function useInventory({ reader, remover, categories: categorySource } = B
     }
     dispatch({ type: "removed", ids: [id] });
     toast.success(INVENTORY_MESSAGES.removed);
-    await load();
+    await refresh();
   }
 
   async function confirmRemoveSelected() {
@@ -85,7 +99,7 @@ export function useInventory({ reader, remover, categories: categorySource } = B
       dispatch({ type: "bulkFailed" });
       return toast.error((error as Error).message);
     }
-    await load();
+    await refresh();
   }
 
   return {
@@ -93,6 +107,7 @@ export function useInventory({ reader, remover, categories: categorySource } = B
     query,
     categories,
     changeQuery,
+    reload: load,
     select: (selection: Selection) => dispatch({ type: "selectionChanged", selection }),
     clearSelection: () => dispatch({ type: "selectionChanged", selection: NOTHING_SELECTED }),
     askToRemove: (id: number) => dispatch({ type: "deleteAsked", id }),

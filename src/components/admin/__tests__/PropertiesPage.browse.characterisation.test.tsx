@@ -163,14 +163,31 @@ describe("Имоти – the list", () => {
     expect(thumbnailOf("Без снимки")).toContain("/images/logo.png");
   });
 
-  it("replaces the page with a message when the list can't be loaded", async () => {
+  it("says under the filters when the list can't be loaded, and tries again", async () => {
     const backend = installAdminListingsBackend({ listings: [listing(1, "Къща с двор")] });
     backend.failNext("list");
-    renderPage();
-
+    const { user } = renderPage();
     expect(await screen.findByRole("alert")).toHaveTextContent(LOAD_ERROR);
-    expect(heading()).not.toBeInTheDocument();
-    expect(listedTitles()).toEqual([]);
+    expect(heading()).toBeInTheDocument();
+    expect(searchBox()).toBeInTheDocument();
+    expect(screen.queryByText("Няма добавени имоти")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Опитай отново" }));
+
+    await expectListed(["Къща с двор"]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("recovers from a failed load with another filter", async () => {
+    const backend = installAdminListingsBackend({ listings: [listing(1, "Къща с двор")] });
+    backend.failNext("list");
+    const { user } = renderPage();
+    await screen.findByRole("alert");
+
+    await chooseStatus(user, "Налични");
+
+    await expectListed(["Къща с двор"]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("says that there are no listings yet, and offers to add one", async () => {
@@ -300,31 +317,18 @@ describe("Имоти – search", () => {
     await expectListed(["Къща с двор"]);
   });
 
-  it("quirk: reads % and _ as wildcards", async () => {
-    await openPropertiesPage({ listings });
+  it.each(["ул. Бор, 3", "(до парка)", "50% идеална", 'клуб "Берое"', "А_1", "C:\\"])(
+    "takes punctuation literally (%s)",
+    async (text) => {
+      await openPropertiesPage({
+        listings: [listing(1, "Къща с двор"), listing(2, `Имот ${text} в центъра`), listing(3, "Имот ул. Бор А1 50 идеална")],
+      });
 
-    await searchFor("Къ_а%двор");
+      await searchFor(text);
 
-    await expectListed(["Къща с двор"]);
-  });
-
-  it("quirk: a comma replaces the whole page with an error", async () => {
-    await openPropertiesPage({ listings });
-
-    await searchFor("ул. Славянска, 3");
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(LOAD_ERROR);
-    expect(heading()).not.toBeInTheDocument();
-    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-  });
-
-  it("quirk: a closing bracket cuts the search off and leaves out the address", async () => {
-    await openPropertiesPage({ listings });
-
-    await searchFor("двор) в центъра");
-
-    await expectListed(["Къща с двор"]);
-  });
+      await expectListed([`Имот ${text} в центъра`]);
+    }
+  );
 
   it("says when nothing matches, and offers to clear the search and the filters", async () => {
     const { user, address } = await openPropertiesPage({ listings });
@@ -481,7 +485,7 @@ describe("Имоти – filters", () => {
     expect(pageSummary()).toBe("Показани 1-3 от 3");
   });
 
-  it("quirk: an older answer that arrives late replaces the newer one", async () => {
+  it("ignores an older answer that arrives late", async () => {
     const { user } = await openPropertiesPage({ listings });
     const release = holdRequests("get", LIST_URL, { once: true });
     await chooseStatus(user, "Продадени");
@@ -489,7 +493,8 @@ describe("Имоти – filters", () => {
     await expectListed(["Къща, налична", "Апартамент, наличен"]);
 
     release();
+    await passTime(100);
 
-    await expectListed(["Апартамент, продаден"]);
+    expect(listedTitles()).toEqual(["Къща, налична", "Апартамент, наличен"]);
   });
 });

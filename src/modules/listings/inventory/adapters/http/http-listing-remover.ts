@@ -3,17 +3,27 @@ import { INVENTORY_MESSAGES } from "@/modules/listings/inventory/domain";
 import { propertyGateway } from "@/modules/listings/property";
 import { ListingError } from "@/modules/listings/shared/domain";
 
-export const httpListingRemover: ListingRemover = {
-  remove: (id) => propertyGateway.remove(id),
+/** Without a connection, or with an answer that isn't JSON, the browser's English error gives way to `message`. */
+async function orSay<Result>(message: string, work: Promise<Result>): Promise<Result> {
+  try {
+    return await work;
+  } catch (error) {
+    throw error instanceof ListingError ? error : new ListingError("unavailable", message, { cause: error });
+  }
+}
 
-  async removeMany(ids) {
-    const response = await fetch("/api/admin/properties/bulk-delete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ propertyIds: ids }),
-    });
-    const { error, message, deleted, failed } = await response.json();
-    if (!response.ok) throw new ListingError("unavailable", error || INVENTORY_MESSAGES.removeManyFailed);
-    return { message: message || INVENTORY_MESSAGES.removedMany(deleted), isComplete: !failed };
-  },
+async function removeMany(ids: readonly number[]) {
+  const response = await fetch("/api/admin/properties/bulk-delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ propertyIds: ids }),
+  });
+  const { error, message, deleted, failed } = await response.json();
+  if (!response.ok) throw new ListingError("unavailable", error || INVENTORY_MESSAGES.removeManyFailed);
+  return { message: message || INVENTORY_MESSAGES.removedMany(deleted), isComplete: !failed };
+}
+
+export const httpListingRemover: ListingRemover = {
+  remove: (id) => orSay(INVENTORY_MESSAGES.removeFailed, propertyGateway.remove(id)),
+  removeMany: (ids) => orSay(INVENTORY_MESSAGES.removeManyFailed, removeMany(ids)),
 };

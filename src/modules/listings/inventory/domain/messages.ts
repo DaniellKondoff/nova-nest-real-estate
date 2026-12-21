@@ -8,7 +8,8 @@ export const INVENTORY_MESSAGES = {
   removeManyTitle: "Изтриване на имоти",
   removeManyQuestion: (count: number) =>
     `Сигурни ли сте, че искате да изтриете ${count} имота? Те ще бъдат изтрити завинаги, заедно със снимките им.`,
-  /** When the server refuses without saying why. */
+  /** When the server doesn't say why. */
+  removeFailed: "Грешка при изтриване на имота",
   removeManyFailed: "Грешка при изтриване на имотите",
   removedMany: (count: number) => `Успешно изтрити ${count} имота`,
   removedSome: (count: number, requested: number) => `Изтрити ${count} от ${requested} имота`,

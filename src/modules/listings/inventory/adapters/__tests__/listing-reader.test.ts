@@ -45,6 +45,15 @@ function describeListingReaderContract(name: string, setUp: (stored: Stored[]) =
       expect(await find({ search: "няма" })).toEqual({ ids: [], total: 0 });
     });
 
+    it.each([",", "(", ")", '"', "\\", "%", "_", "*", ', "5%_\\)'])("searches for %s literally", async (text) => {
+      const { reader } = setUp([
+        { ...STORED[0], id: 1, title: `А${text}Б` },
+        { ...STORED[0], id: 2, title: "АБ" },
+      ]);
+
+      expect((await find({ search: `А${text}Б` }, reader)).ids).toEqual([1]);
+    });
+
     it("filters by category and status, also together", async () => {
       expect(await find({ categoryId: 2 })).toEqual({ ids: [1], total: 1 });
       expect(await find({ status: "sold" })).toEqual({ ids: [25, 20, 15, 10, 5], total: 5 });

@@ -30,12 +30,12 @@ describe("loading", () => {
     expect(after(SELECTED, { type: "loadStarted" })).toEqual({ ...LOADED, loading: true });
   });
 
-  it("remembers why loading failed", () => {
-    expect(after(INITIAL_STATE, { type: "loadFailed", message: "Няма база" })).toEqual({
-      ...INITIAL_STATE,
-      loading: false,
-      loadError: "Няма база",
-    });
+  it("remembers why loading failed, until it tries again or succeeds", () => {
+    const failed = after(INITIAL_STATE, { type: "loadFailed", message: "Няма база" });
+    expect(failed).toEqual({ ...INITIAL_STATE, loading: false, loadError: "Няма база" });
+
+    expect(after(failed, { type: "loadStarted" })).toEqual(INITIAL_STATE);
+    expect(after(failed, { type: "loaded", page: PAGE })).toEqual(LOADED);
   });
 });
 

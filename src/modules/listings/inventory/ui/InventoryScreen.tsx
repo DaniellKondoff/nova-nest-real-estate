@@ -28,8 +28,6 @@ function InventoryPage() {
   const inventory = useInventory();
   const addListing = () => router.push("/admin/properties/create");
 
-  if (inventory.loadError) return <LoadError message={inventory.loadError} />;
-
   return (
     <div>
       <InventoryHeading />
@@ -44,15 +42,11 @@ function InventoryPage() {
         onDelete={inventory.askToRemoveSelected}
         onClear={inventory.clearSelection}
       />
-      {inventory.loading ? (
-        <Loading />
-      ) : (
-        <Results
-          inventory={inventory}
-          onAdd={addListing}
-          onEdit={(id) => router.push(`/admin/properties/${id}/edit`)}
-        />
-      )}
+      <Results
+        inventory={inventory}
+        onAdd={addListing}
+        onEdit={(id) => router.push(`/admin/properties/${id}/edit`)}
+      />
       <RemoveDialogs inventory={inventory} />
     </div>
   );
@@ -65,7 +59,9 @@ interface ResultsProps {
 }
 
 function Results({ inventory, onAdd, onEdit }: ResultsProps) {
-  const { items, total, query, changeQuery } = inventory;
+  const { items, total, query, changeQuery, loading, loadError } = inventory;
+  if (loading) return <Loading />;
+  if (loadError) return <LoadError message={loadError} onRetry={inventory.reload} />;
   return (
     <>
       {items.length === 0 ? (

@@ -7,6 +7,7 @@ import {
   createInMemoryListingRemover,
   storedListing,
 } from "@/modules/listings/inventory/adapters/in-memory";
+import type { ListingPage, ListingReader } from "@/modules/listings/inventory/application";
 import { EMPTY_QUERY } from "@/modules/listings/inventory/domain";
 import { createRecordingRouter } from "@/test/next-router";
 import { useInventory } from "../useInventory";
@@ -63,6 +64,47 @@ describe("loading", () => {
     await loaded();
 
     expect(result.current.loadError).toBe("Грешка при зареждане на имотите");
+    act(() => result.current.reload());
+    expect(result.current).toMatchObject({ loading: true, loadError: null });
+    await loaded();
+    expect(result.current).toMatchObject({ loadError: null, total: 1 });
+  });
+
+  /** Answers wait until the test gives them, in any order. */
+  function setUpSlow(params = "") {
+    const answers: ((answer: ListingPage | Error) => void)[] = [];
+    const reader: ListingReader = {
+      find: () =>
+        new Promise((resolve, reject) =>
+          answers.push((answer) => (answer instanceof Error ? reject(answer) : resolve(answer)))
+        ),
+    };
+    const ports = { reader, remover: createInMemoryListingRemover().remover, categories: { list: async () => [] } };
+    const { Wrapper, address } = createRecordingRouter(`/admin/properties/${params}`);
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(Wrapper, null, createElement(AdminToastProvider, null, children));
+    const { result, unmount } = renderHook(() => useInventory(ports), { wrapper });
+    const answer = (request: number, what: ListingPage | Error) => act(async () => answers[request](what));
+    return { result, unmount, answer, address };
+  }
+
+  it("ignores the answer, or the failure, of an older request", async () => {
+    const { result, answer } = setUpSlow();
+    act(() => result.current.changeQuery({ search: "2" }));
+    act(() => result.current.changeQuery({ search: "23" }));
+    await answer(2, { items: [storedListing(23)], total: 1 });
+    await answer(0, { items: [storedListing(1), storedListing(2)], total: 2 });
+    await answer(1, new Error("Няма база"));
+
+    expect(result.current).toMatchObject({ total: 1, loading: false, loadError: null });
+  });
+
+  it("doesn't pull the admin back once the page is left", async () => {
+    const { unmount, answer, address } = setUpSlow("?page=9");
+    unmount();
+    await answer(0, { items: [], total: 1 });
+
+    expect(address()).toBe("/admin/properties/?page=9");
   });
 });
 

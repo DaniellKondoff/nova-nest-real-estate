@@ -80,12 +80,16 @@ describe("HTTP listing remover", () => {
     expect(await remover.removeMany([1])).toEqual({ message: "Успешно изтрити 4 имота", isComplete: true });
   });
 
-  it("quirk: rejects with the parser's message when the answer isn't JSON", async () => {
+  it("has its own messages when the answer isn't JSON, and keeps the cause for the log", async () => {
     const { remover, backend } = setUpHttp();
     backend.failNext("bulk", { status: 502, body: "<html></html>" });
-    await expect(remover.removeMany([1])).rejects.toThrow(/is not valid JSON/);
+    await expect(remover.removeMany([1])).rejects.toMatchObject({
+      kind: "unavailable",
+      message: "Грешка при изтриване на имотите",
+      cause: { name: "SyntaxError" },
+    });
     backend.failNext("delete", { status: 502, body: "<html></html>" });
 
-    await expect(remover.remove(1)).rejects.toThrow(/is not valid JSON/);
+    await expect(remover.remove(1)).rejects.toMatchObject({ message: "Грешка при изтриване на имота" });
   });
 });

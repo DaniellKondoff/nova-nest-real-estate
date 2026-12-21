@@ -19,12 +19,22 @@ const COLUMNS = `
 /** What Supabase answers when the range starts after the last row, without saying how many there are. */
 const PAST_THE_LAST_ROW = "PGRST103";
 
+/**
+ * "Contains this text", as a value inside `or=(…)`. In LIKE a backslash takes %, _ and \ literally. PostgREST turns
+ * every * into %, with no way around it, so * becomes "any one character", which finds it too. The quotes keep
+ * commas and brackets in the value, and take a backslash before " and \.
+ */
+function containing(search: string): string {
+  const pattern = `%${search.replace(/[\\%_]/g, "\\$&").replace(/\*/g, "_")}%`;
+  return `"${pattern.replace(/[\\"]/g, "\\$&")}"`;
+}
+
 function select({ search, categoryId, status, page }: ListingQuery) {
   let query = getBrowserClient()
     .from("properties")
     .select(COLUMNS, { count: "exact" })
     .order("created_at", { ascending: false });
-  if (search) query = query.or(`title_bg.ilike.%${search}%,address_bg.ilike.%${search}%`);
+  if (search) query = query.or(`title_bg.ilike.${containing(search)},address_bg.ilike.${containing(search)}`);
   if (categoryId !== null) query = query.eq("category_id", categoryId);
   if (status) query = query.eq("status", status);
   const { from, to } = rowRange(page);
