@@ -267,7 +267,7 @@ describe("Имоти – deleting the selected listings", () => {
   });
 
   it("deletes them, loads the same page of the list again and says so for 5 seconds", async () => {
-    const { user, backend } = await openPropertiesPage({ listings: manyListings(45), photos: [photoOf(45, 1)] });
+    const { user, backend } = await openPropertiesPage({ listings: manyListings(24), photos: [photoOf(24, 1)] });
     await select(user, "Обява 1", "Обява 2", "Обява 3");
 
     await deleteSelected(user);
@@ -275,36 +275,49 @@ describe("Имоти – deleting the selected listings", () => {
     await expectGreenBox("Успешно изтрити 3 имота");
     await dialogClosed();
     expect(listedTitles()).toEqual(positions(4, 23));
-    expect(pageSummary()).toBe("Показани 1-20 от 42");
+    expect(pageSummary()).toBe("Показани 1-20 от 21");
     expect(selectionText()).toBeUndefined();
-    expect(backend.titles()).toHaveLength(42);
-    expect(backend.photosOf(45)).toEqual([]);
+    expect(backend.titles()).toHaveLength(21);
+    expect(backend.photosOf(24)).toEqual([]);
     await passTime(4500);
     await expectGreenBox("Успешно изтрити 3 имота");
     await passTime(600);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("keeps the search, the filters and the page", async () => {
+  it("keeps the search and the page", async () => {
     const { user } = await openPropertiesPage({
-      listings: manyListings(50, (position) => ({
-        status: position % 2 ? "sold" : "available",
-        category_id: position <= 46 ? 1 : 2,
-        address_bg: position === 1 ? "Лозенец" : "Център",
-      })),
+      listings: manyListings(24, (position) => ({ address_bg: position === 1 ? "Лозенец" : "Център" })),
     });
-    await chooseStatus(user, "Продадени");
-    await chooseCategory(user, "Апартамент");
     await searchFor("център");
     await listLoaded();
     await goToPage(user, "Page 2");
-    await expectListed(["Обява 43", "Обява 45"]);
-    await select(user, "Обява 43");
+    await expectListed(["Обява 22", "Обява 23", "Обява 24"]);
+    await select(user, "Обява 23");
 
     await deleteSelected(user);
 
-    await expectListed(["Обява 45"]);
-    expect(pageSummary()).toBe("Показани 21-21 от 21");
+    await expectListed(["Обява 22", "Обява 24"]);
+    expect(pageSummary()).toBe("Показани 21-22 от 22");
+  });
+
+  it("keeps the filters", async () => {
+    const { user } = await openPropertiesPage({
+      listings: [
+        listing(1, "Продадена къща", { category_id: 2, status: "sold" }),
+        listing(2, "Нов апартамент", { category_id: 1, status: "available" }),
+        listing(3, "Продаден апартамент", { category_id: 1, status: "sold" }),
+        listing(4, "Стар апартамент", { category_id: 1, status: "sold" }),
+      ],
+    });
+    await chooseStatus(user, "Продадени");
+    await chooseCategory(user, "Апартамент");
+    await expectListed(["Стар апартамент", "Продаден апартамент"]);
+    await select(user, "Стар апартамент");
+
+    await deleteSelected(user);
+
+    await expectListed(["Продаден апартамент"]);
   });
 
   it("can't be cancelled while it runs", async () => {

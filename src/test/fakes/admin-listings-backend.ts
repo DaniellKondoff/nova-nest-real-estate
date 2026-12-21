@@ -251,8 +251,8 @@ export const listing = (id: number, title: string, values: Partial<StoredPropert
 export const photoOf = (listingId: number, id: number, values: Partial<StoredPhoto> = {}) =>
   photo({ id, property_id: listingId, url: `${PUBLIC_FILES}${listingId}/photo-${id}.jpg`, ...values });
 
-/** `count` listings that show as "Обява 1", "Обява 2"… from top to bottom. */
+/** `count` listings that show as "Обява 1", "Обява 2"… from top to bottom, stored the other way round. */
 export const manyListings = (count: number, values: (position: number) => Partial<StoredProperty> = () => ({})) =>
-  Array.from({ length: count }, (_, index) => listing(count - index, `Обява ${index + 1}`, values(index + 1)));
+  Array.from({ length: count }, (_, index) => listing(count - index, `Обява ${index + 1}`, values(index + 1))).reverse();
 export const positions = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, index) => `Обява ${from + index}`);
