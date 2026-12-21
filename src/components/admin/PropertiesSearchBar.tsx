@@ -3,36 +3,23 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Plus } from "lucide-react";
-import { STATUS_FILTERS, type CategoryOption, type ListingQuery } from "@/modules/listings/inventory";
+import { STATUS_FILTERS, useDebouncedValue, type CategoryOption, type ListingQuery } from "@/modules/listings/inventory";
 
 interface PropertiesSearchBarProps {
   categories: readonly CategoryOption[];
-  /** Called 300 ms after the last change. */
-  onSearch: (search: string) => void;
-  onCategoryFilter: (categoryId: ListingQuery["categoryId"]) => void;
-  onStatusFilter: (status: ListingQuery["status"]) => void;
+  onChange: (change: Partial<ListingQuery>) => void;
 }
+
+const SEARCH_DELAY_MS = 300;
 
 const SELECT =
   "block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm";
 
-export default function PropertiesSearchBar({
-  categories,
-  onSearch,
-  onCategoryFilter,
-  onStatusFilter,
-}: PropertiesSearchBarProps) {
+export default function PropertiesSearchBar({ categories, onChange }: PropertiesSearchBarProps) {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
-
-  // Debounce search input
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      onSearch(searchTerm);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [searchTerm, onSearch]);
+  const search = useDebouncedValue(searchTerm, SEARCH_DELAY_MS);
+  useEffect(() => onChange({ search }), [search, onChange]);
 
   return (
     <div className="bg-white p-4 rounded-lg border border-gray-200 mb-4">
@@ -53,7 +40,7 @@ export default function PropertiesSearchBar({
 
         <div className="w-full md:w-48">
           <select
-            onChange={(e) => onCategoryFilter(e.target.value ? Number(e.target.value) : null)}
+            onChange={(e) => onChange({ categoryId: e.target.value ? Number(e.target.value) : null })}
             aria-label="Категория"
             className={SELECT}
           >
@@ -68,7 +55,7 @@ export default function PropertiesSearchBar({
 
         <div className="w-full md:w-48">
           <select
-            onChange={(e) => onStatusFilter((e.target.value || null) as ListingQuery["status"])}
+            onChange={(e) => onChange({ status: (e.target.value || null) as ListingQuery["status"] })}
             aria-label="Статус"
             className={SELECT}
           >

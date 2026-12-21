@@ -113,6 +113,19 @@
         "src/modules/listings/inventory/index.ts",
         "src/modules/listings/inventory/application/inventory-state.ts"
       ]
+    },
+    "IN5": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:17:40.317Z",
+      "base": "dafa0cb",
+      "score": 92.1,
+      "mutated": [
+        "src/app/admin/properties/page.tsx",
+        "src/components/admin/PropertiesSearchBar.tsx",
+        "src/modules/listings/inventory/index.ts",
+        "src/modules/listings/inventory/ui/useDebouncedValue.ts",
+        "src/modules/listings/inventory/ui/useInventory.ts"
+      ]
     }
   }
 }

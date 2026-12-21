@@ -1,88 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import PropertiesTable from "@/components/admin/PropertiesTable";
 import PropertiesSearchBar from "@/components/admin/PropertiesSearchBar";
 import AdminPagination from "@/components/admin/AdminPagination";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
-import { useAdminToast } from "@/components/admin/AdminToast";
 import {
-  INITIAL_STATE,
   INVENTORY_MESSAGES,
   NOTHING_SELECTED,
   PAGE_SIZE,
-  categoryOptions,
-  inventoryReducer,
-  listingReader,
-  listingRemover,
   pageCount,
-  type CategoryOption,
+  useInventory,
 } from "@/modules/listings/inventory";
 
 export default function PropertiesListPage() {
   const router = useRouter();
-  const toast = useAdminToast();
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [state, dispatch] = useReducer(inventoryReducer, INITIAL_STATE);
-  const { query, selection, pendingDelete, banner } = state;
+  const inventory = useInventory();
+  const { query, selection, pendingDelete, banner, loadError } = inventory;
 
-  useEffect(() => {
-    categoryOptions.list().then(setCategories, (error) => console.error("Error fetching categories:", error));
-  }, []);
-
-  useEffect(() => {
-    dispatch({ type: "loadStarted" });
-    listingReader.find(query).then(
-      (page) => dispatch({ type: "loaded", page }),
-      (error) => {
-        console.error("Error fetching properties:", error);
-        dispatch({ type: "loadFailed", message: error.message });
-      }
-    );
-  }, [query]);
-
-  // The green box stays for 5 seconds
-  useEffect(() => {
-    if (!banner) return;
-    const timer = setTimeout(() => dispatch({ type: "bannerExpired" }), 5000);
-    return () => clearTimeout(timer);
-  }, [banner]);
-
-  const changeSearch = useCallback((search: string) => dispatch({ type: "queryChanged", change: { search } }), []);
-
-  const confirmDelete = async () => {
-    const { id } = pendingDelete!;
-    dispatch({ type: "deleteStarted" });
-    try {
-      await listingRemover.remove(id);
-      dispatch({ type: "deleted", id });
-    } catch (error) {
-      console.error("Error deleting property:", error);
-      dispatch({ type: "deleteFailed" });
-      toast.error((error as Error).message);
-    }
-  };
-
-  const confirmBulkDelete = async () => {
-    dispatch({ type: "bulkStarted" });
-    try {
-      const { message } = await listingRemover.removeMany(selection);
-      // When the list can't be loaded again, the old one stays.
-      const page = await listingReader.find(query).catch(() => undefined);
-      dispatch({ type: "bulkDeleted", message, page });
-    } catch (error) {
-      console.error("Error bulk deleting properties:", error);
-      dispatch({ type: "bulkFailed" });
-      toast.error((error as Error).message);
-    }
-  };
-
-  if (state.loadError) {
+  if (loadError) {
     return (
       <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-6">
-        <p className="text-red-800">{state.loadError}</p>
+        <p className="text-red-800">{loadError}</p>
       </div>
     );
   }
@@ -95,12 +35,7 @@ export default function PropertiesListPage() {
         <p className="mt-2 text-gray-600">Управление на имоти и обяви</p>
       </div>
 
-      <PropertiesSearchBar
-        onSearch={changeSearch}
-        onCategoryFilter={(categoryId) => dispatch({ type: "queryChanged", change: { categoryId } })}
-        onStatusFilter={(status) => dispatch({ type: "queryChanged", change: { status } })}
-        categories={categories}
-      />
+      <PropertiesSearchBar categories={inventory.categories} onChange={inventory.changeQuery} />
 
       {/* Success Message */}
       {banner && (
@@ -115,14 +50,14 @@ export default function PropertiesListPage() {
           <div className="flex items-center gap-4">
             <span className="text-sm font-medium text-blue-900">{INVENTORY_MESSAGES.selected(selection.length)}</span>
             <button
-              onClick={() => dispatch({ type: "bulkAsked" })}
+              onClick={inventory.askToRemoveSelected}
               className="inline-flex items-center px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors"
             >
               Изтрий избраните
             </button>
           </div>
           <button
-            onClick={() => dispatch({ type: "selectionChanged", selection: NOTHING_SELECTED })}
+            onClick={() => inventory.select(NOTHING_SELECTED)}
             className="inline-flex items-center px-3 py-1.5 bg-gray-500 text-white text-sm font-medium rounded-md hover:bg-gray-600 transition-colors"
           >
             Отмени избора
@@ -131,7 +66,7 @@ export default function PropertiesListPage() {
       )}
 
       {/* Loading State */}
-      {state.loading ? (
+      {inventory.loading ? (
         <div role="status" className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
           <span className="ml-3 text-gray-600">Зареждане...</span>
@@ -139,19 +74,19 @@ export default function PropertiesListPage() {
       ) : (
         <>
           <PropertiesTable
-            listings={state.items}
+            listings={inventory.items}
             selection={selection}
-            onSelect={(selection) => dispatch({ type: "selectionChanged", selection })}
+            onSelect={inventory.select}
             onEdit={(id) => router.push(`/admin/properties/${id}/edit`)}
-            onDelete={(id) => dispatch({ type: "deleteAsked", id })}
+            onDelete={inventory.askToRemove}
             onAdd={() => router.push("/admin/properties/new/edit")}
           />
 
           <AdminPagination
             currentPage={query.page}
-            totalPages={pageCount(state.total)}
-            totalResults={state.total}
-            onPageChange={(page) => dispatch({ type: "queryChanged", change: { page } })}
+            totalPages={pageCount(inventory.total)}
+            totalResults={inventory.total}
+            onPageChange={(page) => inventory.changeQuery({ page })}
             itemsPerPage={PAGE_SIZE}
           />
         </>
@@ -161,18 +96,18 @@ export default function PropertiesListPage() {
       <DeleteConfirmModal
         isOpen={pendingDelete !== null}
         propertyTitle={pendingDelete?.title ?? ""}
-        onConfirm={confirmDelete}
-        onCancel={() => dispatch({ type: "deleteCancelled" })}
-        loading={state.deleting}
+        onConfirm={inventory.confirmRemove}
+        onCancel={inventory.cancelRemove}
+        loading={inventory.deleting}
       />
 
       {/* Bulk Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={state.bulkConfirmOpen}
+        isOpen={inventory.bulkConfirmOpen}
         propertyTitle={INVENTORY_MESSAGES.howMany(selection.length)}
-        onConfirm={confirmBulkDelete}
-        onCancel={() => dispatch({ type: "bulkCancelled" })}
-        loading={state.bulkDeleting}
+        onConfirm={inventory.confirmRemoveSelected}
+        onCancel={inventory.cancelRemoveSelected}
+        loading={inventory.bulkDeleting}
         isBulk={true}
       />
     </div>
