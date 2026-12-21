@@ -69,6 +69,28 @@
         "src/modules/listings/photos/server.ts",
         "src/modules/listings/photos/adapters/storage/storage-photo-files.ts"
       ]
+    },
+    "IN1": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:08:19.262Z",
+      "base": "dece03b",
+      "score": 92.9,
+      "mutated": [
+        "src/app/admin/properties/page.tsx",
+        "src/components/admin/PropertiesSearchBar.tsx",
+        "src/components/admin/PropertiesTable.tsx",
+        "src/modules/listings/property/domain/property.ts",
+        "src/modules/listings/shared/domain/index.ts",
+        "src/modules/listings/inventory/domain/formatting.ts",
+        "src/modules/listings/inventory/domain/index.ts",
+        "src/modules/listings/inventory/domain/listing-query.ts",
+        "src/modules/listings/inventory/domain/listing-summary.ts",
+        "src/modules/listings/inventory/domain/messages.ts",
+        "src/modules/listings/inventory/domain/selection.ts",
+        "src/modules/listings/inventory/domain/status-labels.ts",
+        "src/modules/listings/inventory/index.ts",
+        "src/modules/listings/shared/domain/listing-status.ts"
+      ]
     }
   }
 }

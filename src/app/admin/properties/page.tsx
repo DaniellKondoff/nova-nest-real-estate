@@ -10,40 +10,62 @@ import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 import { useAdminToast } from "@/components/admin/AdminToast";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { getAllPropertyCategories } from "@/lib/queries/categories";
-import type { PropertyWithDetails } from "@/types/property";
+import {
+  INVENTORY_MESSAGES,
+  NOTHING_SELECTED,
+  PAGE_SIZE,
+  pageCount,
+  rowRange,
+  thumbnailOf,
+  type ListingSummary,
+  type Selection,
+} from "@/modules/listings/inventory";
 import type { PropertyCategory } from "@/types/property";
 
-const ITEMS_PER_PAGE = 20;
+const LIST_COLUMNS = `
+  *,
+  category:property_categories(*),
+  neighborhood:neighborhoods(*),
+  images:property_images(id, url, is_primary, sort_order)
+`;
+
+const toSummary = (item: any): ListingSummary => ({
+  id: item.id,
+  title: item.title_bg,
+  priceEur: item.price_eur,
+  priceBgn: item.price_bgn,
+  status: item.status,
+  viewCount: item.view_count,
+  categoryName: item.category?.name_bg ?? null,
+  neighborhoodName: item.neighborhood?.name_bg ?? null,
+  thumbnailUrl: thumbnailOf(item.images),
+});
 
 export default function PropertiesListPage() {
   const router = useRouter();
-  const [properties, setProperties] = useState<PropertyWithDetails[]>([]);
+  const [listings, setListings] = useState<ListingSummary[]>([]);
   const [categories, setCategories] = useState<PropertyCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Search and filter state
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [totalResults, setTotalResults] = useState(0);
-  
+
   // Delete modal state
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [propertyToDelete, setPropertyToDelete] = useState<{ id: string; title: string } | null>(null);
+  const [listingToDelete, setListingToDelete] = useState<ListingSummary | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  
+
   // Bulk delete modal state
   const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
-  
-  // Selection state
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  
-  // Success/error messages
+
+  const [selection, setSelection] = useState<Selection>(NOTHING_SELECTED);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const toast = useAdminToast();
 
@@ -60,134 +82,72 @@ export default function PropertiesListPage() {
     fetchCategories();
   }, []);
 
-  // Fetch properties
+  const queryListings = () => {
+    let query = getBrowserClient()
+      .from("properties")
+      .select(LIST_COLUMNS, { count: "exact" })
+      .order("created_at", { ascending: false });
+    if (searchTerm) query = query.or(`title_bg.ilike.%${searchTerm}%,address_bg.ilike.%${searchTerm}%`);
+    if (categoryFilter) query = query.eq("category_id", parseInt(categoryFilter));
+    if (statusFilter) query = query.eq("status", statusFilter as ListingSummary["status"]);
+    const { from, to } = rowRange(currentPage);
+    return query.range(from, to);
+  };
+
+  // Fetch listings
   useEffect(() => {
-    const fetchProperties = async () => {
+    const fetchListings = async () => {
       setIsLoading(true);
       setError(null);
 
       try {
-        const supabase = getBrowserClient();
-        
-        // Build query
-        let query = supabase
-          .from("properties")
-          .select(`
-            *,
-            category:property_categories(*),
-            neighborhood:neighborhoods(*),
-            images:property_images(id, url, is_primary, sort_order)
-          `, { count: 'exact' })
-          .order("created_at", { ascending: false });
-
-        // Apply search filter
-        if (searchTerm) {
-          query = query.or(`title_bg.ilike.%${searchTerm}%,address_bg.ilike.%${searchTerm}%`);
-        }
-
-        // Apply category filter
-        if (categoryFilter) {
-          query = query.eq("category_id", parseInt(categoryFilter));
-        }
-
-        // Apply status filter
-        if (statusFilter) {
-          query = query.eq("status", statusFilter as any);
-        }
-
-        // Apply pagination
-        const from = (currentPage - 1) * ITEMS_PER_PAGE;
-        const to = from + ITEMS_PER_PAGE - 1;
-        query = query.range(from, to);
-
-        const { data, error: fetchError, count } = await query;
-
+        const { data, error: fetchError, count } = await queryListings();
         if (fetchError) throw fetchError;
-
-        // Transform data to PropertyWithDetails format
-        const transformedData: PropertyWithDetails[] = (data || []).map((item: any) => ({
-          property: item,
-          category: item.category,
-          neighborhood: item.neighborhood,
-          images: item.images || [],
-        }));
-
-        setProperties(transformedData);
+        setListings(data.map(toSummary));
         setTotalResults(count || 0);
       } catch (err) {
         console.error("Error fetching properties:", err);
-        setError("Грешка при зареждане на имотите");
+        setError(INVENTORY_MESSAGES.loadFailed);
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchProperties();
+    fetchListings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- queryListings reads only these
   }, [searchTerm, categoryFilter, statusFilter, currentPage]);
 
   // Clear selection when filters/page change
   useEffect(() => {
-    setSelectedIds([]);
+    setSelection(NOTHING_SELECTED);
   }, [searchTerm, categoryFilter, statusFilter, currentPage]);
 
-  const handleEdit = (id: string) => {
-    router.push(`/admin/properties/${id}/edit`);
-  };
-
-  const handleDelete = (id: string) => {
-    const property = properties.find((p) => p.property.id.toString() === id);
-    if (property) {
-      setPropertyToDelete({
-        id,
-        title: property.property.title_bg,
-      });
-      setDeleteModalOpen(true);
-    }
-  };
-
   const confirmDelete = async () => {
-    if (!propertyToDelete) return;
+    if (!listingToDelete) return;
 
     setIsDeleting(true);
     try {
-      const response = await fetch(`/api/admin/properties/${propertyToDelete.id}`, {
+      const response = await fetch(`/api/admin/properties/${listingToDelete.id}`, {
         method: "DELETE",
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || "Грешка при изтриване на имота");
+        throw new Error(errorData.error || INVENTORY_MESSAGES.removeFailed);
       }
 
-      // Refresh properties list
-      setProperties((prev) =>
-        prev.filter((p) => p.property.id.toString() !== propertyToDelete.id)
-      );
+      setListings((prev) => prev.filter(({ id }) => id !== listingToDelete.id));
       setTotalResults((prev) => prev - 1);
-      setDeleteModalOpen(false);
-      setPropertyToDelete(null);
+      setListingToDelete(null);
     } catch (err) {
       console.error("Error deleting property:", err);
-      toast.error(err instanceof Error ? err.message : "Грешка при изтриване на имота");
+      toast.error((err as Error).message);
     } finally {
       setIsDeleting(false);
     }
   };
 
-  const totalPages = Math.ceil(totalResults / ITEMS_PER_PAGE);
-
-  const handleClearSelection = () => {
-    setSelectedIds([]);
-  };
-
-  const handleBulkDelete = () => {
-    if (selectedIds.length === 0) return;
-    setBulkDeleteModalOpen(true);
-  };
-
   const confirmBulkDelete = async () => {
-    if (selectedIds.length === 0) return;
-
     setIsBulkDeleting(true);
     try {
       const response = await fetch("/api/admin/properties/bulk-delete", {
@@ -195,74 +155,32 @@ export default function PropertiesListPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ propertyIds: selectedIds }),
+        body: JSON.stringify({ propertyIds: selection }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || "Грешка при изтриване на имотите");
+        throw new Error(data.error || INVENTORY_MESSAGES.removeManyFailed);
       }
 
-      // Show success message
-      setSuccessMessage(data.message || `Успешно изтрити ${data.deleted} имота`);
+      setSuccessMessage(data.message || INVENTORY_MESSAGES.removedMany(data.deleted));
 
-      // Refresh properties list
-      const supabase = getBrowserClient();
-      let query = supabase
-        .from("properties")
-        .select(
-          `
-          *,
-          category:property_categories(*),
-          neighborhood:neighborhoods(*),
-          images:property_images(*)
-        `,
-          { count: "exact" }
-        )
-        .order("created_at", { ascending: false });
-
-      // Reapply filters
-      if (searchTerm) {
-        query = query.or(
-          `title_bg.ilike.%${searchTerm}%,address_bg.ilike.%${searchTerm}%`
-        );
-      }
-      if (categoryFilter) {
-        query = query.eq("category_id", parseInt(categoryFilter));
-      }
-      if (statusFilter) {
-        query = query.eq("status", statusFilter as any);
-      }
-
-      const from = (currentPage - 1) * ITEMS_PER_PAGE;
-      const to = from + ITEMS_PER_PAGE - 1;
-      query = query.range(from, to);
-
-      const { data: refreshedData, count } = await query;
-
+      // Refresh the list; when that fails, the old one stays
+      const { data: refreshedData, count } = await queryListings();
       if (refreshedData) {
-        const transformedData: PropertyWithDetails[] = refreshedData.map(
-          (item: any) => ({
-            property: item,
-            category: item.category,
-            neighborhood: item.neighborhood,
-            images: item.images || [],
-          })
-        );
-        setProperties(transformedData);
+        setListings(refreshedData.map(toSummary));
         setTotalResults(count || 0);
       }
 
-      // Clear selection
-      setSelectedIds([]);
+      setSelection(NOTHING_SELECTED);
       setBulkDeleteModalOpen(false);
 
       // Clear success message after 5 seconds
       setTimeout(() => setSuccessMessage(null), 5000);
     } catch (err) {
       console.error("Error bulk deleting properties:", err);
-      toast.error(err instanceof Error ? err.message : "Грешка при изтриване на имотите");
+      toast.error((err as Error).message);
     } finally {
       setIsBulkDeleting(false);
     }
@@ -300,21 +218,19 @@ export default function PropertiesListPage() {
       )}
 
       {/* Bulk Actions Bar */}
-      {selectedIds.length > 0 && (
+      {selection.length > 0 && (
         <div className="bg-blue-100 border border-blue-200 rounded-lg p-4 mb-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <span className="text-sm font-medium text-blue-900">
-              Избрани {selectedIds.length} имота
-            </span>
+            <span className="text-sm font-medium text-blue-900">{INVENTORY_MESSAGES.selected(selection.length)}</span>
             <button
-              onClick={handleBulkDelete}
+              onClick={() => setBulkDeleteModalOpen(true)}
               className="inline-flex items-center px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors"
             >
               Изтрий избраните
             </button>
           </div>
           <button
-            onClick={handleClearSelection}
+            onClick={() => setSelection(NOTHING_SELECTED)}
             className="inline-flex items-center px-3 py-1.5 bg-gray-500 text-white text-sm font-medium rounded-md hover:bg-gray-600 transition-colors"
           >
             Отмени избора
@@ -332,42 +248,38 @@ export default function PropertiesListPage() {
         <>
           {/* Properties Table */}
           <PropertiesTable
-            properties={properties}
-            selectedIds={selectedIds}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onSelect={setSelectedIds}
+            listings={listings}
+            selection={selection}
+            onSelect={setSelection}
+            onEdit={(id) => router.push(`/admin/properties/${id}/edit`)}
+            onDelete={(id) => setListingToDelete(listings.find((listing) => listing.id === id) ?? null)}
+            onAdd={() => router.push("/admin/properties/new/edit")}
           />
 
           {/* Pagination */}
-          {totalResults > 0 && (
-            <AdminPagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              totalResults={totalResults}
-              onPageChange={setCurrentPage}
-              itemsPerPage={ITEMS_PER_PAGE}
-            />
-          )}
+          <AdminPagination
+            currentPage={currentPage}
+            totalPages={pageCount(totalResults)}
+            totalResults={totalResults}
+            onPageChange={setCurrentPage}
+            itemsPerPage={PAGE_SIZE}
+          />
         </>
       )}
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={deleteModalOpen}
-        propertyTitle={propertyToDelete?.title || ""}
+        isOpen={listingToDelete !== null}
+        propertyTitle={listingToDelete?.title || ""}
         onConfirm={confirmDelete}
-        onCancel={() => {
-          setDeleteModalOpen(false);
-          setPropertyToDelete(null);
-        }}
+        onCancel={() => setListingToDelete(null)}
         loading={isDeleting}
       />
 
       {/* Bulk Delete Confirmation Modal */}
       <DeleteConfirmModal
         isOpen={bulkDeleteModalOpen}
-        propertyTitle={`${selectedIds.length} имота`}
+        propertyTitle={INVENTORY_MESSAGES.howMany(selection.length)}
         onConfirm={confirmBulkDelete}
         onCancel={() => setBulkDeleteModalOpen(false)}
         loading={isBulkDeleting}
@@ -376,4 +288,3 @@ export default function PropertiesListPage() {
     </div>
   );
 }
-

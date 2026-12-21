@@ -1,5 +1,7 @@
+import type { ListingStatus } from "@/modules/listings/shared/domain";
+
+export type { ListingStatus };
 export type OperationType = "sale" | "rent";
-export type ListingStatus = "available" | "under_offer" | "sold" | "rented" | "archived";
 
 /** What the form needs from a stored property, with its column names. */
 export interface Property {

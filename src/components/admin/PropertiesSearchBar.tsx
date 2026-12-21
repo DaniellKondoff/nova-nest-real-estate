@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Plus } from "lucide-react";
+import { STATUS_FILTERS } from "@/modules/listings/inventory";
 import type { PropertyCategory } from "@/types/property";
 
 interface PropertiesSearchBarProps {
@@ -86,11 +87,11 @@ export default function PropertiesSearchBar({
             className="block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
           >
             <option value="">Всички</option>
-            <option value="available">Налични</option>
-            <option value="under_offer">В процес</option>
-            <option value="sold">Продадени</option>
-            <option value="rented">Отдадени</option>
-            <option value="archived">Архивирани</option>
+            {STATUS_FILTERS.map(({ status, label }) => (
+              <option key={status} value={status}>
+                {label}
+              </option>
+            ))}
           </select>
         </div>
 
