@@ -348,11 +348,13 @@ The admin form behind "Добави нов имот" and "Редактирай �
 
 **How a save flows**: `PropertyForm` → `usePropertySubmit` → `submitListing` → `propertyGateway` (the record), `photoStorage` (files, from the browser straight to Storage), `photoGateway` (photo rows) → route handlers (inline auth) → services.
 
-**How the list flows**: `InventoryScreen` → `useInventory` → `inventoryReducer` (all of the screen's state) + `supabaseListingReader` (reads in the browser with the admin's session) and `httpListingRemover` → route handlers (inline auth) → `makeInventoryService` → `removeOne` / `removeMany`, which put the property repository and the photo files together.
+**How the list flows**: `InventoryScreen` → `useInventory` → `useInventoryQuery` (search, filters and page, kept in the address: `?q=&category=&status=&page=`) + `inventoryReducer` (the rest of the screen's state) + `supabaseListingReader` (reads in the browser with the admin's session) and `httpListingRemover` → route handlers (inline auth) → `makeInventoryService` → `removeOne` / `removeMany`, which put the property repository and the photo files together.
 
 `inventory/adapters/browser/` holds the adapters that use the browser's Supabase client, so `ui/` may import them; `adapters/supabase/` stays server only. `inventory/index.ts` exports only `InventoryScreen` and types: the page that re-exports it is a server file.
 
-**Tests**: `renderWithRouter()` (`src/test/next-router.tsx`) renders components that use `useRouter()`. `describePhotoGatewayContract()` and `describePropertyGatewayContract()` run against both the HTTP and the in-memory gateways. Repositories run against `src/test/fakes/properties-database.ts`. The mutation gate covers this module by default.
+A removal deletes the row before the photo files: a failure may leave files behind (logged), never a listing without its photos. After any deletion the list is loaded again, and a page that no longer exists gives way to the last one. The search text goes through `containing()`, which escapes it for PostgREST's `or=(…)`; don't build that filter by hand.
+
+**Tests**: `renderWithRouter()` (`src/test/next-router.tsx`) renders components that use `useRouter()`; with a `start` address it also drives `useSearchParams()` and the back button. `describePhotoGatewayContract()` and `describePropertyGatewayContract()` run against both the HTTP and the in-memory gateways. Repositories run against `src/test/fakes/properties-database.ts`. The mutation gate covers this module by default.
 
 **Rules**: the form and the API share one schema, `createPropertySchema(currentYear)`, built from `PROPERTY_RULES` and `layoutFields()` in `property/domain/`. The legacy handlers in `src/app/api/properties/*` still use `AdminPropertySchema` from `src/lib/validations.ts`.
 
