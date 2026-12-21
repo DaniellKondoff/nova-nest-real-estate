@@ -55,6 +55,35 @@ describe("Supabase property repository", () => {
       cause: { code: "PGRST116" },
     });
   });
+
+  it("knows whether a property exists; a failed lookup counts as no", async () => {
+    const { database, repository } = setUp();
+    expect([await repository.exists(7), await repository.exists(99)]).toEqual([true, false]);
+    database.failNext("read properties");
+
+    expect(await repository.exists(7)).toBe(false);
+  });
+
+  it("deletes only that property, and doesn't mind one that isn't there", async () => {
+    const database = installPropertiesDatabase({ properties: [{ id: 7 }, { id: 8 }] });
+    const repository = createSupabasePropertyRepository(database.client);
+    await repository.delete(7);
+    await repository.delete(99);
+
+    expect(database.rows("properties")).toEqual([{ id: 8 }]);
+  });
+
+  it("rejects with the admin's message when the property can't be deleted", async () => {
+    const { database, repository } = setUp();
+    database.failNext("delete properties");
+
+    await expect(repository.delete(7)).rejects.toMatchObject({
+      kind: "unavailable",
+      message: "Грешка при изтриване на имот",
+      cause: { message: "db down" },
+    });
+    expect(database.rows("properties")).toHaveLength(1);
+  });
 });
 
 describe("Supabase feature links", () => {

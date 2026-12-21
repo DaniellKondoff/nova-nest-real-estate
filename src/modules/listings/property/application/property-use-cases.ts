@@ -2,7 +2,7 @@ import type { PublicPages } from "@/modules/listings/shared/application/ports.se
 import type { FeatureLinks, PropertyInput, PropertyRepository, SearchIndex } from "./ports.server";
 
 interface PropertyUseCasesConfig {
-  properties: PropertyRepository;
+  properties: Pick<PropertyRepository, "insert" | "update">;
   features: FeatureLinks;
   searchIndex: SearchIndex;
   pages: PublicPages;
