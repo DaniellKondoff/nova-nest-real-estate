@@ -17,12 +17,26 @@ Without timeouts. The gate is 80 %.
 | IN6 | table, row, badge, toolbar | 67 | 4 | 6 | 0 | **87 %** |
 | IN7 | the screen and its parts | 91 | 5 | 3 | 0 | **91.9 %** |
 | IN8 | removal rules, request and answer | 123 | 0 | 5 | 0 | **96 %** |
+| IW1 | all of `src/modules/listings/` | 1424 | 0 | 72 | 7 | **94.7 %** |
 
 What is left over in I4:
 
 - **Not reachable here (6):** defaults that are always given, and the messages for an error that isn't an `Error`.
 - **No difference anyone can see (15):** checks that repeat an earlier one (nothing selected, no listing to delete), an empty filter as "" or as nothing, a search for nothing, a view count of 0 with or without its own rule, the content type the fake doesn't read, and the log line of a failed category load.
 - **Not tested (1):** the photos after a bulk delete. IN2 removes that second copy of the query.
+
+## Lines
+
+| | Before | After |
+| --- | --- | --- |
+| `src/app/admin/properties/page.tsx` | 379 | 1 |
+| `PropertiesTable.tsx` | 256 | deleted (table 83, row 82, badge 18) |
+| `PropertiesSearchBar.tsx` | 106 | deleted (toolbar 80) |
+| `api/admin/properties/[id]/route.ts`, `PUT` and `DELETE` | 161 | 87 |
+| `api/admin/properties/bulk-delete/route.ts` | 135 | 46 |
+| `src/modules/listings/inventory/` without tests | 0 | 1129 in 37 files, the longest 114 |
+
+After IW1, before the behaviour fixes.
 
 ## Decisions during the refactoring
 

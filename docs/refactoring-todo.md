@@ -24,8 +24,10 @@ Near-identical list / create / edit / delete screens. Extract a generic `AdminEn
 _Done on 2026-12-20, as the `src/modules/listings/` module: [plan](3-property-form-refactoring-plan.md). The text above is the original idea._
 
 ### 3. Slim down the admin properties page
-- [ ] `src/app/admin/properties/page.tsx` (379 lines, 17 `useState`, 4 `any`, highest admin fan-out)
+- [x] `src/app/admin/properties/page.tsx` (379 lines, 17 `useState`, 4 `any`, highest admin fan-out)
   - Move filter/selection/pagination state into a reducer or URL search params.
+
+_Done on 2026-12-21, as the `inventory` context of `src/modules/listings/`: [plan](4-admin-properties-refactoring-plan.md). The text above is the original idea._
 
 ### 4. CRM typing and size
 - [ ] `src/lib/queries/crm.ts` (497 lines, 28 `any`, used by 10 files) – add the CRM tables to `database.generated.ts` (regenerate types) to drop the `as any` cast pattern.
