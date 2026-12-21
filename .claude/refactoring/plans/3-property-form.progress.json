@@ -1,0 +1,406 @@
+{
+  "version": 1,
+  "active": null,
+  "steps": {
+    "L0.1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T14:31:11.603Z",
+      "base": "e7d7983"
+    },
+    "L0.2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T14:31:34.144Z",
+      "base": "e7d7983"
+    },
+    "L0.3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T14:31:56.986Z",
+      "base": "e7d7983"
+    },
+    "L1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.823Z",
+      "base": "1d1cafe"
+    },
+    "L2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.824Z",
+      "base": "1d1cafe"
+    },
+    "L3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.824Z",
+      "base": "1d1cafe"
+    },
+    "L4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:42:15.824Z",
+      "base": "1d1cafe",
+      "score": 85.8,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx:1-565",
+        "src/components/admin/PropertyForm.tsx:574-599",
+        "src/components/admin/PropertyForm.tsx:608-633",
+        "src/components/admin/PropertyForm.tsx:642-667",
+        "src/components/admin/PropertyForm.tsx:676-701",
+        "src/components/admin/PropertyForm.tsx:710-735",
+        "src/components/admin/PropertyForm.tsx:744-882",
+        "src/components/admin/ImageUpload.tsx",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    "PH1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:47:21.212Z",
+      "base": "a1de47c",
+      "score": 83.5,
+      "mutated": [
+        "src/components/admin/ImageUpload.tsx",
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/photos/domain/gallery-draft.ts",
+        "src/modules/listings/photos/domain/index.ts",
+        "src/modules/listings/photos/domain/photo-records.ts",
+        "src/modules/listings/photos/domain/photo-rules.ts",
+        "src/modules/listings/photos/domain/photo.ts",
+        "src/modules/listings/photos/index.ts",
+        "src/modules/listings/shared/domain/index.ts",
+        "src/modules/listings/shared/domain/listing-error.ts"
+      ]
+    },
+    "PH2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:48:03.091Z",
+      "base": "25ffd3a"
+    },
+    "PH3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:52:23.334Z",
+      "base": "13c167e",
+      "score": 84.1,
+      "mutated": [
+        "src/components/admin/ImageUpload.tsx",
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/photos/index.ts",
+        "src/modules/listings/photos/ui/useGalleryDraft.ts"
+      ]
+    },
+    "PH4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:53:44.630Z",
+      "base": "85cdbe3",
+      "score": 85.5,
+      "mutated": [
+        "src/components/admin/ImageUpload.tsx",
+        "src/modules/listings/photos/index.ts",
+        "src/modules/listings/photos/ui/DropZone.tsx",
+        "src/modules/listings/photos/ui/ExistingPhotos.tsx",
+        "src/modules/listings/photos/ui/NewPhotos.tsx",
+        "src/modules/listings/photos/ui/PhotoTile.tsx",
+        "src/modules/listings/photos/ui/PhotosField.tsx"
+      ]
+    },
+    "PH5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:54:21.111Z",
+      "base": "007aa72",
+      "score": 92.7,
+      "mutated": [
+        "src/modules/listings/photos/adapters/in-memory/index.ts",
+        "src/modules/listings/photos/adapters/in-memory/in-memory-photo-repository.ts",
+        "src/modules/listings/photos/adapters/next/photo-bodies.ts",
+        "src/modules/listings/photos/application/photo-use-cases.ts",
+        "src/modules/listings/photos/application/ports.server.ts",
+        "src/modules/listings/shared/adapters/next/index.ts",
+        "src/modules/listings/shared/adapters/next/next-public-pages.ts",
+        "src/modules/listings/shared/adapters/next/parse-property-id.ts",
+        "src/modules/listings/shared/adapters/next/responses.ts",
+        "src/modules/listings/shared/application/ports.server.ts"
+      ]
+    },
+    "PH6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:54:42.846Z",
+      "base": "5b4e795",
+      "dbChecked": false
+    },
+    "PH7": {
+      "status": "done",
+      "finishedAt": "2026-12-20T15:57:05.152Z",
+      "base": "6e23fb8",
+      "score": 91.4,
+      "mutated": [
+        "src/modules/listings/photos/**",
+        "src/modules/listings/shared/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    "PR1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:00:47.725Z",
+      "base": "957b400",
+      "score": 91.1,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/property/adapters/form/property-form-schema.ts",
+        "src/modules/listings/property/domain/index.ts",
+        "src/modules/listings/property/domain/layout.ts",
+        "src/modules/listings/property/domain/plot.ts",
+        "src/modules/listings/property/domain/property-draft.ts",
+        "src/modules/listings/property/domain/property-rules.ts",
+        "src/modules/listings/property/domain/property.ts",
+        "src/modules/listings/property/index.ts"
+      ]
+    },
+    "PR2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:03:21.990Z",
+      "base": "92b9a0d",
+      "score": 93.1,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/property/domain/index.ts",
+        "src/modules/listings/property/domain/feature-groups.ts"
+      ]
+    },
+    "PR3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:03:44.795Z",
+      "base": "a4aba6a"
+    },
+    "PR4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:04:23.299Z",
+      "base": "d68c16c",
+      "score": 91.3,
+      "mutated": [
+        "src/modules/listings/property/adapters/next/property-schemas.ts",
+        "src/modules/listings/property/application/ports.server.ts",
+        "src/modules/listings/property/application/property-use-cases.ts"
+      ]
+    },
+    "PR5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:04:46.265Z",
+      "base": "725e202",
+      "dbChecked": false
+    },
+    "PR6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:07:02.749Z",
+      "base": "a4b4a02",
+      "score": 93.7,
+      "mutated": [
+        "src/modules/listings/property/**",
+        "src/modules/listings/shared/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    "E1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:09:17.669Z",
+      "base": "ca06307",
+      "score": 93.3,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/application/index.ts",
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/editor/index.ts"
+      ]
+    },
+    "E2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:11:25.535Z",
+      "base": "4b7a5d9",
+      "score": 94,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/usePropertyForm.ts",
+        "src/modules/listings/editor/ui/usePropertySubmit.ts"
+      ]
+    },
+    "E3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:13:01.469Z",
+      "base": "2702ee9",
+      "score": 93.1,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/fields/Field.tsx",
+        "src/modules/listings/editor/ui/fields/FormSection.tsx",
+        "src/modules/listings/editor/ui/fields/RadioGroup.tsx",
+        "src/modules/listings/editor/ui/fields/index.ts",
+        "src/modules/listings/editor/ui/fields/inputs.tsx",
+        "src/modules/listings/editor/ui/sections/BasicInfoSection.tsx",
+        "src/modules/listings/editor/ui/sections/DetailsSection.tsx",
+        "src/modules/listings/editor/ui/sections/LocationSection.tsx"
+      ]
+    },
+    "E4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:14:06.246Z",
+      "base": "db8d9b2",
+      "score": 97.5,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/sections/FeaturesSection.tsx",
+        "src/modules/listings/editor/ui/sections/PhotosSection.tsx",
+        "src/modules/listings/editor/ui/sections/SubmitBar.tsx"
+      ]
+    },
+    "E5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:14:59.721Z",
+      "base": "fdfdc73",
+      "score": 100,
+      "mutated": [
+        "src/components/admin/PropertyForm.tsx",
+        "src/modules/listings/editor/index.ts",
+        "src/modules/listings/editor/ui/PropertyForm.tsx"
+      ]
+    },
+    "E6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:17:04.195Z",
+      "base": "62251a6",
+      "score": 95.5,
+      "mutated": [
+        "src/modules/listings/editor/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    "LW1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:23:02.437Z",
+      "base": "5620f5c",
+      "score": 94.4,
+      "mutated": [
+        "src/modules/listings/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
+    },
+    "LW2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:23:25.047Z",
+      "base": "1b784d7"
+    },
+    "LX1": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:25:49.287Z",
+      "base": "1d8aa6d",
+      "score": 96.8,
+      "mutated": [
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/editor/ui/PropertyForm.tsx",
+        "src/modules/listings/editor/ui/sections/DetailsSection.tsx",
+        "src/modules/listings/editor/ui/usePropertyForm.ts",
+        "src/modules/listings/editor/ui/usePropertySubmit.ts",
+        "src/modules/listings/property/adapters/http/http-property-gateway.ts",
+        "src/modules/listings/property/adapters/in-memory/in-memory-property-gateway.ts",
+        "src/modules/listings/property/adapters/next/property-schemas.ts",
+        "src/modules/listings/property/application/ports.server.ts",
+        "src/modules/listings/property/application/property-gateway.ts",
+        "src/modules/listings/property/domain/layout.ts",
+        "src/modules/listings/property/domain/property-draft.ts",
+        "src/modules/listings/property/domain/property-rules.ts",
+        "src/modules/listings/property/index.ts",
+        "src/modules/listings/property/adapters/schema/property-schema.ts"
+      ],
+      "dbChecked": false
+    },
+    "LX2": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:26:54.771Z",
+      "base": "81b6b98",
+      "score": 100,
+      "mutated": [
+        "src/modules/listings/property/domain/property-draft.ts"
+      ]
+    },
+    "LX3": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:28:21.813Z",
+      "base": "d965dce",
+      "score": 94.8,
+      "mutated": [
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/property/adapters/http/http-property-gateway.ts",
+        "src/modules/listings/property/adapters/in-memory/in-memory-property-gateway.ts",
+        "src/modules/listings/property/application/property-gateway.ts"
+      ],
+      "dbChecked": false
+    },
+    "LX4": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:30:09.879Z",
+      "base": "c03f5ef",
+      "score": 92.9,
+      "mutated": [
+        "src/modules/listings/editor/application/submit-listing.ts",
+        "src/modules/listings/photos/adapters/in-memory/in-memory-photo-repository.ts",
+        "src/modules/listings/photos/adapters/next/make-photo-service.ts",
+        "src/modules/listings/photos/adapters/supabase/supabase-photo-repository.ts",
+        "src/modules/listings/photos/application/photo-use-cases.ts",
+        "src/modules/listings/photos/application/ports.server.ts",
+        "src/modules/listings/photos/domain/gallery-draft.ts",
+        "src/modules/listings/photos/domain/index.ts",
+        "src/modules/listings/photos/domain/photo-records.ts",
+        "src/modules/listings/photos/ui/useGalleryDraft.ts",
+        "src/modules/listings/photos/domain/primary-photo.ts"
+      ],
+      "dbChecked": false
+    },
+    "LX5": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:31:19.282Z",
+      "base": "ff79664",
+      "score": 97.6,
+      "mutated": [
+        "src/modules/listings/editor/ui/PropertyForm.tsx",
+        "src/modules/listings/editor/ui/usePropertyForm.ts",
+        "src/modules/listings/property/domain/plot.ts"
+      ]
+    },
+    "LX6": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:32:35.466Z",
+      "base": "027197a",
+      "score": 97,
+      "mutated": [
+        "src/modules/catalogue/features/index.ts",
+        "src/modules/listings/editor/ui/sections/FeaturesSection.tsx",
+        "src/modules/listings/property/domain/feature-groups.ts"
+      ]
+    },
+    "LX7": {
+      "status": "done",
+      "finishedAt": "2026-12-20T16:37:11.018Z",
+      "base": "05d5a8a",
+      "score": 87.1,
+      "mutated": [
+        "src/lib/storage.ts",
+        "src/modules/listings/editor/ui/PropertyForm.tsx",
+        "src/modules/listings/editor/ui/fields/RadioGroup.tsx",
+        "src/modules/listings/editor/ui/fields/inputs.tsx",
+        "src/modules/listings/editor/ui/sections/FeaturesSection.tsx",
+        "src/modules/listings/editor/ui/sections/SubmitBar.tsx",
+        "src/modules/listings/editor/ui/usePropertySubmit.ts",
+        "src/modules/listings/photos/adapters/storage/supabase-photo-storage.ts",
+        "src/modules/listings/photos/ui/DropZone.tsx",
+        "src/modules/listings/photos/ui/PhotoTile.tsx"
+      ]
+    }
+  }
+}

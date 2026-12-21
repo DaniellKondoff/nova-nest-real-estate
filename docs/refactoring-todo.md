@@ -16,10 +16,12 @@ _Done on 2026-12-20, as the `src/modules/catalogue/` module instead of one gener
 Near-identical list / create / edit / delete screens. Extract a generic `AdminEntityManager` (columns + form fields + endpoint as config) and keep only entity-specific fields per screen. Expected saving: ~1,000 lines.
 
 ### 2. Split `PropertyForm`
-- [ ] `src/components/admin/PropertyForm.tsx` (881 lines, one component)
+- [x] `src/components/admin/PropertyForm.tsx` (881 lines, one component)
   - Inline `PropertyFormSchema` (line ~21) duplicates validation that belongs in `src/lib/validations.ts`.
   - `handleFormSubmit` (~130 lines) mixes property save, image upload/delete and feature linking. Split into helpers / a `usePropertySubmit` hook.
   - Break the form into sections (basics, location, details, features, images).
+
+_Done on 2026-12-20, as the `src/modules/listings/` module: [plan](3-property-form-refactoring-plan.md). The text above is the original idea._
 
 ### 3. Slim down the admin properties page
 - [ ] `src/app/admin/properties/page.tsx` (379 lines, 17 `useState`, 4 `any`, highest admin fan-out)

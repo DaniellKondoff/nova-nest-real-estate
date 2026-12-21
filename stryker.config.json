@@ -11,8 +11,9 @@
   "coverageAnalysis": "perTest",
   "mutate": [
     "src/modules/catalogue/**/*.{ts,tsx}",
-    "!src/modules/catalogue/**/__tests__/**",
-    "!src/modules/catalogue/**/*.test.{ts,tsx}"
+    "src/modules/listings/**/*.{ts,tsx}",
+    "!src/modules/**/__tests__/**",
+    "!src/modules/**/*.test.{ts,tsx}"
   ],
   "reporters": ["clear-text", "progress", "html"],
   "htmlReporter": {

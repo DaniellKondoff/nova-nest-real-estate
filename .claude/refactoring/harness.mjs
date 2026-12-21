@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Step tracker for docs/2-admin-managers-refactoring-plan.md.
+// Step tracker for docs/2-admin-managers-refactoring-plan.md (steps.json) and for every plan in plans/.
+// A step id belongs to exactly one plan; one step is active per working tree, whichever plan it is from.
 //
 //   node .claude/refactoring/harness.mjs status            where the plan stands, what's next
 //   node .claude/refactoring/harness.mjs start <id>        start the next step (or a range in one group: C1..C4)
@@ -14,19 +15,17 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import {
-  CONTEXTS,
   HARNESS_CMD,
-  PROGRESS_REL,
   PROJECT_DIR,
   SAFETY_NET,
   activeSteps,
+  architectureViolations,
   changedFiles,
   fingerprint,
   git,
   isCharacterisation,
   isDone,
-  loadProgress,
-  loadSteps,
+  loadAllPlans,
   matchesAny,
   mayChangeSafetyNet,
   nextPendingStep,
@@ -34,11 +33,18 @@ import {
 } from "./lib.mjs";
 
 const IGNORED_WHEN_CLEAN = [".claude/settings.local.json"];
-const steps = loadSteps();
-const progress = loadProgress();
 const [cmd, ...args] = process.argv.slice(2);
 const now = () => new Date().toISOString();
-const byId = (id) => steps.find((s) => s.id.toLowerCase() === String(id).toLowerCase());
+const findStep = (list, id) => list.find((s) => s.id.toLowerCase() === String(id).toLowerCase());
+
+// The plan this command is about: the one that owns the step id, else the one with an active step, else the first open one.
+const { all: plans, active: activePlan } = loadAllPlans();
+const planOf = (id) => plans.find((p) => findStep(p.steps, id));
+const named = cmd === "start" || cmd === "record" ? planOf(String(args[0] ?? "").split("..")[0]) : null;
+const { plan, steps, progress } = named || activePlan || plans.find((p) => nextPendingStep(p.progress, p.steps)) || plans[0];
+const byId = (id) => findStep(steps, id);
+const save = () => saveProgress(progress, plan);
+const PROGRESS_NAME = plan.builtIn ? ".claude/refactoring/progress.json" : `.claude/refactoring/plans/${plan.name}.progress.json`;
 
 function fail(msg) {
   console.error(`✗ ${msg}`);
@@ -50,18 +56,29 @@ function humanOnly(what) {
     fail(`"${what}" is for Daniel only. Ask him to run it in his own terminal: ${HARNESS_CMD} ${process.argv.slice(2).join(" ")}`);
 }
 
-const baselineOf = (ctx) => steps.find((s) => s.context === ctx && s.kind === "baseline");
+const baselineOf = (ctx) => (plan.baseline ? byId(plan.baseline[ctx]) : steps.find((s) => s.context === ctx && s.kind === "baseline"));
 
 // ---------- status ----------
 
+const BUILT_IN_PHASES = { F: "Phase 1 Features", C: "Phase 2 Categories", N: "Phase 3 Neighborhoods", W: "Phase 4 Wrap-up", X: "After the refactor" };
+const phaseOf = (p, step) =>
+  p.builtIn ? (step.id.startsWith("0") ? "Phase 0" : BUILT_IN_PHASES[step.id[0]]) : p.phases?.[step.id.replace(/[\d.]+$/, "")] ?? "";
+
 function status() {
+  plans.forEach((p, i) => {
+    if (i) console.log("");
+    planStatus(p);
+  });
+}
+
+function planStatus({ plan, steps, progress }) {
   const active = activeSteps(progress, steps);
   const next = nextPendingStep(progress, steps);
   const pendingDb = steps.filter((s) => s.db && isDone(progress, s.id) && !progress.steps[s.id]?.dbChecked);
   const lines = [];
   let phase = "";
   for (const s of steps) {
-    const ph = s.id.startsWith("0") ? "Phase 0" : { F: "Phase 1 Features", C: "Phase 2 Categories", N: "Phase 3 Neighborhoods", W: "Phase 4 Wrap-up", X: "After the refactor" }[s.id[0]];
+    const ph = phaseOf(plan, s);
     if (ph !== phase) lines.push(`\n${(phase = ph)}`);
     const rec = progress.steps[s.id];
     const mark = active.includes(s) ? "▶" : rec?.status === "done" ? "✓" : "·";
@@ -74,7 +91,7 @@ function status() {
     }
     lines.push(`  ${mark} ${s.id.padEnd(4)} ${s.title}${flags ? ` [${flags}]` : ""}${note}`);
   }
-  console.log(`Plan: docs/2-admin-managers-refactoring-plan.md${lines.join("\n")}\n`);
+  console.log(`Plan: ${plan.builtIn ? "docs/2-admin-managers-refactoring-plan.md" : plan.plan}${lines.join("\n")}\n`);
   if (active.length) {
     const g = progress.active.gate || {};
     const fp = fingerprint();
@@ -95,7 +112,7 @@ const needsMutation = (active) => active.some((s) => s.mutation);
 
 function start(spec) {
   if (!spec) fail(`Which step? Next is ${nextPendingStep(progress, steps)?.id}.`);
-  if (progress.active) fail(`Step ${progress.active.ids.join(", ")} is still active. Finish it (${HARNESS_CMD} finish) or ask Daniel to abort it.`);
+  if (activePlan) fail(`Step ${activePlan.progress.active.ids.join(", ")} is still active. Finish it (${HARNESS_CMD} finish) or ask Daniel to abort it.`);
 
   const [fromId, toId] = spec.split("..");
   const from = byId(fromId);
@@ -112,13 +129,15 @@ function start(spec) {
   if (next.id !== from.id) fail(`Steps run in plan order. The next step is ${next.id} (${next.title}), not ${from.id}.`);
 
   // DB steps need Daniel's manual check before anything after them starts.
-  const unchecked = steps.filter((s) => s.db && s.index < from.index && !progress.steps[s.id]?.dbChecked);
+  // (A plan may collect those checks and ask for all of them before one later step: "dbChecksBefore".)
+  const checksDue = !plan.dbChecksBefore || from.index >= byId(plan.dbChecksBefore).index;
+  const unchecked = checksDue ? steps.filter((s) => s.db && s.index < from.index && !progress.steps[s.id]?.dbChecked) : [];
   if (unchecked.length)
     fail(`${unchecked.map((s) => s.id).join(", ")} still needs Daniel's manual check against Supabase. He confirms it with: ${HARNESS_CMD} record ${unchecked[0].id} --db-checked`);
 
   // Refactoring a context needs its characterisation gate: the baseline passed at ≥ 80 %.
   for (const s of range) {
-    if (isCharacterisation(s) || !CONTEXTS.includes(s.context)) continue;
+    if (isCharacterisation(s) || !plan.contexts.includes(s.context)) continue;
     const base = baselineOf(s.context);
     const rec = progress.steps[base.id];
     if (!rec || rec.status !== "done") fail(`${s.id} refactors ${s.context}, but its characterisation gate ${base.id} isn't done.`);
@@ -135,7 +154,7 @@ function start(spec) {
     );
 
   progress.active = { ids: range.map((s) => s.id), startedAt: now(), head: git(["rev-parse", "--short", "HEAD"]).trim(), gate: {} };
-  saveProgress(progress);
+  save();
   console.log(`▶ Started ${range.map((s) => `${s.id} ${s.title}`).join(", ")} on ${progress.active.head}.`);
   console.log(`  Edits allowed in the refactor scope: ${allowedGlobs(range).join(", ")}`);
   console.log(`  When done: ${HARNESS_CMD} gate, then ${HARNESS_CMD} finish.`);
@@ -171,6 +190,7 @@ async function gate(flags) {
       const touched = changedFiles().filter((f) => matchesAny(f.path, SAFETY_NET));
       if (touched.length) problems.push(`Characterisation tests or fakes changed in a refactor step: ${touched.map((f) => f.path).join(", ")}`);
     }
+    if (!plan.builtIn) problems.push(...changeProblems(active));
     console.log("Running npm test, type-check and lint …");
     const results = await Promise.all(["npm test", "npm run type-check", "npm run lint"].map(run));
     for (const r of results) {
@@ -218,11 +238,28 @@ async function gate(flags) {
   }
 
   // Record against the fingerprint taken before the run (a change during the run makes it stale).
-  saveProgress(progress);
+  save();
   const g = progress.active.gate;
   const passed = (!doChecks || g.checks?.ok) && (!doMutation || g.mutation?.ok);
   console.log(passed ? `\nGate passed for ${progress.active.ids.join(", ")}.${pendingParts(active).length ? ` Still to run: ${pendingParts(active).join(", ")}.` : ` Next: ${HARNESS_CMD} finish`}` : "\nGate not passed. Fix the cause and run the gate again.");
   process.exit(passed ? 0 : 1);
+}
+
+/** The edit hook's rules once more on what changed, for work done where the hook doesn't look (another worktree, the shell). */
+function changeProblems(active) {
+  const allowed = allowedGlobs(active);
+  return changedFiles().flatMap(({ path: rel }) => {
+    const found = matchesAny(rel, plan.scope) && !matchesAny(rel, allowed) ? [`${rel} is outside step ${active.map((s) => s.id).join(", ")}`] : [];
+    const abs = path.join(PROJECT_DIR, rel);
+    if (!rel.startsWith("src/") || !existsSync(abs)) return found;
+    let before = "";
+    try {
+      before = git(["show", `HEAD:${rel}`]);
+    } catch {
+      /* new file */
+    }
+    return [...found, ...architectureViolations(rel, readFileSync(abs, "utf8"), before).map((problem) => `${rel}: ${problem}`)];
+  });
 }
 
 function pendingParts(active) {
@@ -292,9 +329,9 @@ function finish() {
     };
   const ids = progress.active.ids;
   progress.active = null;
-  saveProgress(progress);
+  save();
   const next = nextPendingStep(progress, steps);
-  console.log(`✓ Finished ${ids.join(", ")}. Leave everything uncommitted for Daniel's review (including ${PROGRESS_REL}).`);
+  console.log(`✓ Finished ${ids.join(", ")}. Leave everything uncommitted for Daniel's review (including ${PROGRESS_NAME}).`);
   if (active.some((s) => s.db)) console.log(`  DB step: Daniel runs the manual Supabase check, then ${HARNESS_CMD} record ${active.find((s) => s.db).id} --db-checked.`);
   if (next) console.log(`  Next step after Daniel commits: ${next.id} ${next.title}.`);
 }
@@ -321,7 +358,7 @@ function record(id, flags) {
     rec.dbCheckedAt = now();
   }
   if (progress.active?.ids.includes(s.id) && rec.status === "done") progress.active = null;
-  saveProgress(progress);
+  save();
   console.log(`Recorded ${s.id}: ${JSON.stringify(rec)}`);
 }
 
@@ -330,7 +367,7 @@ function abort() {
   if (!progress.active) fail("No active step.");
   console.log(`Dropped active step ${progress.active.ids.join(", ")}. Its file changes are left as they are.`);
   progress.active = null;
-  saveProgress(progress);
+  save();
 }
 
 // ---------- main ----------
