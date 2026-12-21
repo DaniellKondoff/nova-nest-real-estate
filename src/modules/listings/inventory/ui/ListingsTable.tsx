@@ -1,5 +1,4 @@
 import {
-  INVENTORY_MESSAGES,
   isPartOfPage,
   isWholePage,
   selectPage,
@@ -17,24 +16,9 @@ interface ListingsTableProps {
   onSelect: (selection: Selection) => void;
   onEdit: (id: number) => void;
   onDelete: (id: number) => void;
-  onAdd: () => void;
 }
 
-export function ListingsTable({ listings, selection, onSelect, onEdit, onDelete, onAdd }: ListingsTableProps) {
-  if (listings.length === 0) {
-    return (
-      <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
-        <p className="text-gray-500 text-lg mb-4">{INVENTORY_MESSAGES.noListings}</p>
-        <button
-          onClick={onAdd}
-          className="inline-flex items-center px-4 py-2 bg-[#D4AF37] text-white font-medium rounded-lg hover:bg-[#B8941F] transition-colors"
-        >
-          Добави имот
-        </button>
-      </div>
-    );
-  }
-
+export function ListingsTable({ listings, selection, onSelect, onEdit, onDelete }: ListingsTableProps) {
   const visibleIds = listings.map((listing) => listing.id);
   return (
     <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">

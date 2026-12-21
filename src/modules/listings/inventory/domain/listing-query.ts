@@ -13,6 +13,11 @@ export interface ListingQuery {
 
 export const EMPTY_QUERY: ListingQuery = { search: "", categoryId: null, status: null, page: 1 };
 
+export const NO_FILTERS = { search: "", categoryId: null, status: null } satisfies Partial<ListingQuery>;
+
+export const isFiltered = ({ search, categoryId, status }: ListingQuery): boolean =>
+  search !== "" || categoryId !== null || status !== null;
+
 /** Applies a change. Other filters give another list, which starts at its first page. The same query comes back as it is. */
 export function changedQuery(query: ListingQuery, change: Partial<ListingQuery>): ListingQuery {
   const isSame = (Object.keys(change) as (keyof ListingQuery)[]).every((key) => change[key] === query[key]);

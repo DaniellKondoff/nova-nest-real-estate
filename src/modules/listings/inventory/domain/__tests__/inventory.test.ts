@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   EMPTY_QUERY,
   INVENTORY_MESSAGES,
+  NO_FILTERS,
   STATUS_BADGES,
   STATUS_FILTERS,
   changedQuery,
   formatPrice,
   formatViewCount,
+  isFiltered,
   isPartOfPage,
   isWholePage,
   pageCount,
@@ -43,6 +45,14 @@ describe("changing a query", () => {
 
   it("keeps the filters on another page", () => {
     expect(changedQuery(QUERY, { page: 4 })).toEqual({ ...QUERY, page: 4 });
+  });
+
+  it("knows whether something is filtered, and how to stop that", () => {
+    expect(isFiltered({ ...EMPTY_QUERY, page: 3 })).toBe(false);
+    expect(isFiltered({ ...EMPTY_QUERY, search: "двор" })).toBe(true);
+    expect(isFiltered({ ...EMPTY_QUERY, categoryId: 2 })).toBe(true);
+    expect(isFiltered({ ...EMPTY_QUERY, status: "sold" })).toBe(true);
+    expect(changedQuery(QUERY, NO_FILTERS)).toEqual(EMPTY_QUERY);
   });
 
   it("gives the same query back when nothing changes", () => {

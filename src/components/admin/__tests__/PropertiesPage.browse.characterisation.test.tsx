@@ -173,7 +173,7 @@ describe("Имоти – the list", () => {
     expect(listedTitles()).toEqual([]);
   });
 
-  it("quirk: the button of the empty list opens the edit page of a listing that isn't there", async () => {
+  it("says that there are no listings yet, and offers to add one", async () => {
     const { user, visited } = await openPropertiesPage();
 
     expect(screen.getByText("Няма добавени имоти")).toBeInTheDocument();
@@ -181,7 +181,7 @@ describe("Имоти – the list", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     const [, ofEmptyList] = screen.getAllByRole("button", { name: "Добави имот" });
     await user.click(ofEmptyList);
-    expect(visited).toEqual(["/admin/properties/new/edit"]);
+    expect(visited).toEqual(["/admin/properties/create"]);
   });
 });
 
@@ -326,13 +326,19 @@ describe("Имоти – search", () => {
     await expectListed(["Къща с двор"]);
   });
 
-  it("quirk: says there are no listings when nothing matches", async () => {
-    await openPropertiesPage({ listings });
-
+  it("says when nothing matches, and offers to clear the search and the filters", async () => {
+    const { user, address } = await openPropertiesPage({ listings });
+    await chooseStatus(user, "Налични");
     await searchFor("няма такъв");
+    expect(await screen.findByText("Няма имоти по тези критерии")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Добави имот" })).toHaveLength(1);
 
-    expect(await screen.findByText("Няма добавени имоти")).toBeInTheDocument();
-    expect(searchBox()).toHaveValue("няма такъв");
+    await user.click(screen.getByRole("button", { name: "Изчисти филтрите" }));
+
+    await waitFor(() => expect(listedTitles()).toHaveLength(3));
+    expect(searchBox()).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: "Статус" })).toHaveDisplayValue("Всички");
+    expect(address()).toBe("/admin/properties/");
   });
 });
 
@@ -443,7 +449,7 @@ describe("Имоти – filters", () => {
     await expectListed(["Апартамент, наличен"]);
     await searchFor("продаден");
 
-    expect(await screen.findByText("Няма добавени имоти")).toBeInTheDocument();
+    expect(await screen.findByText("Няма имоти по тези критерии")).toBeInTheDocument();
   });
 
   it("still lists the properties when the categories can't be loaded", async () => {

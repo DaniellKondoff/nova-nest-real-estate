@@ -225,6 +225,19 @@
         "src/modules/listings/inventory/ui/useInventoryQuery.ts",
         "src/modules/listings/inventory/ui/useSearchTerm.ts"
       ]
+    },
+    "IX2": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:54:27.173Z",
+      "base": "59899ea",
+      "score": 92.6,
+      "mutated": [
+        "src/modules/listings/inventory/domain/listing-query.ts",
+        "src/modules/listings/inventory/domain/messages.ts",
+        "src/modules/listings/inventory/ui/InventoryScreen.tsx",
+        "src/modules/listings/inventory/ui/ListingsTable.tsx",
+        "src/modules/listings/inventory/ui/EmptyList.tsx"
+      ]
     }
   }
 }

@@ -58,6 +58,7 @@ After IW1, before the behaviour fixes.
 The outline and the quirk lists below describe the page before these fixes.
 
 - **IX1, the filters are in the address (quirk 1).** `?q=…&category=…&status=…&page=…`. A reload, the back button and a shared link keep the view, and another filter starts at the first page. The plan asked for `router.replace` and for a back button that restores the filter before, which exclude each other: a filter or a page is a step back, and typing a search is one step however long it takes. What makes no sense in an address is left out.
+- **IX2, honest empty lists (quirks 2 and 3).** When a search or a filter matches nothing the page says "Няма имоти по тези критерии" and offers "Изчисти филтрите". Without listings, "Добави имот" opens the page for a new one.
 
 ## What the plan got wrong
 

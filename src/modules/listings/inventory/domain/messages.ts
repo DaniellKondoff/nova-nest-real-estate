@@ -15,4 +15,5 @@ export const INVENTORY_MESSAGES = {
   selected: (count: number) => `Избрани ${count} имота`,
   howMany: (count: number) => `${count} имота`,
   noListings: "Няма добавени имоти",
+  noMatches: "Няма имоти по тези критерии",
 };
