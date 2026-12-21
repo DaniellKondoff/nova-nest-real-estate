@@ -193,6 +193,18 @@
         "!**/*.test.ts",
         "!**/*.test.tsx"
       ]
+    },
+    "IW1": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:44:14.333Z",
+      "base": "b5a7602",
+      "score": 94.7,
+      "mutated": [
+        "src/modules/listings/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }
