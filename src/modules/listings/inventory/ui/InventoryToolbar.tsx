@@ -1,24 +1,22 @@
 import { Plus, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import type { CategoryOption } from "@/modules/listings/inventory/application";
 import { STATUS_FILTERS, type ListingQuery } from "@/modules/listings/inventory/domain";
-import { useDebouncedValue } from "./useDebouncedValue";
-
-const SEARCH_DELAY_MS = 300;
+import { useSearchTerm } from "./useSearchTerm";
 
 const SELECT =
   "block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm";
 
 interface InventoryToolbarProps {
+  query: ListingQuery;
   categories: readonly CategoryOption[];
   onChange: (change: Partial<ListingQuery>) => void;
   onAdd: () => void;
 }
 
-export function InventoryToolbar({ categories, onChange, onAdd }: InventoryToolbarProps) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const search = useDebouncedValue(searchTerm, SEARCH_DELAY_MS);
-  useEffect(() => onChange({ search }), [search, onChange]);
+export function InventoryToolbar({ query, categories, onChange, onAdd }: InventoryToolbarProps) {
+  const changeSearch = useCallback((search: string) => onChange({ search }), [onChange]);
+  const [searchTerm, setSearchTerm] = useSearchTerm(query.search, changeSearch);
 
   return (
     <div className="bg-white p-4 rounded-lg border border-gray-200 mb-4">
@@ -39,6 +37,7 @@ export function InventoryToolbar({ categories, onChange, onAdd }: InventoryToolb
 
         <div className="w-full md:w-48">
           <select
+            value={query.categoryId ?? ""}
             onChange={(e) => onChange({ categoryId: e.target.value ? Number(e.target.value) : null })}
             aria-label="Категория"
             className={SELECT}
@@ -54,6 +53,7 @@ export function InventoryToolbar({ categories, onChange, onAdd }: InventoryToolb
 
         <div className="w-full md:w-48">
           <select
+            value={query.status ?? ""}
             onChange={(e) => onChange({ status: (e.target.value || null) as ListingQuery["status"] })}
             aria-label="Статус"
             className={SELECT}

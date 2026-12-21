@@ -1,4 +1,5 @@
 import { act, renderHook, screen, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminToastProvider } from "@/components/admin/AdminToast";
 import {
@@ -7,21 +8,26 @@ import {
   storedListing,
 } from "@/modules/listings/inventory/adapters/in-memory";
 import { EMPTY_QUERY } from "@/modules/listings/inventory/domain";
-import { useDebouncedValue } from "../useDebouncedValue";
+import { createRecordingRouter } from "@/test/next-router";
 import { useInventory } from "../useInventory";
+import { useSearchTerm } from "../useSearchTerm";
 
 beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => void vi.useRealTimers());
 
 /** `count` listings; the one with the highest id is the newest. */
-function setUp(count = 3) {
+function setUp(count = 3, params = "") {
   const list = createInMemoryListingReader(Array.from({ length: count }, (_, index) => storedListing(count - index)));
   const { remover, lock } = createInMemoryListingRemover(list.remove);
   const categories = { list: async () => [{ id: 1, name: "Апартамент" }] };
   const ports = { reader: list.reader, remover, categories };
-  const { result } = renderHook(() => useInventory(ports), { wrapper: AdminToastProvider });
+  const { Wrapper, address, goBack } = createRecordingRouter(`/admin/properties/${params}`);
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(Wrapper, null, createElement(AdminToastProvider, null, children));
+  const { result } = renderHook(() => useInventory(ports), { wrapper });
   const ids = () => result.current.items.map(({ id }) => id);
-  return { result, list, lock, ports, ids, loaded: () => waitFor(() => expect(result.current.loading).toBe(false)) };
+  const loaded = () => waitFor(() => expect(result.current.loading).toBe(false));
+  return { result, list, lock, ids, loaded, address, goBack };
 }
 
 describe("loading", () => {
@@ -154,16 +160,94 @@ describe("deleting the selected listings", () => {
   });
 });
 
-describe("useDebouncedValue", () => {
-  it("follows once the value stays the same", () => {
-    const { result, rerender } = renderHook(({ value }) => useDebouncedValue(value, 300), { initialProps: { value: "" } });
-    rerender({ value: "к" });
-    act(() => vi.advanceTimersByTime(200));
-    rerender({ value: "къ" });
-    act(() => vi.advanceTimersByTime(200));
-    expect(result.current).toBe("");
+describe("the query in the address", () => {
+  it("starts with the address, and writes changes to it", async () => {
+    const { result, address, loaded } = setUp(3, "?status=available&page=1");
+    await loaded();
+    expect(result.current.query).toEqual({ ...EMPTY_QUERY, status: "available" });
+    act(() => result.current.changeQuery({ categoryId: 1 }));
+    expect(address()).toBe("/admin/properties/?category=1&status=available");
+    act(() => result.current.changeQuery({ categoryId: null, status: null }));
 
-    act(() => vi.advanceTimersByTime(100));
-    expect(result.current).toBe("къ");
+    expect(address()).toBe("/admin/properties/");
+    expect(result.current.query).toEqual(EMPTY_QUERY);
+  });
+
+  it("keeps a change made before the address has followed the one before it", async () => {
+    const { result, address, loaded } = setUp();
+    await loaded();
+    act(() => {
+      result.current.changeQuery({ categoryId: 1 });
+      result.current.changeQuery({ status: "sold" });
+    });
+
+    expect(address()).toBe("/admin/properties/?category=1&status=sold");
+  });
+
+  it("goes back over filters and pages, but not over what was typed", async () => {
+    const { result, address, goBack, loaded } = setUp();
+    await loaded();
+    act(() => result.current.changeQuery({ status: "available" }));
+    act(() => result.current.changeQuery({ search: "И" }));
+    act(() => result.current.changeQuery({ search: "Имот" }));
+    act(() => result.current.changeQuery({ search: "", status: "sold" }));
+    goBack();
+    expect(result.current.query).toEqual({ ...EMPTY_QUERY, search: "Имот", status: "available" });
+    goBack();
+
+    expect(address()).toBe("/admin/properties/");
+    act(() => result.current.changeQuery({ status: "available" }));
+    expect(address()).toBe("/admin/properties/?status=available");
+  });
+});
+
+describe("useSearchTerm", () => {
+  function setUpTerm(search = "") {
+    const searches: string[] = [];
+    const onSearch = (term: string) => void searches.push(term);
+    const { result, rerender } = renderHook((props) => useSearchTerm(props.search, onSearch), { initialProps: { search } });
+    const type = (term: string) => act(() => result.current[1](term));
+    const pass = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+    return { searches, type, pass, term: () => result.current[0], arrive: (search: string) => rerender({ search }) };
+  }
+
+  it("searches 300 ms after the last change", () => {
+    const { searches, type, pass, term } = setUpTerm("двор");
+    pass(400);
+    type("къ");
+    pass(200);
+    type("къща");
+    pass(299);
+    expect(term()).toBe("къща");
+    expect(searches).toEqual([]);
+    pass(1);
+
+    expect(searches).toEqual(["къща"]);
+    pass(1000);
+    expect(searches).toHaveLength(1);
+  });
+
+  it("keeps what was typed while its own search arrives", () => {
+    const { searches, type, pass, term, arrive } = setUpTerm();
+    type("къ");
+    pass(300);
+    type("къща");
+    arrive("къ");
+    expect(term()).toBe("къща");
+    pass(300);
+
+    expect(searches).toEqual(["къ", "къща"]);
+  });
+
+  it("follows a search changed from outside, without searching again", () => {
+    const { searches, type, pass, term, arrive } = setUpTerm();
+    type("къща");
+    pass(300);
+    arrive("къща");
+    arrive("");
+    expect(term()).toBe("");
+    pass(1000);
+
+    expect(searches).toEqual(["къща"]);
   });
 });

@@ -5,11 +5,14 @@ import {
   INVENTORY_MESSAGES,
   STATUS_BADGES,
   STATUS_FILTERS,
+  changedQuery,
   formatPrice,
   formatViewCount,
   isPartOfPage,
   isWholePage,
   pageCount,
+  queryFromParams,
+  queryToParams,
   rowRange,
   selectPage,
   thumbnailOf,
@@ -27,11 +30,51 @@ describe("thumbnailOf", () => {
   });
 });
 
-describe("the pages of a query", () => {
+describe("changing a query", () => {
+  const QUERY = { search: "двор", categoryId: 2, status: "sold", page: 3 } as const;
+
   it("starts with everything, on the first page", () => {
     expect(EMPTY_QUERY).toEqual({ search: "", categoryId: null, status: null, page: 1 });
   });
 
+  it.each([{ search: "къща" }, { categoryId: null }, { status: "rented" as const }])("goes to the first page for %j", (change) => {
+    expect(changedQuery(QUERY, change)).toEqual({ ...QUERY, ...change, page: 1 });
+  });
+
+  it("keeps the filters on another page", () => {
+    expect(changedQuery(QUERY, { page: 4 })).toEqual({ ...QUERY, page: 4 });
+  });
+
+  it("gives the same query back when nothing changes", () => {
+    expect(changedQuery(QUERY, { search: "двор", page: 3 })).toBe(QUERY);
+    expect(changedQuery(QUERY, { search: "двор", page: 4 })).not.toBe(QUERY);
+  });
+});
+
+describe("the query in the address", () => {
+  it("leaves out what isn't set", () => {
+    expect(queryToParams(EMPTY_QUERY)).toBe("");
+    expect(queryToParams({ search: "ул. Бор", categoryId: 2, status: "sold", page: 3 })).toBe(
+      "q=%D1%83%D0%BB.+%D0%91%D0%BE%D1%80&category=2&status=sold&page=3"
+    );
+  });
+
+  it("reads back what it wrote", () => {
+    const query = { search: "a, b & 50%", categoryId: 12, status: "under_offer", page: 10 } as const;
+
+    expect(queryFromParams(queryToParams(query))).toEqual(query);
+    expect(queryFromParams("")).toEqual(EMPTY_QUERY);
+  });
+
+  it.each(["category=abc&status=gone&page=abc", "category=0&page=0", "category=-1&page=-2", "category=1.5&page=2x"])(
+    "leaves out what makes no sense (%s)",
+    (params) => {
+      expect(queryFromParams(params)).toEqual(EMPTY_QUERY);
+    }
+  );
+});
+
+describe("the pages of a query", () => {
   it("has 20 rows per page", () => {
     expect(rowRange(1)).toEqual({ from: 0, to: 19 });
     expect(rowRange(3)).toEqual({ from: 40, to: 59 });

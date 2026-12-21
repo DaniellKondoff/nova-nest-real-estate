@@ -18,6 +18,7 @@ import {
   expectSummary,
   goToPage,
   heading,
+  listLoaded,
   listedTitles,
   openPropertiesPage,
   pageSummary,
@@ -28,6 +29,7 @@ import {
   searchFor,
   typeSearch,
   setUpSkippableTime,
+  type User,
 } from "@/test/properties-page";
 
 /*
@@ -334,6 +336,54 @@ describe("Имоти – search", () => {
   });
 });
 
+describe("Имоти – the address", () => {
+  const listings = manyListings(24, (position) => ({
+    status: position <= 22 ? "sold" : "available",
+    category_id: position === 1 ? 2 : 1,
+  }));
+
+  it("opens the view of a link", async () => {
+    await openPropertiesPage({ listings }, "?q=обява&category=1&status=sold&page=2");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Категория" })).toHaveDisplayValue("Апартамент"));
+
+    expect(listedTitles()).toEqual(["Обява 22"]);
+    expect(pageSummary()).toBe("Показани 21-21 от 21");
+    expect(searchBox()).toHaveValue("обява");
+    expect(screen.getByRole("combobox", { name: "Статус" })).toHaveDisplayValue("Продадени");
+  });
+
+  it("follows the search, the filters and the page", async () => {
+    const { user, address } = await openPropertiesPage({ listings });
+    await chooseStatus(user, "Продадени");
+    await searchFor("Обява");
+    await listLoaded();
+    await goToPage(user, "Page 2");
+    await expectListed(positions(21, 22));
+
+    expect(new URLSearchParams(address().split("?")[1]).toString()).toBe(
+      new URLSearchParams({ q: "Обява", status: "sold", page: "2" }).toString()
+    );
+  });
+
+  it("goes back to the view before", async () => {
+    const { user, goBack } = await openPropertiesPage({ listings });
+    await chooseStatus(user, "Налични");
+    await expectListed(positions(23, 24));
+    await searchFor("24");
+    await expectListed(["Обява 24"]);
+    await chooseStatus(user, "Всички");
+    await listLoaded();
+
+    goBack();
+    expect(screen.getByRole("combobox", { name: "Статус" })).toHaveDisplayValue("Налични");
+    await expectListed(["Обява 24"]);
+
+    goBack();
+    expect(searchBox()).toHaveValue("");
+    await expectListed(positions(1, 20));
+  });
+});
+
 describe("Имоти – filters", () => {
   const listings = [
     listing(1, "Апартамент, наличен", { category_id: 1, status: "available" }),
@@ -406,30 +456,23 @@ describe("Имоти – filters", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("quirk: keeps the page number, so a filter with fewer pages replaces the whole page with an error", async () => {
+  it.each<[string, (user: User) => Promise<void>]>([
+    ["status", (user) => chooseStatus(user, "Продадени")],
+    ["category", (user) => chooseCategory(user, "Къща")],
+    ["search", () => searchFor("Лозенец")],
+  ])("starts at the first page when the %s changes", async (_, change) => {
     const { user } = await openPropertiesPage({
-      listings: manyListings(45, (position) => ({ status: position <= 5 ? "sold" : "available" })),
-    });
-    await goToPage(user, "Page 3");
-    await expectListed(positions(41, 45));
-
-    await chooseStatus(user, "Продадени");
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(LOAD_ERROR);
-    expect(heading()).not.toBeInTheDocument();
-  });
-
-  it("quirk: keeps the page number, so a filter shows its second page first", async () => {
-    const { user } = await openPropertiesPage({
-      listings: manyListings(45, (position) => ({ status: position <= 25 ? "sold" : "available" })),
+      listings: manyListings(24, (position) =>
+        position <= 3 ? { status: "sold", category_id: 2, address_bg: "Лозенец" } : { category_id: 1 }
+      ),
     });
     await goToPage(user, "Page 2");
-    await expectListed(positions(21, 40));
+    await expectListed(positions(21, 24));
 
-    await chooseStatus(user, "Продадени");
+    await change(user);
 
-    await expectListed(positions(21, 25));
-    expect(pageSummary()).toBe("Показани 21-25 от 25");
+    await expectListed(positions(1, 3));
+    expect(pageSummary()).toBe("Показани 1-3 от 3");
   });
 
   it("quirk: an older answer that arrives late replaces the newer one", async () => {

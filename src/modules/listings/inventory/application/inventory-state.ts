@@ -1,15 +1,8 @@
-import {
-  EMPTY_QUERY,
-  NOTHING_SELECTED,
-  type ListingQuery,
-  type ListingSummary,
-  type Selection,
-} from "@/modules/listings/inventory/domain";
+import { NOTHING_SELECTED, type ListingSummary, type Selection } from "@/modules/listings/inventory/domain";
 import type { ListingPage } from "./listing-reader";
 
-/** Everything the list screen remembers. */
+/** Everything the list screen remembers, but for the query: that is in the page's address. */
 export interface InventoryState extends ListingPage {
-  query: ListingQuery;
   loading: boolean;
   loadError: string | null;
   selection: Selection;
@@ -23,7 +16,6 @@ export interface InventoryState extends ListingPage {
 }
 
 export type InventoryAction =
-  | { type: "queryChanged"; change: Partial<ListingQuery> }
   | { type: "loadStarted" }
   | { type: "loaded"; page: ListingPage }
   | { type: "loadFailed"; message: string }
@@ -42,7 +34,6 @@ export type InventoryAction =
   | { type: "bannerExpired" };
 
 export const INITIAL_STATE: InventoryState = {
-  query: EMPTY_QUERY,
   items: [],
   total: 0,
   loading: true,
@@ -57,14 +48,8 @@ export const INITIAL_STATE: InventoryState = {
 
 export function inventoryReducer(state: InventoryState, action: InventoryAction): InventoryState {
   switch (action.type) {
-    case "queryChanged": {
-      const query = { ...state.query, ...action.change };
-      const isSame = (Object.keys(query) as (keyof ListingQuery)[]).every((key) => query[key] === state.query[key]);
-      // The page number stays, also when a filter changes.
-      return isSame ? state : { ...state, query, selection: NOTHING_SELECTED };
-    }
     case "loadStarted":
-      return { ...state, loading: true };
+      return { ...state, loading: true, selection: NOTHING_SELECTED };
     case "loaded":
       return { ...state, ...action.page, loading: false };
     case "loadFailed":

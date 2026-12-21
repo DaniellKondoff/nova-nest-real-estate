@@ -24,26 +24,29 @@ export function setUpSkippableTime() {
 }
 export const passTime = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-export function renderPropertiesPage(seed?: ListingsSeed) {
+export function renderPropertiesPage(seed?: ListingsSeed, params?: string) {
   const backend = installAdminListingsBackend(seed);
-  return { backend, ...renderPage() };
+  return { backend, ...renderPage(params) };
 }
 
-/** Renders the page against a backend that is already there. */
-export function renderPage() {
-  const { visited } = renderWithRouter(<PropertiesPage />, { wrapper: AdminToastProvider });
+/** Renders the page against a backend that is already there. `params` is the end of its address: "?status=sold". */
+export function renderPage(params = "") {
+  const { visited, address, goBack } = renderWithRouter(<PropertiesPage />, {
+    wrapper: AdminToastProvider,
+    start: `/admin/properties/${params}`,
+  });
   const user = userEvent.setup({
     delay: null,
     pointerEventsCheck: PointerEventsCheckLevel.Never,
     advanceTimers: vi.advanceTimersByTime,
   });
-  return { visited, user };
+  return { visited, address, goBack, user };
 }
 export type User = ReturnType<typeof renderPage>["user"];
 
 /** Opens the page and waits for the first list. */
-export async function openPropertiesPage(seed?: ListingsSeed) {
-  const page = renderPropertiesPage(seed);
+export async function openPropertiesPage(seed?: ListingsSeed, params?: string) {
+  const page = renderPropertiesPage(seed, params);
   await listLoaded();
   return page;
 }

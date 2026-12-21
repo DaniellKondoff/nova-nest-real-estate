@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { useAdminToast } from "@/components/admin/AdminToast";
 import { categoryOptions, supabaseListingReader } from "@/modules/listings/inventory/adapters/browser";
 import { httpListingRemover } from "@/modules/listings/inventory/adapters/http/http-listing-remover";
@@ -10,7 +10,8 @@ import {
   type ListingReader,
   type ListingRemover,
 } from "@/modules/listings/inventory/application";
-import { NOTHING_SELECTED, type ListingQuery, type Selection } from "@/modules/listings/inventory/domain";
+import { NOTHING_SELECTED, type Selection } from "@/modules/listings/inventory/domain";
+import { useInventoryQuery } from "./useInventoryQuery";
 
 interface InventoryPorts {
   reader: ListingReader;
@@ -31,7 +32,8 @@ export function useInventory({ reader, remover, categories: categorySource } = B
   const toast = useAdminToast();
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [state, dispatch] = useReducer(inventoryReducer, INITIAL_STATE);
-  const { query, selection, pendingDelete, banner } = state;
+  const { selection, pendingDelete, banner } = state;
+  const { query, changeQuery } = useInventoryQuery();
 
   useEffect(() => {
     // Without them the list still works, only the filter is empty.
@@ -54,8 +56,6 @@ export function useInventory({ reader, remover, categories: categorySource } = B
     const timer = setTimeout(() => dispatch({ type: "bannerExpired" }), BANNER_MS);
     return () => clearTimeout(timer);
   }, [banner]);
-
-  const changeQuery = useCallback((change: Partial<ListingQuery>) => dispatch({ type: "queryChanged", change }), []);
 
   async function confirmRemove() {
     if (!pendingDelete) return;
@@ -86,6 +86,7 @@ export function useInventory({ reader, remover, categories: categorySource } = B
 
   return {
     ...state,
+    query,
     categories,
     changeQuery,
     select: (selection: Selection) => dispatch({ type: "selectionChanged", selection }),

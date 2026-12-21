@@ -53,6 +53,12 @@ After IW1, before the behaviour fixes.
 - **IN7, the re-exports `PropertiesTable.tsx` and `PropertiesSearchBar.tsx` were deleted here**, not in IW1. The page is a server file now, so `inventory/index.ts` may not export components with hooks.
 - **IN9, `vitest.config.mts` resolves `server-only`** to the empty file Next itself uses, because the inventory service imports the `server.ts` of the other two contexts.
 
+## Behaviour fixes
+
+The outline and the quirk lists below describe the page before these fixes.
+
+- **IX1, the filters are in the address (quirk 1).** `?q=…&category=…&status=…&page=…`. A reload, the back button and a shared link keep the view, and another filter starts at the first page. The plan asked for `router.replace` and for a back button that restores the filter before, which exclude each other: a filter or a page is a step back, and typing a search is one step however long it takes. What makes no sense in an address is left out.
+
 ## What the plan got wrong
 
 - **Quirk 1.** A filter that leaves you past the last page doesn't show an empty table with "Показани 41-5 от 5". The database answers 416 for such a range, so the whole page is replaced by "Грешка при зареждане на имотите". Only when the filter still has that many pages does the page number stay.

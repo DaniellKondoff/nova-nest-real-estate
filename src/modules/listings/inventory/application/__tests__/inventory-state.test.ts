@@ -13,7 +13,6 @@ const SELECTED = after(LOADED, { type: "selectionChanged", selection: [1, 2] });
 describe("loading", () => {
   it("starts empty and loading", () => {
     expect(INITIAL_STATE).toEqual({
-      query: { search: "", categoryId: null, status: null, page: 1 },
       items: [],
       total: 0,
       loading: true,
@@ -27,9 +26,9 @@ describe("loading", () => {
     });
   });
 
-  it("shows what was loaded, and loads again", () => {
+  it("shows what was loaded, and drops the selection when it loads again", () => {
     expect(LOADED).toEqual({ ...INITIAL_STATE, ...PAGE, loading: false });
-    expect(after(LOADED, { type: "loadStarted" })).toEqual({ ...LOADED, loading: true });
+    expect(after(SELECTED, { type: "loadStarted" })).toEqual({ ...LOADED, loading: true });
   });
 
   it("remembers why loading failed", () => {
@@ -38,33 +37,6 @@ describe("loading", () => {
       loading: false,
       loadError: "Няма база",
     });
-  });
-});
-
-describe("changing the query", () => {
-  it.each([{ search: "двор" }, { categoryId: 2 }, { status: "sold" as const }, { page: 2 }])(
-    "changes only %j and drops the selection",
-    (change) => {
-      expect(after(SELECTED, { type: "queryChanged", change })).toEqual({
-        ...SELECTED,
-        query: { ...INITIAL_STATE.query, ...change },
-        selection: [],
-      });
-    }
-  );
-
-  it("quirk: keeps the page when a filter changes", () => {
-    const { query } = after(
-      LOADED,
-      { type: "queryChanged", change: { page: 3 } },
-      { type: "queryChanged", change: { status: "sold" } }
-    );
-
-    expect(query).toMatchObject({ status: "sold", page: 3 });
-  });
-
-  it("does nothing when it is the same query", () => {
-    expect(after(SELECTED, { type: "queryChanged", change: { search: "" } })).toBe(SELECTED);
   });
 });
 

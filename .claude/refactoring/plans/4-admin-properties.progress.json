@@ -210,6 +210,21 @@
       "status": "done",
       "finishedAt": "2026-12-21T17:45:05.747Z",
       "base": "52895c4"
+    },
+    "IX1": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:51:23.155Z",
+      "base": "fa16c67",
+      "score": 93.6,
+      "mutated": [
+        "src/modules/listings/inventory/application/inventory-state.ts",
+        "src/modules/listings/inventory/domain/listing-query.ts",
+        "src/modules/listings/inventory/ui/InventoryScreen.tsx",
+        "src/modules/listings/inventory/ui/InventoryToolbar.tsx",
+        "src/modules/listings/inventory/ui/useInventory.ts",
+        "src/modules/listings/inventory/ui/useInventoryQuery.ts",
+        "src/modules/listings/inventory/ui/useSearchTerm.ts"
+      ]
     }
   }
 }
