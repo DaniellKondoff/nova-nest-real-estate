@@ -16,6 +16,9 @@ const COLUMNS = `
   images:property_images(url, is_primary)
 ` as const;
 
+/** What Supabase answers when the range starts after the last row, without saying how many there are. */
+const PAST_THE_LAST_ROW = "PGRST103";
+
 function select({ search, categoryId, status, page }: ListingQuery) {
   let query = getBrowserClient()
     .from("properties")
@@ -46,6 +49,7 @@ const toSummary = (row: Row): ListingSummary => ({
 export const supabaseListingReader: ListingReader = {
   async find(query) {
     const { data, error, count } = await select(query);
+    if (error?.code === PAST_THE_LAST_ROW) return { items: [], total: (await this.find({ ...query, page: 1 })).total };
     if (error) throw new ListingError("unavailable", INVENTORY_MESSAGES.loadFailed, { cause: error });
     return { items: data.map(toSummary), total: count ?? 0 };
   },

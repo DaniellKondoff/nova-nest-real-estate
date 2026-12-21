@@ -7,6 +7,6 @@ export interface ListingPage {
 }
 
 export interface ListingReader {
-  /** Rejects with an "unavailable" ListingError, also for a page past the last one. */
+  /** A page past the last one has no items, but the real total. Rejects with an "unavailable" ListingError. */
   find(query: ListingQuery): Promise<ListingPage>;
 }

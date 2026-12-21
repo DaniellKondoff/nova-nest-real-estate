@@ -11,7 +11,6 @@ import { InventoryToolbar } from "./InventoryToolbar";
 import { ListingsTable } from "./ListingsTable";
 import { LoadError, Loading } from "./LoadState";
 import { RemoveDialogs } from "./RemoveDialogs";
-import { SuccessBanner } from "./SuccessBanner";
 import { useInventory, type Inventory } from "./useInventory";
 
 /** The admin page "Имоти": finds listings and deletes them. */
@@ -40,7 +39,6 @@ function InventoryPage() {
         onChange={inventory.changeQuery}
         onAdd={addListing}
       />
-      {inventory.banner && <SuccessBanner text={inventory.banner.text} />}
       <BulkActionsBar
         selection={inventory.selection}
         onDelete={inventory.askToRemoveSelected}

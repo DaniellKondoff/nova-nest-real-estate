@@ -22,7 +22,6 @@ describe("loading", () => {
       deleting: false,
       bulkConfirmOpen: false,
       bulkDeleting: false,
-      banner: null,
     });
   });
 
@@ -49,11 +48,16 @@ describe("deleting one listing", () => {
     expect(after(LOADED, { type: "deleteAsked", id: 99 }).pendingDelete).toBeNull();
   });
 
-  it("quirk: takes it off the page, but not out of the selection", () => {
+  it("takes it off the page and out of the selection", () => {
     const busy = after(ASKED, { type: "deleteStarted" });
     expect(busy).toEqual({ ...ASKED, deleting: true });
 
-    expect(after(busy, { type: "deleted", id: 2 })).toEqual({ ...SELECTED, items: [listing(1), listing(3)], total: 22 });
+    expect(after(busy, { type: "removed", ids: [2] })).toEqual({
+      ...LOADED,
+      items: [listing(1), listing(3)],
+      total: 22,
+      selection: [1],
+    });
   });
 
   it("keeps asking after a failure", () => {
@@ -69,18 +73,20 @@ describe("deleting the selected listings", () => {
     expect(after(ASKED, { type: "bulkCancelled" })).toEqual(SELECTED);
   });
 
-  it("shows the new page and the result, then forgets the result", () => {
+  it("takes them off the page", () => {
     const busy = after(ASKED, { type: "bulkStarted" });
     expect(busy).toEqual({ ...ASKED, bulkDeleting: true });
-    const page = { items: [listing(3)], total: 21 };
-    const done = after(busy, { type: "bulkDeleted", message: "Готово", page });
-    expect(done).toEqual({ ...LOADED, ...page, banner: { text: "Готово" } });
 
-    expect(after(done, { type: "bannerExpired" })).toEqual({ ...LOADED, ...page });
+    expect(after(busy, { type: "removed", ids: [1, 2] })).toEqual({ ...LOADED, items: [listing(3)], total: 21 });
   });
 
-  it("quirk: keeps the old page when there is no new one", () => {
-    expect(after(ASKED, { type: "bulkDeleted", message: "Готово" })).toEqual({ ...LOADED, banner: { text: "Готово" } });
+  it("is loading rather than empty when the page has none left", () => {
+    expect(after(ASKED, { type: "removed", ids: [1, 2, 3] })).toEqual({
+      ...LOADED,
+      items: [],
+      total: 20,
+      loading: true,
+    });
   });
 
   it("keeps asking after a failure", () => {

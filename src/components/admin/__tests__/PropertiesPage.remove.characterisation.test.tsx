@@ -27,7 +27,6 @@ import {
   openPropertiesPage,
   pageCheckbox,
   pageSummary,
-  passTime,
   searchFor,
   select,
   selectionText,
@@ -43,7 +42,7 @@ import {
 setUpSkippableTime();
 
 const THREE = [listing(1, "Трета"), listing(2, "Втора"), listing(3, "Първа")];
-const expectGreenBox = async (text: string) => expect(await screen.findByRole("status")).toHaveTextContent(text);
+const expectSuccess = async (text: string) => expect(await screen.findByText(text)).toBeInTheDocument();
 
 describe("Имоти – deleting one listing", () => {
   it("asks first", async () => {
@@ -102,35 +101,33 @@ describe("Имоти – deleting one listing", () => {
     expect(inDialog("Изтрий")).toBeEnabled();
   });
 
-  it("quirk: says nothing when it is done", async () => {
+  it("says so when it is done", async () => {
     const { user } = await openPropertiesPage({ listings: THREE });
 
     await deleteListing(user, "Втора");
 
-    await dialogClosed();
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await expectSuccess("Имотът е изтрит успешно");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("quirk: doesn't move the next listing up from the next page", async () => {
-    const { user } = await openPropertiesPage({ listings: manyListings(45) });
+  it("moves the next listing up from the next page", async () => {
+    const { user } = await openPropertiesPage({ listings: manyListings(22) });
 
     await deleteListing(user, "Обява 5");
 
-    await dialogClosed();
-    expect(listedTitles()).toEqual(positions(1, 20).filter((title) => title !== "Обява 5"));
-    expect(pageSummary()).toBe("Показани 1-20 от 44");
+    await expectListed(positions(1, 21).filter((title) => title !== "Обява 5"));
+    expect(pageSummary()).toBe("Показани 1-20 от 21");
   });
 
-  it("quirk: leaves an empty page after its last listing", async () => {
+  it("goes to the page before after the last listing of a page", async () => {
     const { user } = await openPropertiesPage({ listings: manyListings(21) });
     await goToPage(user, "Page 2");
     await expectListed(["Обява 21"]);
 
     await deleteListing(user, "Обява 21");
 
-    expect(await screen.findByText("Няма добавени имоти")).toBeInTheDocument();
-    expect(pageSummary()).toBe("Показани 21-20 от 20");
+    await expectListed(positions(1, 20));
+    expect(pageSummary()).toBe("Показани 1-20 от 20");
   });
 
   it("shows the server's message and lets the admin try again", async () => {
@@ -228,28 +225,29 @@ describe("Имоти – selecting listings", () => {
     expect(pageCheckbox()).not.toBeChecked();
   });
 
-  it("quirk: keeps counting a selected listing that was deleted on its own", async () => {
+  it("no longer counts a selected listing that was deleted on its own", async () => {
     const { user } = await openPropertiesPage({ listings: THREE });
     await select(user, "Първа", "Втора");
 
     await deleteListing(user, "Втора");
 
     await dialogClosed();
-    expect(selectionText()).toBe("Избрани 2 имота");
+    expect(selectionText()).toBe("Избрани 1 имота");
+    expect(checkboxOf("Първа")).toBeChecked();
     await deleteSelected(user);
-    await expectGreenBox("Успешно изтрити 2 имота");
+    await expectSuccess("Успешно изтрити 1 имота");
   });
 });
 
 describe("Имоти – deleting the selected listings", () => {
-  it("quirk: asks about one listing and says they will be archived", async () => {
+  it("asks first, and says that they go for good with their photos", async () => {
     const { user, backend } = await openPropertiesPage({ listings: THREE });
     await select(user, "Първа", "Втора");
 
     await askToDeleteSelected(user);
 
-    expect(screen.getByRole("dialog", { name: "Изтриване на имот" })).toHaveTextContent(
-      "Сигурни ли сте, че искате да изтриете 2 имота? Всички избрани имоти ще бъдат архивирани."
+    expect(screen.getByRole("dialog", { name: "Изтриване на имоти" })).toHaveTextContent(
+      "Сигурни ли сте, че искате да изтриете 2 имота? Те ще бъдат изтрити завинаги, заедно със снимките им."
     );
     expect(backend.titles()).toHaveLength(3);
   });
@@ -266,23 +264,19 @@ describe("Имоти – deleting the selected listings", () => {
     expect(backend.titles()).toHaveLength(3);
   });
 
-  it("deletes them, loads the same page of the list again and says so for 5 seconds", async () => {
+  it("deletes them, says so and loads the same page of the list again", async () => {
     const { user, backend } = await openPropertiesPage({ listings: manyListings(24), photos: [photoOf(24, 1)] });
     await select(user, "Обява 1", "Обява 2", "Обява 3");
 
     await deleteSelected(user);
 
-    await expectGreenBox("Успешно изтрити 3 имота");
+    await expectSuccess("Успешно изтрити 3 имота");
     await dialogClosed();
-    expect(listedTitles()).toEqual(positions(4, 23));
+    await expectListed(positions(4, 23));
     expect(pageSummary()).toBe("Показани 1-20 от 21");
     expect(selectionText()).toBeUndefined();
     expect(backend.titles()).toHaveLength(21);
     expect(backend.photosOf(24)).toEqual([]);
-    await passTime(4500);
-    await expectGreenBox("Успешно изтрити 3 имота");
-    await passTime(600);
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("keeps the search and the page", async () => {
@@ -335,14 +329,14 @@ describe("Имоти – deleting the selected listings", () => {
     expect(inDialog("Изтрий всички")).toBeEnabled();
   });
 
-  it("quirk: reports a partly failed deletion in the green box", async () => {
+  it("warns when only some could be deleted, and shows the rest", async () => {
     const { user, backend } = await openPropertiesPage({ listings: THREE });
     backend.breakStorageFor(2);
     await user.click(pageCheckbox());
 
     await deleteSelected(user);
 
-    await expectGreenBox("Изтрити 2 от 3 имота");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Изтрити 2 от 3 имота");
     await expectListed(["Втора"]);
     expect(selectionText()).toBeUndefined();
   });
@@ -380,7 +374,7 @@ describe("Имоти – deleting the selected listings", () => {
     backend.failNext("bulk", { status: 200, body: { deleted: 4 } });
     await user.click(inDialog("Изтрий всички"));
 
-    await expectGreenBox("Успешно изтрити 4 имота");
+    await expectSuccess("Успешно изтрити 4 имота");
   });
 
   it("quirk: shows the browser's English message when the answer isn't JSON", async () => {
@@ -393,17 +387,15 @@ describe("Имоти – deleting the selected listings", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/is not valid JSON/);
   });
 
-  it("quirk: still shows the deleted listings when the list can't be loaded again", async () => {
+  it("says when the list can't be loaded again", async () => {
     const { user, backend } = await openPropertiesPage({ listings: THREE });
     await select(user, "Първа");
     backend.failNext("list");
 
     await deleteSelected(user);
 
-    await expectGreenBox("Успешно изтрити 1 имота");
-    await dialogClosed();
+    await expectSuccess("Успешно изтрити 1 имота");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Грешка при зареждане на имотите");
     expect(backend.titles()).toEqual(["Трета", "Втора"]);
-    expect(listedTitles()).toEqual(["Първа", "Втора", "Трета"]);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

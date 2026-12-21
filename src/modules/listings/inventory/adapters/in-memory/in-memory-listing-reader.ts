@@ -36,7 +36,7 @@ export function createInMemoryListingReader(stored: readonly StoredListing[] = [
           (query.status === null || query.status === status)
       );
       const { from, to } = rowRange(query.page);
-      if (failing || from > matches.length) {
+      if (failing) {
         failing = false;
         throw new ListingError("unavailable", INVENTORY_MESSAGES.loadFailed);
       }

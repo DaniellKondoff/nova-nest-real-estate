@@ -17,16 +17,24 @@ export function useInventoryQuery() {
   const latest = useRef(query);
   useEffect(() => void (latest.current = query), [query]);
 
-  const changeQuery = useCallback(
-    (change: Partial<ListingQuery>) => {
+  const go = useCallback(
+    (change: Partial<ListingQuery>, how: "push" | "replace") => {
       const next = changedQuery(latest.current, change);
       if (next === latest.current) return;
       latest.current = next;
       const text = queryToParams(next);
-      const onlySearch = Object.keys(change).every((key) => key === "search");
-      router[onlySearch ? "replace" : "push"](text ? `${PAGE}?${text}` : PAGE, { scroll: false });
+      router[how](text ? `${PAGE}?${text}` : PAGE, { scroll: false });
     },
     [router]
   );
-  return { query, changeQuery };
+
+  const changeQuery = useCallback(
+    (change: Partial<ListingQuery>) =>
+      go(change, Object.keys(change).every((key) => key === "search") ? "replace" : "push"),
+    [go]
+  );
+  /** Leaves a page that doesn't exist; the back button doesn't return to it. */
+  const correctPage = useCallback((page: number) => go({ page }, "replace"), [go]);
+
+  return { query, changeQuery, correctPage };
 }

@@ -155,7 +155,9 @@ describe("the texts", () => {
   it("counts in its messages", () => {
     expect(INVENTORY_MESSAGES.removedMany(3)).toBe("Успешно изтрити 3 имота");
     expect(INVENTORY_MESSAGES.selected(2)).toBe("Избрани 2 имота");
-    expect(INVENTORY_MESSAGES.howMany(2)).toBe("2 имота");
+    expect(INVENTORY_MESSAGES.removeManyQuestion(2)).toBe(
+      "Сигурни ли сте, че искате да изтриете 2 имота? Те ще бъдат изтрити завинаги, заедно със снимките им."
+    );
   });
 
   it("says what failed", () => {

@@ -238,6 +238,26 @@
         "src/modules/listings/inventory/ui/ListingsTable.tsx",
         "src/modules/listings/inventory/ui/EmptyList.tsx"
       ]
+    },
+    "IX3": {
+      "status": "done",
+      "finishedAt": "2026-12-21T18:01:41.758Z",
+      "base": "fa86210",
+      "score": 91.7,
+      "mutated": [
+        "src/modules/listings/inventory/adapters/browser/supabase-listing-reader.ts",
+        "src/modules/listings/inventory/adapters/http/http-listing-remover.ts",
+        "src/modules/listings/inventory/adapters/in-memory/in-memory-listing-reader.ts",
+        "src/modules/listings/inventory/adapters/in-memory/in-memory-listing-remover.ts",
+        "src/modules/listings/inventory/application/inventory-state.ts",
+        "src/modules/listings/inventory/application/listing-reader.ts",
+        "src/modules/listings/inventory/application/listing-remover.ts",
+        "src/modules/listings/inventory/domain/messages.ts",
+        "src/modules/listings/inventory/ui/InventoryScreen.tsx",
+        "src/modules/listings/inventory/ui/RemoveDialogs.tsx",
+        "src/modules/listings/inventory/ui/useInventory.ts",
+        "src/modules/listings/inventory/ui/useInventoryQuery.ts"
+      ]
     }
   }
 }

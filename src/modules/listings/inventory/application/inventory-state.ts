@@ -11,8 +11,6 @@ export interface InventoryState extends ListingPage {
   deleting: boolean;
   bulkConfirmOpen: boolean;
   bulkDeleting: boolean;
-  /** The result of a bulk deletion, for a moment. */
-  banner: { text: string } | null;
 }
 
 export type InventoryAction =
@@ -23,15 +21,13 @@ export type InventoryAction =
   | { type: "deleteAsked"; id: number }
   | { type: "deleteCancelled" }
   | { type: "deleteStarted" }
-  | { type: "deleted"; id: number }
   | { type: "deleteFailed" }
   | { type: "bulkAsked" }
   | { type: "bulkCancelled" }
   | { type: "bulkStarted" }
-  /** Without a page the list couldn't be loaded again. */
-  | { type: "bulkDeleted"; message: string; page?: ListingPage }
   | { type: "bulkFailed" }
-  | { type: "bannerExpired" };
+  /** These listings are gone. The list is loaded again after it. */
+  | { type: "removed"; ids: readonly number[] };
 
 export const INITIAL_STATE: InventoryState = {
   items: [],
@@ -43,7 +39,6 @@ export const INITIAL_STATE: InventoryState = {
   deleting: false,
   bulkConfirmOpen: false,
   bulkDeleting: false,
-  banner: null,
 };
 
 export function inventoryReducer(state: InventoryState, action: InventoryAction): InventoryState {
@@ -64,15 +59,6 @@ export function inventoryReducer(state: InventoryState, action: InventoryAction)
       return { ...state, pendingDelete: null };
     case "deleteStarted":
       return { ...state, deleting: true };
-    case "deleted":
-      // Nothing is loaded again, and the listing stays in the selection.
-      return {
-        ...state,
-        items: state.items.filter(({ id }) => id !== action.id),
-        total: state.total - 1,
-        pendingDelete: null,
-        deleting: false,
-      };
     case "deleteFailed":
       return { ...state, deleting: false };
 
@@ -82,18 +68,23 @@ export function inventoryReducer(state: InventoryState, action: InventoryAction)
       return { ...state, bulkConfirmOpen: false };
     case "bulkStarted":
       return { ...state, bulkDeleting: true };
-    case "bulkDeleted":
-      return {
-        ...state,
-        ...action.page,
-        selection: NOTHING_SELECTED,
-        bulkConfirmOpen: false,
-        bulkDeleting: false,
-        banner: { text: action.message },
-      };
     case "bulkFailed":
       return { ...state, bulkDeleting: false };
-    case "bannerExpired":
-      return { ...state, banner: null };
+
+    case "removed": {
+      const items = state.items.filter(({ id }) => !action.ids.includes(id));
+      return {
+        ...state,
+        items,
+        total: state.total - (state.items.length - items.length),
+        // An empty page may still get listings from the next one, so it isn't shown as empty yet.
+        loading: items.length === 0,
+        selection: state.selection.filter((id) => !action.ids.includes(id)),
+        pendingDelete: null,
+        deleting: false,
+        bulkConfirmOpen: false,
+        bulkDeleting: false,
+      };
+    }
   }
 }

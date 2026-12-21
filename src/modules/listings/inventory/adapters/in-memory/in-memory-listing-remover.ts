@@ -16,7 +16,8 @@ export function createInMemoryListingRemover(onRemoved: (ids: readonly number[])
       if (!removed.length) throw new ListingError("unavailable", INVENTORY_MESSAGES.removeManyFailed);
       onRemoved(removed);
       const { removedMany, removedSome } = INVENTORY_MESSAGES;
-      return { message: removed.length < ids.length ? removedSome(removed.length, ids.length) : removedMany(ids.length) };
+      const isComplete = removed.length === ids.length;
+      return { message: isComplete ? removedMany(ids.length) : removedSome(removed.length, ids.length), isComplete };
     },
   };
   return {

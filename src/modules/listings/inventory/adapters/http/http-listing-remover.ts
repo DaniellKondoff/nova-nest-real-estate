@@ -12,8 +12,8 @@ export const httpListingRemover: ListingRemover = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ propertyIds: ids }),
     });
-    const { error, message, deleted } = await response.json();
+    const { error, message, deleted, failed } = await response.json();
     if (!response.ok) throw new ListingError("unavailable", error || INVENTORY_MESSAGES.removeManyFailed);
-    return { message: message || INVENTORY_MESSAGES.removedMany(deleted) };
+    return { message: message || INVENTORY_MESSAGES.removedMany(deleted), isComplete: !failed };
   },
 };

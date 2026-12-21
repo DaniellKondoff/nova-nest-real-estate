@@ -51,13 +51,21 @@ function describeListingReaderContract(name: string, setUp: (stored: Stored[]) =
       expect(await find({ categoryId: 2, status: "sold" })).toEqual({ ids: [], total: 0 });
     });
 
-    it("rejects a page past the last one, and a failed query", async () => {
-      const failed = { name: "ListingError", kind: "unavailable", message: "Грешка при зареждане на имотите" };
+    it("knows how many there are on a page past the last one", async () => {
+      expect(await find({ page: 4 })).toEqual({ ids: [], total: 25 });
+      expect(await find({ page: 2, status: "sold" })).toEqual({ ids: [], total: 5 });
+      expect(await find({ page: 2, search: "няма" })).toEqual({ ids: [], total: 0 });
+    });
+
+    it("rejects a failed query", async () => {
       const { reader, failNext } = setUp(STORED);
-      await expect(find({ page: 3 }, reader)).rejects.toMatchObject(failed);
       failNext();
 
-      await expect(find({}, reader)).rejects.toMatchObject(failed);
+      await expect(find({}, reader)).rejects.toMatchObject({
+        name: "ListingError",
+        kind: "unavailable",
+        message: "Грешка при зареждане на имотите",
+      });
       expect((await find({}, reader)).total).toBe(25);
     });
   });

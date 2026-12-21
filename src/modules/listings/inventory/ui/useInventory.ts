@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { useAdminToast } from "@/components/admin/AdminToast";
 import { categoryOptions, supabaseListingReader } from "@/modules/listings/inventory/adapters/browser";
 import { httpListingRemover } from "@/modules/listings/inventory/adapters/http/http-listing-remover";
@@ -10,7 +10,7 @@ import {
   type ListingReader,
   type ListingRemover,
 } from "@/modules/listings/inventory/application";
-import { NOTHING_SELECTED, type Selection } from "@/modules/listings/inventory/domain";
+import { INVENTORY_MESSAGES, NOTHING_SELECTED, pageCount, type Selection } from "@/modules/listings/inventory/domain";
 import { useInventoryQuery } from "./useInventoryQuery";
 
 interface InventoryPorts {
@@ -25,63 +25,67 @@ const BROWSER_PORTS: InventoryPorts = {
   categories: categoryOptions,
 };
 
-const BANNER_MS = 5000;
-
 /** The list screen without its looks: loads the listings, keeps track of what the admin does, and deletes. */
 export function useInventory({ reader, remover, categories: categorySource } = BROWSER_PORTS) {
   const toast = useAdminToast();
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [state, dispatch] = useReducer(inventoryReducer, INITIAL_STATE);
-  const { selection, pendingDelete, banner } = state;
-  const { query, changeQuery } = useInventoryQuery();
+  const { selection, pendingDelete } = state;
+  const { query, changeQuery, correctPage } = useInventoryQuery();
 
   useEffect(() => {
     // Without them the list still works, only the filter is empty.
     categorySource.list().then(setCategories, (error) => console.error("Failed to load the categories:", error));
   }, [categorySource]);
 
-  useEffect(() => {
-    dispatch({ type: "loadStarted" });
-    reader.find(query).then(
-      (page) => dispatch({ type: "loaded", page }),
-      (error) => {
-        console.error("Failed to load the listings:", error);
-        dispatch({ type: "loadFailed", message: error.message });
-      }
-    );
-  }, [reader, query]);
+  const load = useCallback(async () => {
+    try {
+      const page = await reader.find(query);
+      const lastPage = Math.max(1, pageCount(page.total));
+      // The page can be gone, for example because its last listing was deleted.
+      if (query.page > lastPage) correctPage(lastPage);
+      else dispatch({ type: "loaded", page });
+    } catch (error) {
+      console.error("Failed to load the listings:", error);
+      dispatch({ type: "loadFailed", message: (error as Error).message });
+    }
+  }, [reader, query, correctPage]);
 
   useEffect(() => {
-    if (!banner) return;
-    const timer = setTimeout(() => dispatch({ type: "bannerExpired" }), BANNER_MS);
-    return () => clearTimeout(timer);
-  }, [banner]);
+    dispatch({ type: "loadStarted" });
+    void load();
+  }, [load]);
 
   async function confirmRemove() {
     if (!pendingDelete) return;
+    const { id } = pendingDelete;
     dispatch({ type: "deleteStarted" });
     try {
-      await remover.remove(pendingDelete.id);
-      dispatch({ type: "deleted", id: pendingDelete.id });
+      await remover.remove(id);
     } catch (error) {
       console.error("Failed to delete a listing:", error);
       dispatch({ type: "deleteFailed" });
-      toast.error((error as Error).message);
+      return toast.error((error as Error).message);
     }
+    dispatch({ type: "removed", ids: [id] });
+    toast.success(INVENTORY_MESSAGES.removed);
+    await load();
   }
 
   async function confirmRemoveSelected() {
     dispatch({ type: "bulkStarted" });
     try {
-      const { message } = await remover.removeMany(selection);
-      // When the list can't be loaded again, the old one stays.
-      const page = await reader.find(query).catch(() => undefined);
-      dispatch({ type: "bulkDeleted", message, page });
+      const { message, isComplete } = await remover.removeMany(selection);
+      // After a partial removal only the new list tells which ones are gone.
+      dispatch({ type: "removed", ids: isComplete ? selection : [] });
+      dispatch({ type: "selectionChanged", selection: NOTHING_SELECTED });
+      toast[isComplete ? "success" : "error"](message);
     } catch (error) {
       console.error("Failed to delete the selected listings:", error);
       dispatch({ type: "bulkFailed" });
-      toast.error((error as Error).message);
+      return toast.error((error as Error).message);
     }
+    await load();
   }
 
   return {

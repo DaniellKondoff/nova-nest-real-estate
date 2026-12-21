@@ -67,16 +67,32 @@ describe("loading", () => {
 });
 
 describe("deleting one listing", () => {
-  it("asks, deletes, and doesn't load the list again", async () => {
+  it("asks, deletes, says so, and loads the list again", async () => {
     const { result, list, ids, loaded } = setUp();
     await loaded();
+    act(() => result.current.select([3, 2]));
     act(() => result.current.askToRemove(2));
     expect(result.current.pendingDelete).toMatchObject({ id: 2, title: "Имот 2" });
     await act(() => result.current.confirmRemove());
 
     expect(ids()).toEqual([3, 1]);
-    expect(result.current).toMatchObject({ total: 2, pendingDelete: null, deleting: false });
-    expect(list.queries).toHaveLength(1);
+    expect(result.current).toMatchObject({ total: 2, selection: [3], pendingDelete: null, deleting: false });
+    expect(list.queries).toHaveLength(2);
+    expect(screen.getByRole("status")).toHaveTextContent("Имотът е изтрит успешно");
+  });
+
+  it("steps back when it was the last one of its page", async () => {
+    const { result, address, goBack, ids, loaded } = setUp(21, "?page=2");
+    await loaded();
+    expect(ids()).toEqual([1]);
+    act(() => result.current.askToRemove(1));
+    await act(() => result.current.confirmRemove());
+    await loaded();
+
+    expect(ids()).toHaveLength(20);
+    expect(address()).toBe("/admin/properties/");
+    goBack();
+    expect(address()).toBe("/admin/properties/");
   });
 
   it("does nothing when it wasn't asked to, or was cancelled", async () => {
@@ -106,7 +122,7 @@ describe("deleting one listing", () => {
 });
 
 describe("deleting the selected listings", () => {
-  it("deletes them, loads the list again, and says so for 5 seconds", async () => {
+  it("deletes them, loads the list again, and says so", async () => {
     const { result, ids, loaded } = setUp(22);
     await loaded();
     act(() => result.current.select([22, 21]));
@@ -116,11 +132,19 @@ describe("deleting the selected listings", () => {
 
     expect(ids()).toHaveLength(20);
     expect(result.current).toMatchObject({ total: 20, selection: [], bulkConfirmOpen: false, bulkDeleting: false });
-    expect(result.current.banner).toEqual({ text: "Успешно изтрити 2 имота" });
-    act(() => vi.advanceTimersByTime(4900));
-    expect(result.current.banner).not.toBeNull();
-    act(() => vi.advanceTimersByTime(200));
-    expect(result.current.banner).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent("Успешно изтрити 2 имота");
+  });
+
+  it("warns when only some could be deleted, and shows the rest", async () => {
+    const { result, lock, ids, loaded } = setUp();
+    await loaded();
+    lock(2);
+    act(() => result.current.select([3, 2]));
+    await act(() => result.current.confirmRemoveSelected());
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Изтрити 1 от 2 имота");
+    expect(ids()).toEqual([2, 1]);
+    expect(result.current).toMatchObject({ total: 2, selection: [], bulkDeleting: false });
   });
 
   it("can be cancelled", async () => {
@@ -145,18 +169,36 @@ describe("deleting the selected listings", () => {
     await act(() => removing);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Грешка при изтриване на имотите");
-    expect(result.current).toMatchObject({ bulkDeleting: false, bulkConfirmOpen: true, selection: [1], banner: null });
+    expect(result.current).toMatchObject({ bulkDeleting: false, bulkConfirmOpen: true, selection: [1] });
   });
 
-  it("quirk: keeps the old list when it can't be loaded again", async () => {
+  it("says when the list can't be loaded again", async () => {
     const { result, list, ids, loaded } = setUp();
     await loaded();
     act(() => result.current.select([1]));
     list.failNext();
     await act(() => result.current.confirmRemoveSelected());
 
-    expect(ids()).toEqual([3, 2, 1]);
-    expect(result.current).toMatchObject({ selection: [], loadError: null });
+    expect(ids()).toEqual([3, 2]);
+    expect(result.current).toMatchObject({ selection: [], loadError: "Грешка при зареждане на имотите" });
+  });
+});
+
+describe("a page that isn't there", () => {
+  it("shows the last one instead", async () => {
+    const { ids, address, loaded } = setUp(45, "?page=9");
+    await loaded();
+
+    expect(ids()).toEqual([5, 4, 3, 2, 1]);
+    expect(address()).toBe("/admin/properties/?page=3");
+  });
+
+  it("shows the first one when there are no listings", async () => {
+    const { result, address, loaded } = setUp(0, "?page=2");
+    await loaded();
+
+    expect(address()).toBe("/admin/properties/");
+    expect(result.current).toMatchObject({ items: [], total: 0 });
   });
 });
 

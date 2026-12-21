@@ -32,7 +32,7 @@ function describeListingRemoverContract(name: string, setUp: () => RemoverUnderT
     it("deletes several and says how many", async () => {
       const { remover, left } = setUp();
 
-      expect(await remover.removeMany([1, 3])).toEqual({ message: "Успешно изтрити 2 имота" });
+      expect(await remover.removeMany([1, 3])).toEqual({ message: "Успешно изтрити 2 имота", isComplete: true });
       expect(left()).toEqual([2]);
     });
 
@@ -40,7 +40,7 @@ function describeListingRemoverContract(name: string, setUp: () => RemoverUnderT
       const { remover, left, lock } = setUp();
       lock(2);
 
-      expect(await remover.removeMany([1, 2, 3])).toEqual({ message: "Изтрити 2 от 3 имота" });
+      expect(await remover.removeMany([1, 2, 3])).toEqual({ message: "Изтрити 2 от 3 имота", isComplete: false });
       expect(left()).toEqual([2]);
     });
 
@@ -77,7 +77,7 @@ describe("HTTP listing remover", () => {
     await expect(remover.removeMany([1])).rejects.toThrow("Грешка при изтриване на имотите");
     backend.failNext("bulk", { status: 200, body: { deleted: 4 } });
 
-    expect(await remover.removeMany([1])).toEqual({ message: "Успешно изтрити 4 имота" });
+    expect(await remover.removeMany([1])).toEqual({ message: "Успешно изтрити 4 имота", isComplete: true });
   });
 
   it("quirk: rejects with the parser's message when the answer isn't JSON", async () => {
