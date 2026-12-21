@@ -1,0 +1,396 @@
+import { screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import {
+  BULK_DELETE_URL,
+  DELETE_URL,
+  listing,
+  manyListings,
+  photoOf,
+  positions,
+} from "@/test/fakes/admin-listings-backend";
+import { holdRequests } from "@/test/hold-requests";
+import {
+  askToDelete,
+  askToDeleteSelected,
+  checkboxOf,
+  chooseCategory,
+  chooseStatus,
+  deleteListing,
+  deleteSelected,
+  dialog,
+  dialogClosed,
+  expectListed,
+  goToPage,
+  inDialog,
+  listLoaded,
+  listedTitles,
+  openPropertiesPage,
+  pageCheckbox,
+  pageSummary,
+  passTime,
+  searchFor,
+  select,
+  selectionText,
+  useSkippableTime,
+  type User,
+} from "@/test/properties-page";
+
+/*
+ * Characterisation tests: how the admin page "Имоти" selects and deletes listings today, odd parts included
+ * (named "quirk:"). See PropertiesPage.browse for the rest of the page.
+ */
+
+useSkippableTime();
+
+const THREE = [listing(1, "Трета"), listing(2, "Втора"), listing(3, "Първа")];
+const expectGreenBox = async (text: string) => expect(await screen.findByRole("status")).toHaveTextContent(text);
+
+describe("Имоти – deleting one listing", () => {
+  it("asks first", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    expect(dialog()).not.toBeInTheDocument();
+
+    await askToDelete(user, "Втора");
+
+    expect(screen.getByRole("dialog", { name: "Изтриване на имот" })).toHaveTextContent(
+      'Сигурни ли сте, че искате да изтриете "Втора"? Това действие не може да бъде отменено.'
+    );
+    expect(backend.titles()).toHaveLength(3);
+  });
+
+  it.each<[string, (user: User) => Promise<void>]>([
+    ["Отказ", (user) => user.click(inDialog("Отказ"))],
+    ["Escape", (user) => user.keyboard("{Escape}")],
+    ["a click beside the dialog", (user) => user.click(dialog()!.parentElement!)],
+  ])("keeps the listing on %s", async (_, cancel) => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    await askToDelete(user, "Втора");
+
+    await cancel(user);
+
+    await dialogClosed();
+    expect(listedTitles()).toEqual(["Първа", "Втора", "Трета"]);
+    expect(backend.titles()).toHaveLength(3);
+  });
+
+  it("removes the listing with its photos and their files", async () => {
+    const [mine, other] = [photoOf(2, 20), photoOf(3, 30)];
+    const { user, backend } = await openPropertiesPage({ listings: THREE, photos: [mine, other] });
+
+    await deleteListing(user, "Втора");
+
+    await dialogClosed();
+    expect(listedTitles()).toEqual(["Първа", "Трета"]);
+    expect(pageSummary()).toBe("Показани 1-2 от 2");
+    expect(backend.titles()).toEqual(["Трета", "Първа"]);
+    expect(backend.photosOf(2)).toEqual([]);
+    expect([backend.hasFile(mine.url), backend.hasFile(other.url)]).toEqual([false, true]);
+  });
+
+  it("can't be cancelled or repeated while it runs", async () => {
+    const { user } = await openPropertiesPage({ listings: THREE });
+    const release = holdRequests("delete", DELETE_URL);
+    await deleteListing(user, "Втора");
+
+    expect(inDialog("Отказ")).toBeDisabled();
+    expect(inDialog("Изтрий")).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(dialog()).toBeInTheDocument();
+    release();
+    await dialogClosed();
+    await askToDelete(user, "Първа");
+    expect(inDialog("Изтрий")).toBeEnabled();
+  });
+
+  it("quirk: says nothing when it is done", async () => {
+    const { user } = await openPropertiesPage({ listings: THREE });
+
+    await deleteListing(user, "Втора");
+
+    await dialogClosed();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("quirk: doesn't move the next listing up from the next page", async () => {
+    const { user } = await openPropertiesPage({ listings: manyListings(45) });
+
+    await deleteListing(user, "Обява 5");
+
+    await dialogClosed();
+    expect(listedTitles()).toEqual(positions(1, 20).filter((title) => title !== "Обява 5"));
+    expect(pageSummary()).toBe("Показани 1-20 от 44");
+  });
+
+  it("quirk: leaves an empty page after its last listing", async () => {
+    const { user } = await openPropertiesPage({ listings: manyListings(21) });
+    await goToPage(user, "Page 2");
+    await expectListed(["Обява 21"]);
+
+    await deleteListing(user, "Обява 21");
+
+    expect(await screen.findByText("Няма добавени имоти")).toBeInTheDocument();
+    expect(pageSummary()).toBe("Показани 21-20 от 20");
+  });
+
+  it("shows the server's message and lets the admin try again", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.failNext("delete", { body: { error: "Имотът е заключен" } });
+    await deleteListing(user, "Втора");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Имотът е заключен");
+    expect(inDialog("Изтрий")).toBeEnabled();
+    expect(listedTitles()).toHaveLength(3);
+    await user.click(inDialog("Изтрий"));
+    await expectListed(["Първа", "Трета"]);
+  });
+
+  it("has its own message when the server gives none", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.failNext("delete", { body: {} });
+
+    await deleteListing(user, "Втора");
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Грешка при изтриване на имота");
+  });
+
+  it("quirk: shows the browser's English message when the answer isn't JSON", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.failNext("delete", { status: 502, body: "<html>Bad gateway</html>" });
+
+    await deleteListing(user, "Втора");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/is not valid JSON/);
+  });
+});
+
+describe("Имоти – selecting listings", () => {
+  it("counts the selected listings", async () => {
+    const { user } = await openPropertiesPage({ listings: THREE });
+    expect(selectionText()).toBeUndefined();
+
+    await select(user, "Първа", "Трета");
+    expect(selectionText()).toBe("Избрани 2 имота");
+    expect(["Първа", "Втора", "Трета"].map((title) => checkboxOf(title).checked)).toEqual([true, false, true]);
+
+    await select(user, "Първа");
+    expect(selectionText()).toBe("Избрани 1 имота");
+    expect(["Първа", "Втора", "Трета"].map((title) => checkboxOf(title).checked)).toEqual([false, false, true]);
+  });
+
+  it("selects and deselects the whole page", async () => {
+    const { user } = await openPropertiesPage({ listings: manyListings(21) });
+
+    await user.click(pageCheckbox());
+    expect(selectionText()).toBe("Избрани 20 имота");
+    expect(checkboxOf("Обява 20")).toBeChecked();
+
+    await user.click(pageCheckbox());
+    expect(selectionText()).toBeUndefined();
+    expect(checkboxOf("Обява 20")).not.toBeChecked();
+  });
+
+  it("marks the page checkbox as none, some or all", async () => {
+    const { user } = await openPropertiesPage({ listings: THREE });
+    const state = () => [pageCheckbox().checked, pageCheckbox().indeterminate];
+    expect(state()).toEqual([false, false]);
+
+    await select(user, "Първа");
+    expect(state()).toEqual([false, true]);
+
+    await select(user, "Втора", "Трета");
+    expect(state()).toEqual([true, false]);
+  });
+
+  it("drops the selection on Отмени избора", async () => {
+    const { user } = await openPropertiesPage({ listings: THREE });
+    await select(user, "Първа");
+
+    await user.click(screen.getByRole("button", { name: "Отмени избора" }));
+
+    expect(selectionText()).toBeUndefined();
+    expect(checkboxOf("Първа")).not.toBeChecked();
+  });
+
+  it.each<[string, (user: User) => Promise<void>]>([
+    ["page", (user) => goToPage(user, "Page 2")],
+    ["category", (user) => chooseCategory(user, "Апартамент")],
+    ["status", (user) => chooseStatus(user, "Налични")],
+    ["search", () => searchFor("Обява")],
+  ])("drops the selection when the %s changes", async (_, change) => {
+    const { user } = await openPropertiesPage({ listings: manyListings(21) });
+    await select(user, "Обява 1");
+
+    await change(user);
+
+    await waitFor(() => expect(selectionText()).toBeUndefined());
+    await listLoaded();
+    expect(pageCheckbox()).not.toBeChecked();
+  });
+
+  it("quirk: keeps counting a selected listing that was deleted on its own", async () => {
+    const { user } = await openPropertiesPage({ listings: THREE });
+    await select(user, "Първа", "Втора");
+
+    await deleteListing(user, "Втора");
+
+    await dialogClosed();
+    expect(selectionText()).toBe("Избрани 2 имота");
+    await deleteSelected(user);
+    await expectGreenBox("Успешно изтрити 2 имота");
+  });
+});
+
+describe("Имоти – deleting the selected listings", () => {
+  it("quirk: asks about one listing and says they will be archived", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    await select(user, "Първа", "Втора");
+
+    await askToDeleteSelected(user);
+
+    expect(screen.getByRole("dialog", { name: "Изтриване на имот" })).toHaveTextContent(
+      "Сигурни ли сте, че искате да изтриете 2 имота? Всички избрани имоти ще бъдат архивирани."
+    );
+    expect(backend.titles()).toHaveLength(3);
+  });
+
+  it("keeps the listings and the selection on Отказ", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    await select(user, "Първа", "Втора");
+    await askToDeleteSelected(user);
+
+    await user.click(inDialog("Отказ"));
+
+    await dialogClosed();
+    expect(selectionText()).toBe("Избрани 2 имота");
+    expect(backend.titles()).toHaveLength(3);
+  });
+
+  it("deletes them, loads the same page of the list again and says so for 5 seconds", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: manyListings(45), photos: [photoOf(45, 1)] });
+    await select(user, "Обява 1", "Обява 2", "Обява 3");
+
+    await deleteSelected(user);
+
+    await expectGreenBox("Успешно изтрити 3 имота");
+    await dialogClosed();
+    expect(listedTitles()).toEqual(positions(4, 23));
+    expect(pageSummary()).toBe("Показани 1-20 от 42");
+    expect(selectionText()).toBeUndefined();
+    expect(backend.titles()).toHaveLength(42);
+    expect(backend.photosOf(45)).toEqual([]);
+    await passTime(4500);
+    await expectGreenBox("Успешно изтрити 3 имота");
+    await passTime(600);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps the search, the filters and the page", async () => {
+    const { user } = await openPropertiesPage({
+      listings: manyListings(50, (position) => ({
+        status: position % 2 ? "sold" : "available",
+        category_id: position <= 46 ? 1 : 2,
+        address_bg: position === 1 ? "Лозенец" : "Център",
+      })),
+    });
+    await chooseStatus(user, "Продадени");
+    await chooseCategory(user, "Апартамент");
+    await searchFor("център");
+    await listLoaded();
+    await goToPage(user, "Page 2");
+    await expectListed(["Обява 43", "Обява 45"]);
+    await select(user, "Обява 43");
+
+    await deleteSelected(user);
+
+    await expectListed(["Обява 45"]);
+    expect(pageSummary()).toBe("Показани 21-21 от 21");
+  });
+
+  it("can't be cancelled while it runs", async () => {
+    const { user } = await openPropertiesPage({ listings: THREE });
+    const release = holdRequests("post", BULK_DELETE_URL);
+    await select(user, "Първа");
+    await deleteSelected(user);
+
+    expect(inDialog("Отказ")).toBeDisabled();
+    expect(inDialog("Изтрий всички")).toBeDisabled();
+    release();
+    await dialogClosed();
+    await select(user, "Втора");
+    await askToDeleteSelected(user);
+    expect(inDialog("Изтрий всички")).toBeEnabled();
+  });
+
+  it("quirk: reports a partly failed deletion in the green box", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.breakStorageFor(2);
+    await user.click(pageCheckbox());
+
+    await deleteSelected(user);
+
+    await expectGreenBox("Изтрити 2 от 3 имота");
+    await expectListed(["Втора"]);
+    expect(selectionText()).toBeUndefined();
+  });
+
+  it("shows the server's message when none could be deleted, and keeps the selection", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.breakStorageFor(2, 3);
+    await select(user, "Първа", "Втора");
+
+    await deleteSelected(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Грешка при изтриване на имотите");
+    expect(inDialog("Изтрий всички")).toBeEnabled();
+    expect(selectionText()).toBe("Избрани 2 имота");
+    expect(listedTitles()).toHaveLength(3);
+  });
+
+  it("shows another message of the server", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.failNext("bulk", { status: 403, body: { error: "Нямате администраторски права" } });
+    await select(user, "Първа");
+
+    await deleteSelected(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Нямате администраторски права");
+  });
+
+  it("has its own messages when the server gives none", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    await select(user, "Първа");
+    backend.failNext("bulk", { body: {} });
+    await deleteSelected(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Грешка при изтриване на имотите");
+
+    backend.failNext("bulk", { status: 200, body: { deleted: 4 } });
+    await user.click(inDialog("Изтрий всички"));
+
+    await expectGreenBox("Успешно изтрити 4 имота");
+  });
+
+  it("quirk: shows the browser's English message when the answer isn't JSON", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    backend.failNext("bulk", { status: 502, body: "<html>Bad gateway</html>" });
+    await select(user, "Първа");
+
+    await deleteSelected(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/is not valid JSON/);
+  });
+
+  it("quirk: still shows the deleted listings when the list can't be loaded again", async () => {
+    const { user, backend } = await openPropertiesPage({ listings: THREE });
+    await select(user, "Първа");
+    backend.failNext("list");
+
+    await deleteSelected(user);
+
+    await expectGreenBox("Успешно изтрити 1 имота");
+    await dialogClosed();
+    expect(backend.titles()).toEqual(["Трета", "Втора"]);
+    expect(listedTitles()).toEqual(["Първа", "Втора", "Трета"]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
