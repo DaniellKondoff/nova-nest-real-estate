@@ -101,6 +101,18 @@
       "status": "done",
       "finishedAt": "2026-12-21T17:11:15.163Z",
       "base": "d081b9b"
+    },
+    "IN4": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:14:36.467Z",
+      "base": "b17f827",
+      "score": 93,
+      "mutated": [
+        "src/app/admin/properties/page.tsx",
+        "src/modules/listings/inventory/application/index.ts",
+        "src/modules/listings/inventory/index.ts",
+        "src/modules/listings/inventory/application/inventory-state.ts"
+      ]
     }
   }
 }

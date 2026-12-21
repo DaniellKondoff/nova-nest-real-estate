@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useReducer, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import PropertiesTable from "@/components/admin/PropertiesTable";
@@ -9,108 +9,80 @@ import AdminPagination from "@/components/admin/AdminPagination";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 import { useAdminToast } from "@/components/admin/AdminToast";
 import {
-  EMPTY_QUERY,
+  INITIAL_STATE,
   INVENTORY_MESSAGES,
   NOTHING_SELECTED,
   PAGE_SIZE,
   categoryOptions,
+  inventoryReducer,
   listingReader,
   listingRemover,
   pageCount,
   type CategoryOption,
-  type ListingPage,
-  type ListingSummary,
-  type Selection,
 } from "@/modules/listings/inventory";
 
 export default function PropertiesListPage() {
   const router = useRouter();
-  const [{ items: listings, total }, setListingPage] = useState<ListingPage>({ items: [], total: 0 });
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState(EMPTY_QUERY);
-
-  // Delete modal state
-  const [listingToDelete, setListingToDelete] = useState<ListingSummary | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // Bulk delete modal state
-  const [bulkDeleteModalOpen, setBulkDeleteModalOpen] = useState(false);
-  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
-
-  const [selection, setSelection] = useState<Selection>(NOTHING_SELECTED);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const toast = useAdminToast();
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [state, dispatch] = useReducer(inventoryReducer, INITIAL_STATE);
+  const { query, selection, pendingDelete, banner } = state;
 
   useEffect(() => {
-    categoryOptions.list().then(setCategories, (err) => console.error("Error fetching categories:", err));
+    categoryOptions.list().then(setCategories, (error) => console.error("Error fetching categories:", error));
   }, []);
 
-  const { search, categoryId, status, page } = query;
   useEffect(() => {
-    const load = async () => {
-      setSelection(NOTHING_SELECTED);
-      setIsLoading(true);
-      try {
-        setListingPage(await listingReader.find({ search, categoryId, status, page }));
-      } catch (err) {
-        console.error("Error fetching properties:", err);
-        setError((err as Error).message);
-      } finally {
-        setIsLoading(false);
+    dispatch({ type: "loadStarted" });
+    listingReader.find(query).then(
+      (page) => dispatch({ type: "loaded", page }),
+      (error) => {
+        console.error("Error fetching properties:", error);
+        dispatch({ type: "loadFailed", message: error.message });
       }
-    };
-    load();
-  }, [search, categoryId, status, page]);
+    );
+  }, [query]);
 
-  const changeSearch = useCallback((search: string) => setQuery((current) => ({ ...current, search })), []);
+  // The green box stays for 5 seconds
+  useEffect(() => {
+    if (!banner) return;
+    const timer = setTimeout(() => dispatch({ type: "bannerExpired" }), 5000);
+    return () => clearTimeout(timer);
+  }, [banner]);
+
+  const changeSearch = useCallback((search: string) => dispatch({ type: "queryChanged", change: { search } }), []);
 
   const confirmDelete = async () => {
-    if (!listingToDelete) return;
-
-    setIsDeleting(true);
+    const { id } = pendingDelete!;
+    dispatch({ type: "deleteStarted" });
     try {
-      await listingRemover.remove(listingToDelete.id);
-      setListingPage({ items: listings.filter(({ id }) => id !== listingToDelete.id), total: total - 1 });
-      setListingToDelete(null);
-    } catch (err) {
-      console.error("Error deleting property:", err);
-      toast.error((err as Error).message);
-    } finally {
-      setIsDeleting(false);
+      await listingRemover.remove(id);
+      dispatch({ type: "deleted", id });
+    } catch (error) {
+      console.error("Error deleting property:", error);
+      dispatch({ type: "deleteFailed" });
+      toast.error((error as Error).message);
     }
   };
 
   const confirmBulkDelete = async () => {
-    setIsBulkDeleting(true);
+    dispatch({ type: "bulkStarted" });
     try {
-      setSuccessMessage((await listingRemover.removeMany(selection)).message);
-
-      try {
-        setListingPage(await listingReader.find(query));
-      } catch (err) {
-        // The old list stays on the screen.
-        console.error("Error refreshing properties:", err);
-      }
-
-      setSelection(NOTHING_SELECTED);
-      setBulkDeleteModalOpen(false);
-
-      // Clear success message after 5 seconds
-      setTimeout(() => setSuccessMessage(null), 5000);
-    } catch (err) {
-      console.error("Error bulk deleting properties:", err);
-      toast.error((err as Error).message);
-    } finally {
-      setIsBulkDeleting(false);
+      const { message } = await listingRemover.removeMany(selection);
+      // When the list can't be loaded again, the old one stays.
+      const page = await listingReader.find(query).catch(() => undefined);
+      dispatch({ type: "bulkDeleted", message, page });
+    } catch (error) {
+      console.error("Error bulk deleting properties:", error);
+      dispatch({ type: "bulkFailed" });
+      toast.error((error as Error).message);
     }
   };
 
-  if (error) {
+  if (state.loadError) {
     return (
       <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-6">
-        <p className="text-red-800">{error}</p>
+        <p className="text-red-800">{state.loadError}</p>
       </div>
     );
   }
@@ -125,15 +97,15 @@ export default function PropertiesListPage() {
 
       <PropertiesSearchBar
         onSearch={changeSearch}
-        onCategoryFilter={(categoryId) => setQuery({ ...query, categoryId })}
-        onStatusFilter={(status) => setQuery({ ...query, status })}
+        onCategoryFilter={(categoryId) => dispatch({ type: "queryChanged", change: { categoryId } })}
+        onStatusFilter={(status) => dispatch({ type: "queryChanged", change: { status } })}
         categories={categories}
       />
 
       {/* Success Message */}
-      {successMessage && (
+      {banner && (
         <div role="status" className="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
-          <p className="text-sm text-green-800">{successMessage}</p>
+          <p className="text-sm text-green-800">{banner.text}</p>
         </div>
       )}
 
@@ -143,14 +115,14 @@ export default function PropertiesListPage() {
           <div className="flex items-center gap-4">
             <span className="text-sm font-medium text-blue-900">{INVENTORY_MESSAGES.selected(selection.length)}</span>
             <button
-              onClick={() => setBulkDeleteModalOpen(true)}
+              onClick={() => dispatch({ type: "bulkAsked" })}
               className="inline-flex items-center px-3 py-1.5 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 transition-colors"
             >
               Изтрий избраните
             </button>
           </div>
           <button
-            onClick={() => setSelection(NOTHING_SELECTED)}
+            onClick={() => dispatch({ type: "selectionChanged", selection: NOTHING_SELECTED })}
             className="inline-flex items-center px-3 py-1.5 bg-gray-500 text-white text-sm font-medium rounded-md hover:bg-gray-600 transition-colors"
           >
             Отмени избора
@@ -159,7 +131,7 @@ export default function PropertiesListPage() {
       )}
 
       {/* Loading State */}
-      {isLoading ? (
+      {state.loading ? (
         <div role="status" className="flex items-center justify-center py-12">
           <Loader2 className="h-8 w-8 animate-spin text-[#D4AF37]" />
           <span className="ml-3 text-gray-600">Зареждане...</span>
@@ -167,19 +139,19 @@ export default function PropertiesListPage() {
       ) : (
         <>
           <PropertiesTable
-            listings={listings}
+            listings={state.items}
             selection={selection}
-            onSelect={setSelection}
+            onSelect={(selection) => dispatch({ type: "selectionChanged", selection })}
             onEdit={(id) => router.push(`/admin/properties/${id}/edit`)}
-            onDelete={(id) => setListingToDelete(listings.find((listing) => listing.id === id) ?? null)}
+            onDelete={(id) => dispatch({ type: "deleteAsked", id })}
             onAdd={() => router.push("/admin/properties/new/edit")}
           />
 
           <AdminPagination
-            currentPage={page}
-            totalPages={pageCount(total)}
-            totalResults={total}
-            onPageChange={(page) => setQuery({ ...query, page })}
+            currentPage={query.page}
+            totalPages={pageCount(state.total)}
+            totalResults={state.total}
+            onPageChange={(page) => dispatch({ type: "queryChanged", change: { page } })}
             itemsPerPage={PAGE_SIZE}
           />
         </>
@@ -187,20 +159,20 @@ export default function PropertiesListPage() {
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={listingToDelete !== null}
-        propertyTitle={listingToDelete?.title || ""}
+        isOpen={pendingDelete !== null}
+        propertyTitle={pendingDelete?.title ?? ""}
         onConfirm={confirmDelete}
-        onCancel={() => setListingToDelete(null)}
-        loading={isDeleting}
+        onCancel={() => dispatch({ type: "deleteCancelled" })}
+        loading={state.deleting}
       />
 
       {/* Bulk Delete Confirmation Modal */}
       <DeleteConfirmModal
-        isOpen={bulkDeleteModalOpen}
+        isOpen={state.bulkConfirmOpen}
         propertyTitle={INVENTORY_MESSAGES.howMany(selection.length)}
         onConfirm={confirmBulkDelete}
-        onCancel={() => setBulkDeleteModalOpen(false)}
-        loading={isBulkDeleting}
+        onCancel={() => dispatch({ type: "bulkCancelled" })}
+        loading={state.bulkDeleting}
         isBulk={true}
       />
     </div>
