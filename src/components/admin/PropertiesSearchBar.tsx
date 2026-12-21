@@ -3,21 +3,24 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Plus } from "lucide-react";
-import { STATUS_FILTERS } from "@/modules/listings/inventory";
-import type { PropertyCategory } from "@/types/property";
+import { STATUS_FILTERS, type CategoryOption, type ListingQuery } from "@/modules/listings/inventory";
 
 interface PropertiesSearchBarProps {
-  onSearch: (term: string) => void;
-  onCategoryFilter: (categoryId: string | null) => void;
-  onStatusFilter: (status: string | null) => void;
-  categories: PropertyCategory[];
+  categories: readonly CategoryOption[];
+  /** Called 300 ms after the last change. */
+  onSearch: (search: string) => void;
+  onCategoryFilter: (categoryId: ListingQuery["categoryId"]) => void;
+  onStatusFilter: (status: ListingQuery["status"]) => void;
 }
 
+const SELECT =
+  "block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm";
+
 export default function PropertiesSearchBar({
+  categories,
   onSearch,
   onCategoryFilter,
   onStatusFilter,
-  categories,
 }: PropertiesSearchBarProps) {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
@@ -31,24 +34,9 @@ export default function PropertiesSearchBar({
     return () => clearTimeout(timer);
   }, [searchTerm, onSearch]);
 
-  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = e.target.value;
-    onCategoryFilter(value === "" ? null : value);
-  };
-
-  const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = e.target.value;
-    onStatusFilter(value === "" ? null : value);
-  };
-
-  const handleAddProperty = () => {
-    router.push("/admin/properties/create");
-  };
-
   return (
     <div className="bg-white p-4 rounded-lg border border-gray-200 mb-4">
       <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center">
-        {/* Search Input */}
         <div className="flex-1 relative">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
             <Search className="h-5 w-5 text-gray-400" />
@@ -63,28 +51,26 @@ export default function PropertiesSearchBar({
           />
         </div>
 
-        {/* Category Filter */}
         <div className="w-full md:w-48">
           <select
-            onChange={handleCategoryChange}
+            onChange={(e) => onCategoryFilter(e.target.value ? Number(e.target.value) : null)}
             aria-label="Категория"
-            className="block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
+            className={SELECT}
           >
             <option value="">Всички категории</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name_bg}
+            {categories.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
               </option>
             ))}
           </select>
         </div>
 
-        {/* Status Filter */}
         <div className="w-full md:w-48">
           <select
-            onChange={handleStatusChange}
+            onChange={(e) => onStatusFilter((e.target.value || null) as ListingQuery["status"])}
             aria-label="Статус"
-            className="block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
+            className={SELECT}
           >
             <option value="">Всички</option>
             {STATUS_FILTERS.map(({ status, label }) => (
@@ -95,9 +81,8 @@ export default function PropertiesSearchBar({
           </select>
         </div>
 
-        {/* Add Property Button */}
         <button
-          onClick={handleAddProperty}
+          onClick={() => router.push("/admin/properties/create")}
           className="inline-flex items-center justify-center gap-2 px-4 h-10 bg-[#D4AF37] text-white font-medium rounded-md hover:bg-[#B8941F] transition-colors whitespace-nowrap md:ml-auto"
         >
           <Plus className="h-5 w-5" />
@@ -107,4 +92,3 @@ export default function PropertiesSearchBar({
     </div>
   );
 }
-

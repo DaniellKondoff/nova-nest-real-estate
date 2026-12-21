@@ -91,6 +91,11 @@
         "src/modules/listings/inventory/index.ts",
         "src/modules/listings/shared/domain/listing-status.ts"
       ]
+    },
+    "IN2": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:10:12.873Z",
+      "base": "ce814a2"
     }
   }
 }
