@@ -58,6 +58,17 @@
         "src/modules/listings/property/server.ts"
       ],
       "dbChecked": false
+    },
+    "I6": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:02:33.898Z",
+      "base": "23d702b",
+      "score": 100,
+      "mutated": [
+        "src/modules/listings/photos/adapters/next/make-photo-service.ts",
+        "src/modules/listings/photos/server.ts",
+        "src/modules/listings/photos/adapters/storage/storage-photo-files.ts"
+      ]
     }
   }
 }
