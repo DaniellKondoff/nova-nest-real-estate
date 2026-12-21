@@ -35,7 +35,11 @@ export default function PropertiesListPage() {
         <p className="mt-2 text-gray-600">Управление на имоти и обяви</p>
       </div>
 
-      <PropertiesSearchBar categories={inventory.categories} onChange={inventory.changeQuery} />
+      <PropertiesSearchBar
+        categories={inventory.categories}
+        onChange={inventory.changeQuery}
+        onAdd={() => router.push("/admin/properties/create")}
+      />
 
       {/* Success Message */}
       {banner && (

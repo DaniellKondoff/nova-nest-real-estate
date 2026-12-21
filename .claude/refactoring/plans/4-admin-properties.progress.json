@@ -126,6 +126,22 @@
         "src/modules/listings/inventory/ui/useDebouncedValue.ts",
         "src/modules/listings/inventory/ui/useInventory.ts"
       ]
+    },
+    "IN6": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:20:00.816Z",
+      "base": "0ad37f7",
+      "score": 87,
+      "mutated": [
+        "src/app/admin/properties/page.tsx",
+        "src/components/admin/PropertiesSearchBar.tsx",
+        "src/components/admin/PropertiesTable.tsx",
+        "src/modules/listings/inventory/index.ts",
+        "src/modules/listings/inventory/ui/InventoryToolbar.tsx",
+        "src/modules/listings/inventory/ui/ListingRow.tsx",
+        "src/modules/listings/inventory/ui/ListingsTable.tsx",
+        "src/modules/listings/inventory/ui/StatusBadge.tsx"
+      ]
     }
   }
 }
