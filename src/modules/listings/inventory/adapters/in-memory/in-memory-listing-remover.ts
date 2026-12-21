@@ -8,15 +8,15 @@ export function createInMemoryListingRemover(onRemoved: (ids: readonly number[])
 
   const remover: ListingRemover = {
     async remove(id) {
-      if (locked.has(id)) throw new ListingError("storage", "Грешка при изтриване на снимките от хранилището");
+      if (locked.has(id)) throw new ListingError("storage", INVENTORY_MESSAGES.filesNotDeleted);
       onRemoved([id]);
     },
     async removeMany(ids) {
       const removed = ids.filter((id) => !locked.has(id));
       if (!removed.length) throw new ListingError("unavailable", INVENTORY_MESSAGES.removeManyFailed);
       onRemoved(removed);
-      const partial = `Изтрити ${removed.length} от ${ids.length} имота`;
-      return { message: removed.length < ids.length ? partial : INVENTORY_MESSAGES.removedMany(ids.length) };
+      const { removedMany, removedSome } = INVENTORY_MESSAGES;
+      return { message: removed.length < ids.length ? removedSome(removed.length, ids.length) : removedMany(ids.length) };
     },
   };
   return {

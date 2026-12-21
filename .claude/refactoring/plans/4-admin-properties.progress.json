@@ -159,6 +159,21 @@
         "src/modules/listings/inventory/ui/RemoveDialogs.tsx",
         "src/modules/listings/inventory/ui/SuccessBanner.tsx"
       ]
+    },
+    "IN8": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:26:03.600Z",
+      "base": "28e6d91",
+      "score": 96,
+      "mutated": [
+        "src/modules/listings/inventory/adapters/in-memory/in-memory-listing-remover.ts",
+        "src/modules/listings/inventory/adapters/in-memory/index.ts",
+        "src/modules/listings/inventory/domain/messages.ts",
+        "src/modules/listings/inventory/adapters/in-memory/in-memory-listing-records.ts",
+        "src/modules/listings/inventory/adapters/next/removal-bodies.ts",
+        "src/modules/listings/inventory/application/ports.server.ts",
+        "src/modules/listings/inventory/application/removal-use-cases.ts"
+      ]
     }
   }
 }
