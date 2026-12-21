@@ -128,6 +128,7 @@ export default function PropertiesTable({
                     }
                   }}
                   onChange={(e) => handleSelectAll(e.target.checked)}
+                  aria-label="Избери всички на страницата"
                   className="w-4 h-4 text-[#D4AF37] border-gray-300 rounded focus:ring-[#D4AF37]"
                 />
               </th>
@@ -177,6 +178,7 @@ export default function PropertiesTable({
                       type="checkbox"
                       checked={isSelected}
                       onChange={(e) => handleSelectOne(id, e.target.checked)}
+                      aria-label={`Избери ${item.property.title_bg}`}
                       className="w-4 h-4 text-[#D4AF37] border-gray-300 rounded focus:ring-[#D4AF37]"
                     />
                   </td>
@@ -231,6 +233,7 @@ export default function PropertiesTable({
                         onClick={() => onEdit(id)}
                         className="p-1.5 text-[#D4AF37] hover:bg-[#D4AF37] hover:bg-opacity-10 rounded transition-colors"
                         title="Редактирай"
+                        aria-label={`Редактирай ${item.property.title_bg}`}
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -238,6 +241,7 @@ export default function PropertiesTable({
                         onClick={() => onDelete(id)}
                         className="p-1.5 text-red-600 hover:bg-red-50 rounded transition-colors"
                         title="Изтрий"
+                        aria-label={`Изтрий ${item.property.title_bg}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

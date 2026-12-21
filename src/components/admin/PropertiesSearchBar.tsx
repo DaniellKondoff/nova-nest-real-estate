@@ -57,6 +57,7 @@ export default function PropertiesSearchBar({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Търсене по заглавие или адрес..."
+            aria-label="Търсене"
             className="block w-full h-10 pl-10 pr-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
           />
         </div>
@@ -65,6 +66,7 @@ export default function PropertiesSearchBar({
         <div className="w-full md:w-48">
           <select
             onChange={handleCategoryChange}
+            aria-label="Категория"
             className="block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
           >
             <option value="">Всички категории</option>
@@ -80,6 +82,7 @@ export default function PropertiesSearchBar({
         <div className="w-full md:w-48">
           <select
             onChange={handleStatusChange}
+            aria-label="Статус"
             className="block w-full h-10 px-3 border border-gray-300 rounded-md focus:ring-[#D4AF37] focus:border-[#D4AF37] text-sm"
           >
             <option value="">Всички</option>
