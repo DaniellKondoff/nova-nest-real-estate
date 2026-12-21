@@ -18,7 +18,7 @@ configure({
  * The search waits 300 ms and the green box stays for 5 s. The clock runs on by itself, so requests and
  * findBy… work as usual, and passTime() skips ahead.
  */
-export function useSkippableTime() {
+export function setUpSkippableTime() {
   beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => void vi.useRealTimers());
 }

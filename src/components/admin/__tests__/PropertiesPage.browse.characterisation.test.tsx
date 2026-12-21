@@ -27,7 +27,7 @@ import {
   searchBox,
   searchFor,
   typeSearch,
-  useSkippableTime,
+  setUpSkippableTime,
 } from "@/test/properties-page";
 
 /*
@@ -36,7 +36,7 @@ import {
  * finding listings, PropertiesPage.remove is about deleting them.
  */
 
-useSkippableTime();
+setUpSkippableTime();
 
 const LOAD_ERROR = "Грешка при зареждане на имотите";
 const optionsOf = (name: string) =>

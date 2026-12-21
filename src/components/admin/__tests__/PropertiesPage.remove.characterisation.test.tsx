@@ -31,7 +31,7 @@ import {
   searchFor,
   select,
   selectionText,
-  useSkippableTime,
+  setUpSkippableTime,
   type User,
 } from "@/test/properties-page";
 
@@ -40,7 +40,7 @@ import {
  * (named "quirk:"). See PropertiesPage.browse for the rest of the page.
  */
 
-useSkippableTime();
+setUpSkippableTime();
 
 const THREE = [listing(1, "Трета"), listing(2, "Втора"), listing(3, "Първа")];
 const expectGreenBox = async (text: string) => expect(await screen.findByRole("status")).toHaveTextContent(text);
