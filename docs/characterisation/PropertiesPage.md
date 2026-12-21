@@ -9,6 +9,14 @@ Without timeouts. The gate is 80 %.
 | Step | What was mutated | Killed | Timed out | Survived | No coverage | Score |
 | --- | --- | --- | --- | --- | --- | --- |
 | I4 | the page, the table, the search bar | 306 | 17 | 16 | 6 | **88.7 %** |
+| I5 | deleting a property record | 43 | 0 | 6 | 0 | **87.7 %** |
+| I6 | photo files for the server | 5 | 0 | 0 | 0 | **100 %** |
+| IN1 | inventory domain, page, table, search bar | 288 | 0 | 22 | 0 | **92.9 %** |
+| IN4 | the reducer and the page | 174 | 11 | 2 | 0 | **93 %** |
+| IN5 | `useInventory`, page, search bar | 105 | 4 | 5 | 0 | **92.1 %** |
+| IN6 | table, row, badge, toolbar | 67 | 4 | 6 | 0 | **87 %** |
+| IN7 | the screen and its parts | 91 | 5 | 3 | 0 | **91.9 %** |
+| IN8 | removal rules, request and answer | 123 | 0 | 5 | 0 | **96 %** |
 
 What is left over in I4:
 
@@ -20,6 +28,16 @@ What is left over in I4:
 
 - **I0.1 and I0.2 were prepared as a patch and applied by Daniel**, because the guard lets only him change the harness and the boundary lint. IX7 is not in the step file until he decides about it.
 - **I2, the fake answers like the real API.** Ranges, brackets, commas and wildcards were compared with the live database, read only, on 21 Dec 2026.
+
+- **I5, no in-memory property repository.** Nothing would use it: the removal rules are tested on `in-memory-listing-records.ts`.
+- **I6, `makePhotoService` has a test now.** Its wiring had none, and the mutation gate asked for it.
+- **IN1, the selection holds numbers**, not texts. The bulk delete route reads both.
+- **IN1, the texts of the two questions stay in `DeleteConfirmModal`**, which other screens share, so they aren't written twice. IX3 gives the bulk question its own.
+- **IN2, the list reads 10 columns instead of everything**: what a row shows, and nothing else.
+- **IN4, one `queryChanged` action** instead of one each for the search, category, status and page: all four do the same.
+- **IN4, the green box appears together with the new list**, a moment later than before, and each box stays its own 5 s.
+- **IN7, the re-exports `PropertiesTable.tsx` and `PropertiesSearchBar.tsx` were deleted here**, not in IW1. The page is a server file now, so `inventory/index.ts` may not export components with hooks.
+- **IN9, `vitest.config.mts` resolves `server-only`** to the empty file Next itself uses, because the inventory service imports the `server.ts` of the other two contexts.
 
 ## What the plan got wrong
 

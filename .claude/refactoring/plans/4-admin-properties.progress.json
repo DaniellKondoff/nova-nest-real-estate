@@ -180,6 +180,19 @@
       "finishedAt": "2026-12-21T17:27:19.473Z",
       "base": "444aad9",
       "dbChecked": false
+    },
+    "IN10": {
+      "status": "done",
+      "finishedAt": "2026-12-21T17:33:25.293Z",
+      "base": "1eb4945",
+      "score": 94.5,
+      "mutated": [
+        "src/modules/listings/inventory/**",
+        "src/modules/listings/shared/**",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }

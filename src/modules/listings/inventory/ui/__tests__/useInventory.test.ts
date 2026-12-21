@@ -81,6 +81,7 @@ describe("deleting one listing", () => {
     await act(() => result.current.confirmRemove());
 
     expect(ids()).toEqual([3, 2, 1]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("is busy meanwhile, and shows why it failed", async () => {
