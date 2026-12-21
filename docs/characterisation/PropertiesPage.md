@@ -1,0 +1,86 @@
+# Admin properties page: characterisation and refactoring report
+
+Steps of [the admin properties page plan](../4-admin-properties-refactoring-plan.md), run on 21 Dec 2026. I1 to I4 worked on `src/app/admin/properties/page.tsx`, `src/components/admin/PropertiesTable.tsx` and `src/components/admin/PropertiesSearchBar.tsx`. Their only production change is accessible names.
+
+## Mutation scores
+
+Without timeouts. The gate is 80 %.
+
+| Step | What was mutated | Killed | Timed out | Survived | No coverage | Score |
+| --- | --- | --- | --- | --- | --- | --- |
+| I4 | the page, the table, the search bar | 306 | 17 | 16 | 6 | **88.7 %** |
+
+What is left over in I4:
+
+- **Not reachable here (6):** defaults that are always given, and the messages for an error that isn't an `Error`.
+- **No difference anyone can see (15):** checks that repeat an earlier one (nothing selected, no listing to delete), an empty filter as "" or as nothing, a search for nothing, a view count of 0 with or without its own rule, the content type the fake doesn't read, and the log line of a failed category load.
+- **Not tested (1):** the photos after a bulk delete. IN2 removes that second copy of the query.
+
+## Decisions during the refactoring
+
+- **I0.1 and I0.2 were prepared as a patch and applied by Daniel**, because the guard lets only him change the harness and the boundary lint. IX7 is not in the step file until he decides about it.
+- **I2, the fake answers like the real API.** Ranges, brackets, commas and wildcards were compared with the live database, read only, on 21 Dec 2026.
+
+## What the plan got wrong
+
+- **Quirk 1.** A filter that leaves you past the last page doesn't show an empty table with "Показани 41-5 от 5". The database answers 416 for such a range, so the whole page is replaced by "Грешка при зареждане на имотите". Only when the filter still has that many pages does the page number stay.
+- **Quirk 5.** A comma does break the search. A closing bracket doesn't: it cuts the search off, so only the title is searched, for text that ends there. An opening bracket works.
+
+## Outline
+
+Shared helpers are in `src/test/properties-page.tsx`. The clock runs on by itself and `passTime()` skips ahead, for the 300 ms before a search and the 5 s of the green box.
+
+**browse** (`PropertiesPage.browse.characterisation.test.tsx`)
+
+- the list: heading while loading; newest first; every column; dashes; prices; statuses; view counts; thumbnail; load failure
+- going to a listing: edit, new
+- pages: 20 per page, forward, back, the 21st listing, loading in between
+- search: title, address, cleared, 300 ms
+- filters: the offered options, category, each status, both with a search, categories that can't be loaded
+
+**remove** (`PropertiesPage.remove.characterisation.test.tsx`)
+
+- deleting one: the question; three ways to cancel; the listing, its photos and files; busy; the server's message and a second try; the page's own message
+- selecting: count, whole page, none/some/all, Отмени избора, dropped when the page, category, status or search changes
+- deleting the selected: the question, Отказ, success for 5 s, the same search, filters and page, busy, the messages
+
+### Quirks and their tests
+
+| Plan | Test |
+| --- | --- |
+| 1. A filter keeps the page number | browse, filters (twice) |
+| 2. "Няма добавени имоти" when nothing matches | browse, search |
+| 3. The button of the empty list | browse, the list |
+| 4. Ukrainian І | browse, the list |
+| 5. A comma in the search | browse, search |
+| 6. % and _ in the search | browse, search |
+| 7. Nothing reloads after one deletion | remove, deleting one (twice) |
+| 8. No message after one deletion | remove, deleting one |
+| 9. "ще бъдат архивирани", singular title | remove, deleting the selected |
+| 10. Partial failure in the green box | remove, deleting the selected |
+| 11. A deleted listing stays selected | remove, selecting |
+| 12. English message for an answer that isn't JSON | remove (both) |
+| 13. A late answer wins | browse, filters |
+| 14. "1000.0K", price of 0 | browse, the list (twice) |
+| 15, 16. Server only | use-case tests of IN8 |
+
+New quirks, not in the plan:
+
+1. A closing bracket cuts the search off (browse, search).
+2. When the list can't be loaded again after a bulk delete, the deleted listings stay on the screen (remove, deleting the selected).
+
+### Not covered
+
+- 401 and 403: admin sign-in is a manual check.
+- Looks: classes and icons.
+
+## Production changes of I1
+
+Accessible names only. Classes, texts and behaviour are unchanged.
+
+- Search box, category and status: `aria-label` "Търсене", "Категория", "Статус"
+- Checkboxes: "Избери всички на страницата", "Избери {title}"
+- Row buttons: "Редактирай {title}", "Изтрий {title}" (their `title` stays)
+- Loading and the green box: `role="status"`; the load error: `role="alert"`
+
+Visual check for Daniel: `/admin/properties/` looks the same as before.

@@ -16,6 +16,35 @@
       "status": "done",
       "finishedAt": "2026-12-21T16:55:41.533Z",
       "base": "c5fe2a6"
+    },
+    "I1": {
+      "status": "done",
+      "finishedAt": "2026-12-21T16:59:33.571Z",
+      "base": "7abc774"
+    },
+    "I2": {
+      "status": "done",
+      "finishedAt": "2026-12-21T16:59:33.571Z",
+      "base": "7abc774"
+    },
+    "I3": {
+      "status": "done",
+      "finishedAt": "2026-12-21T16:59:33.571Z",
+      "base": "7abc774"
+    },
+    "I4": {
+      "status": "done",
+      "finishedAt": "2026-12-21T16:59:33.571Z",
+      "base": "7abc774",
+      "score": 88.4,
+      "mutated": [
+        "src/app/admin/properties/page.tsx",
+        "src/components/admin/PropertiesTable.tsx",
+        "src/components/admin/PropertiesSearchBar.tsx",
+        "!**/__tests__/**",
+        "!**/*.test.ts",
+        "!**/*.test.tsx"
+      ]
     }
   }
 }
