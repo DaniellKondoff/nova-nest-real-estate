@@ -84,15 +84,22 @@ const catalogueZones = [
 ];
 
 /*
- * The same six rules for src/modules/listings, see docs/3-property-form-refactoring-plan.md. Two differences:
- * the editor context is downstream of property and photos, so it may use them, and their tests may combine
- * layers and contexts freely (an editor test runs on the in-memory adapters of the other two).
+ * The same six rules for src/modules/listings, see docs/3-property-form-refactoring-plan.md and
+ * docs/4-admin-properties-refactoring-plan.md. Two differences: the editor and inventory contexts are downstream
+ * of property and photos, so they may use them, and their tests may combine layers and contexts freely (an editor
+ * test runs on the in-memory adapters of the other two).
  */
 const LISTINGS = "./src/modules/listings";
-const LISTINGS_CONTEXTS = ["photos", "property", "editor"];
+const LISTINGS_CONTEXTS = ["photos", "property", "editor", "inventory"];
 const ALL_LISTINGS_CONTEXTS = [...LISTINGS_CONTEXTS, "shared"];
-const LISTINGS_UPSTREAM = { editor: ["property", "photos"] };
+const LISTINGS_UPSTREAM = { editor: ["property", "photos"], inventory: ["property", "photos"] };
+/** Downstream contexts whose adapters/next/ also compose the upstream contexts' server.ts. */
+const LISTINGS_COMPOSED_ON_SERVER = ["inventory"];
 const upstreamOf = (context) => LISTINGS_UPSTREAM[context] ?? [];
+
+/** Where the index.ts-only rule holds in a downstream context's adapters/: everywhere, or everywhere but next/. */
+const adapterFolders = (context) =>
+  LISTINGS_COMPOSED_ON_SERVER.includes(context) ? ["adapters/!(next)", "adapters/!(next)/**"] : ["adapters"];
 
 /** Rules that hold for every file of the module and for the code around it, tests included. */
 const listingsZones = [
@@ -114,12 +121,12 @@ const listingsZones = [
       })),
     ),
   ),
-  // 5. Property and photos never import each other or the editor; shared/ never imports a context.
+  // 5. Property and photos never import each other or a downstream context; shared/ never imports a context.
   ...ALL_LISTINGS_CONTEXTS.flatMap((context) =>
     LISTINGS_CONTEXTS.filter((other) => other !== context && !upstreamOf(context).includes(other)).map((other) => ({
       target: `${LISTINGS}/${context}`,
       from: `${LISTINGS}/${other}`,
-      message: "Rule 5: only the editor uses other listings contexts (property and photos).",
+      message: "Rule 5: only the editor and the inventory use other listings contexts (property and photos).",
     })),
   ),
   // 6. Outside the module only index.ts or server.ts. Listings uses the catalogue only through an index.ts,
@@ -166,16 +173,24 @@ const listingsLayerZones = [
     ),
     message: "Rule 2: application/ may import only domain/ and application/ (own, shared, and upstream contexts).",
   })),
-  // 5. Outside its application/, the editor uses property and photos only through their index.ts.
+  // 5. Outside application/, the editor and the inventory use property and photos only through their index.ts.
   ...LISTINGS_CONTEXTS.flatMap((context) =>
     upstreamOf(context).flatMap((source) =>
-      ["ui", "adapters", "index.ts"].map((part) => ({
+      ["ui", ...adapterFolders(context), "index.ts"].map((part) => ({
         target: `${LISTINGS}/${context}/${part}`,
         from: `${LISTINGS}/${source}`,
         except: ["./index.ts"],
-        message: "Rule 5: the editor uses property and photos only through their index.ts.",
+        message: "Rule 5: the editor and the inventory use property and photos only through their index.ts.",
       })),
     ),
+  ),
+  ...LISTINGS_COMPOSED_ON_SERVER.flatMap((context) =>
+    upstreamOf(context).map((source) => ({
+      target: `${LISTINGS}/${context}/adapters/next`,
+      from: `${LISTINGS}/${source}`,
+      except: ["./index.ts", "./server.ts"],
+      message: "Rule 5: adapters/next/ uses property and photos only through their index.ts or server.ts.",
+    })),
   ),
 ];
 

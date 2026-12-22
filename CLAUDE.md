@@ -35,6 +35,7 @@ npm run ci           # Run type-check, lint, tests, and build (for CI/CD pipelin
 - **Unit tests** next to the code in `src/modules/catalogue/**/__tests__/` (see [Modules](#12-modules-ddd--hexagonal)), and `src/lib/__tests__/utils.test.ts`.
 - **Characterisation tests** of the three admin screens on Настройки: `FeaturesManager`, `CategoriesManager` and `NeighborhoodsManager` (`src/components/admin/__tests__/<X>Manager.characterisation.test.tsx`). They pin today's behaviour: they only use roles, labels and visible text, plus an in-memory fake of each screen's API (`src/test/fakes/{features,categories,neighborhoods}-backend.ts`). Never mock `fetch`, hooks or modules there, and never assert on CSS classes or internals. Tests named `quirk:` record odd current behaviour; change one only on purpose. What each suite covers, its mutation score and its survivors are in `docs/characterisation/<X>Manager.md`.
 - **Characterisation tests of the property form** (`src/components/admin/__tests__/PropertyForm.{create,edit,photos}.characterisation.test.tsx`), under the same rules. They share `src/test/property-form.tsx` and run against `src/test/fakes/properties-backend.ts`, which stands in for the admin property routes and Supabase Storage. See `docs/characterisation/PropertyForm.md`.
+- **Characterisation tests of the admin list "Имоти"** (`src/components/admin/__tests__/PropertiesPage.{browse,remove}.characterisation.test.tsx`), under the same rules. They render the page itself, share `src/test/properties-page.tsx` and run against `src/test/fakes/admin-listings-backend.ts`, which answers like Supabase's HTTP API and the two delete routes. See `docs/characterisation/PropertiesPage.md`.
 - **A smoke test** of the Настройки page (`src/app/admin/settings/__tests__/settings-page.test.tsx`): each tab shows its own screen.
 
 Elsewhere, verify via `npm run type-check`, `npm run lint`, and manual testing in the browser.
@@ -333,26 +334,31 @@ A neighborhood's update clears the optional fields that are sent empty ("" or, f
 
 **Adding a context**: write the characterisation suite first (the `characterisation-tester` agent), then copy the shape of the closest one: `categories/` (name and slug), `features/` (a list with filters and sorting) or `neighborhoods/` (number and long text fields, a form shape that differs from the API's): `domain/` → `adapters/http/` gateway → `ui/` hook on `useCatalogueManager` → `ui/` components from `shared/ui/` → `adapters/supabase/` + `adapters/next/` → `index.ts` and `server.ts`.
 
-### 13. Listings module (the property form)
+### 13. Listings module (the property form and the list of properties)
 
-The admin form behind "Добави нов имот" and "Редактирай имот" lives in `src/modules/listings/`, with the same layers and rules as the [catalogue module](#12-modules-ddd--hexagonal). Plan and reasons: `docs/3-property-form-refactoring-plan.md`. The two pages import it through the one-line re-export `src/components/admin/PropertyForm.tsx`.
+The admin form behind "Добави нов имот" and "Редактирай имот", and the admin list "Имоти", live in `src/modules/listings/`, with the same layers and rules as the [catalogue module](#12-modules-ddd--hexagonal). Plans and reasons: `docs/3-property-form-refactoring-plan.md` and `docs/4-admin-properties-refactoring-plan.md`. The two form pages import it through the one-line re-export `src/components/admin/PropertyForm.tsx`; `src/app/admin/properties/page.tsx` is itself a one-line re-export of the inventory screen.
 
 | Context | Owns | Server side |
 | --- | --- | --- |
 | `photos/` | Picking, checking, uploading and ordering a property's photos; which one is the main photo | `makePhotoService`: `POST` and `DELETE /api/admin/properties/[id]/images` |
 | `property/` | The property record: its rules and messages, plots, feature groups | `makePropertyService`: `POST /api/admin/properties`, `PUT /api/admin/properties/[id]` |
 | `editor/` | Saving a property with its photos, and the form's sections | none |
+| `inventory/` | The admin's list: search, filters, pages, selection, and deleting one or many listings with their photos | `makeInventoryService`: `DELETE /api/admin/properties/[id]`, `POST /api/admin/properties/bulk-delete` |
 | `shared/` | `ListingError`, the `PublicPages` port, responses and the id check of the routes | |
 
 **How a save flows**: `PropertyForm` → `usePropertySubmit` → `submitListing` → `propertyGateway` (the record), `photoStorage` (files, from the browser straight to Storage), `photoGateway` (photo rows) → route handlers (inline auth) → services.
 
-`DELETE /api/admin/properties/[id]` and bulk-delete are not in the module.
+**How the list flows**: `InventoryScreen` → `useInventory` → `useInventoryQuery` (search, filters and page, kept in the address: `?q=&category=&status=&page=`) + `inventoryReducer` (the rest of the screen's state) + `supabaseListingReader` (reads in the browser with the admin's session) and `httpListingRemover` → route handlers (inline auth) → `makeInventoryService` → `removeOne` / `removeMany`, which put the property repository and the photo files together.
 
-**Tests**: `renderWithRouter()` (`src/test/next-router.tsx`) renders components that use `useRouter()`. `describePhotoGatewayContract()` and `describePropertyGatewayContract()` run against both the HTTP and the in-memory gateways. Repositories run against `src/test/fakes/properties-database.ts`. The mutation gate covers this module by default.
+`inventory/adapters/browser/` holds the adapters that use the browser's Supabase client, so `ui/` may import them; `adapters/supabase/` stays server only. `inventory/index.ts` exports only `InventoryScreen` and types: the page that re-exports it is a server file.
+
+A removal deletes the row before the photo files: a failure may leave files behind (logged), never a listing without its photos. After any deletion the list is loaded again, and a page that no longer exists gives way to the last one. The search text goes through `containing()`, which escapes it for PostgREST's `or=(…)`; don't build that filter by hand.
+
+**Tests**: `renderWithRouter()` (`src/test/next-router.tsx`) renders components that use `useRouter()`; with a `start` address it also drives `useSearchParams()` and the back button. `describePhotoGatewayContract()` and `describePropertyGatewayContract()` run against both the HTTP and the in-memory gateways. Repositories run against `src/test/fakes/properties-database.ts`. The mutation gate covers this module by default.
 
 **Rules**: the form and the API share one schema, `createPropertySchema(currentYear)`, built from `PROPERTY_RULES` and `layoutFields()` in `property/domain/`. The legacy handlers in `src/app/api/properties/*` still use `AdminPropertySchema` from `src/lib/validations.ts`.
 
-**Dependencies**: property and photos never import each other. The editor is downstream of both: its `application/` uses their `domain/` and `application/`, everything else only their `index.ts`. Listings may use a catalogue context from `adapters/` or `ui/` through its `index.ts`; the catalogue never imports listings. Tests may combine layers and contexts.
+**Dependencies**: property and photos never import each other. The editor and the inventory are downstream of both and don't know each other: their `application/` uses the `domain/` and `application/` of property and photos, everything else only their `index.ts`. Only `inventory/adapters/next/` may also import their `server.ts`. Listings may use a catalogue context from `adapters/` or `ui/` through its `index.ts`; the catalogue never imports listings. Tests may combine layers and contexts.
 
 ## Important Implementation Notes
 

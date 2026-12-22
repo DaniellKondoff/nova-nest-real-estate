@@ -20,4 +20,15 @@ export const createSupabasePropertyRepository = (supabase: SupabaseClient<Databa
     if (error) throw new ListingError("unavailable", "Грешка при обновяване на имот", { cause: error });
     return property;
   },
+
+  /** A failed lookup counts as "no such property". */
+  async exists(id) {
+    const { error } = await supabase.from("properties").select("id").eq("id", id).single();
+    return !error;
+  },
+
+  async delete(id) {
+    const { error } = await supabase.from("properties").delete().eq("id", id);
+    if (error) throw new ListingError("unavailable", "Грешка при изтриване на имот", { cause: error });
+  },
 });

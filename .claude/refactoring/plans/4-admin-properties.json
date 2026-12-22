@@ -1,0 +1,61 @@
+{
+  "$comment": "Step table for docs/4-admin-properties-refactoring-plan.md. Shares the module root with plan 3: the harness merges contexts/edges of plans on the same module (I0.1). serverEdges: contexts whose adapters/next may import an upstream context's server.ts. Fixes run before the merge IW3; DB checks are collected before it. IX7 (read through the admin API) is optional and left out until Daniel decides.",
+  "plan": "docs/4-admin-properties-refactoring-plan.md",
+  "module": "src/modules/listings",
+  "contexts": ["inventory"],
+  "edges": { "inventory": ["property", "photos"] },
+  "serverEdges": { "inventory": ["property", "photos"] },
+  "uses": [],
+  "routes": ["src/app/api/admin/properties/[id]/route.ts", "src/app/api/admin/properties/bulk-delete/route.ts"],
+  "baseline": { "inventory": "I4", "property": "I4", "photos": "I4" },
+  "dbChecksBefore": "IW3",
+  "phases": { "I": "Phases 0 and 1 Tooling, safety net", "I5": "Phase 2 Property", "I6": "Phase 3 Photos", "IN": "Phase 4 Inventory", "IW": "Phase 5 Wrap-up", "IX": "Phase 6 Behaviour fixes" },
+  "macros": {
+    "INVENTORY": ["src/modules/listings/inventory/**"],
+    "PROPERTY": ["src/modules/listings/property/**"],
+    "PHOTOS": ["src/modules/listings/photos/**"],
+    "LSHARED": ["src/modules/listings/shared/**"],
+    "PAGE": ["src/app/admin/properties/page.tsx"],
+    "PARTS": ["src/components/admin/PropertiesTable.tsx", "src/components/admin/PropertiesSearchBar.tsx"],
+    "ROUTES": ["src/app/api/admin/properties/[id]/route.ts", "src/app/api/admin/properties/bulk-delete/route.ts"],
+    "TEST": ["src/components/admin/__tests__/PropertiesPage.*.characterisation.test.tsx", "src/test/properties-page.tsx"],
+    "FAKE": ["src/test/fakes/admin-listings-backend.ts"],
+    "REPORT": ["docs/characterisation/PropertiesPage.md"]
+  },
+  "steps": [
+    { "id": "I0.1", "context": "all", "kind": "tooling", "title": "Harness: two plans on one module", "edit": [] },
+    { "id": "I0.2", "context": "all", "kind": "tooling", "title": "Lint for the inventory context", "edit": [] },
+    { "id": "I0.3", "context": "all", "kind": "tooling", "title": "Test seams", "edit": ["src/test/properties-page.tsx", "src/test/hold-requests.ts", "src/test/setup.ts", "vitest.config.mts"] },
+
+    { "id": "I1", "context": "all", "kind": "a11y", "group": "admin-properties-characterisation", "title": "Accessible names", "edit": ["PAGE", "PARTS", "REPORT"] },
+    { "id": "I2", "context": "all", "kind": "fake", "group": "admin-properties-characterisation", "title": "Fake backend", "edit": ["FAKE", "REPORT"] },
+    { "id": "I3", "context": "all", "kind": "suite", "group": "admin-properties-characterisation", "title": "Characterisation suites", "edit": ["TEST", "FAKE", "REPORT"] },
+    { "id": "I4", "context": "all", "kind": "baseline", "mutation": true, "group": "admin-properties-characterisation", "title": "Mutation baseline", "edit": ["TEST", "FAKE", "REPORT"], "mutate": ["PAGE", "PARTS"] },
+
+    { "id": "I5", "context": "property", "kind": "server", "mutation": true, "db": true, "title": "Delete a record", "edit": ["PROPERTY", "REPORT"] },
+    { "id": "I6", "context": "photos", "kind": "refactor", "mutation": true, "title": "Photo files for the server", "edit": ["PHOTOS", "REPORT"] },
+
+    { "id": "IN1", "context": "inventory", "kind": "refactor", "mutation": true, "title": "Inventory domain + ListingStatus in the kernel", "edit": ["INVENTORY", "LSHARED", "src/modules/listings/property/domain/**", "PAGE", "PARTS", "REPORT"] },
+    { "id": "IN2", "context": "inventory", "kind": "refactor", "title": "Reader port + browser adapters", "edit": ["INVENTORY", "PAGE", "PARTS", "REPORT"] },
+    { "id": "IN3", "context": "inventory", "kind": "refactor", "title": "Remover port + HTTP adapter", "edit": ["INVENTORY", "PAGE", "REPORT"] },
+    { "id": "IN4", "context": "inventory", "kind": "refactor", "mutation": true, "title": "Screen state reducer", "edit": ["INVENTORY", "PAGE", "REPORT"] },
+    { "id": "IN5", "context": "inventory", "kind": "refactor", "mutation": true, "title": "useInventory hook", "edit": ["INVENTORY", "PAGE", "PARTS", "REPORT"] },
+    { "id": "IN6", "context": "inventory", "kind": "refactor", "mutation": true, "title": "Table and toolbar into the module", "edit": ["INVENTORY", "PAGE", "PARTS", "REPORT"] },
+    { "id": "IN7", "context": "inventory", "kind": "refactor", "mutation": true, "title": "Composition root", "edit": ["INVENTORY", "PAGE", "PARTS", "REPORT"] },
+    { "id": "IN8", "context": "inventory", "kind": "refactor", "mutation": true, "title": "Removal server pieces", "edit": ["INVENTORY", "LSHARED", "REPORT"] },
+    { "id": "IN9", "context": "inventory", "kind": "server", "db": true, "title": "Removal routes", "edit": ["INVENTORY", "LSHARED", "ROUTES", "REPORT"] },
+    { "id": "IN10", "context": "inventory", "kind": "close", "mutation": true, "title": "Close the Inventory context", "edit": ["INVENTORY", "LSHARED", "REPORT"], "mutate": ["src/modules/listings/inventory/**", "src/modules/listings/shared/**"] },
+
+    { "id": "IW1", "context": "all", "kind": "wrapup", "mutation": true, "title": "Remove dead code", "edit": ["INVENTORY", "LSHARED", "PAGE", "PARTS", "ROUTES", "REPORT"], "mutate": ["src/modules/listings/**"] },
+    { "id": "IW2", "context": "all", "kind": "wrapup", "title": "Document", "edit": ["REPORT"] },
+
+    { "id": "IX1", "context": "all", "kind": "fix", "mutation": true, "title": "Filters in the URL", "edit": ["INVENTORY", "TEST", "FAKE", "REPORT"] },
+    { "id": "IX2", "context": "all", "kind": "fix", "mutation": true, "title": "Honest empty states", "edit": ["INVENTORY", "TEST", "FAKE", "REPORT"] },
+    { "id": "IX3", "context": "all", "kind": "fix", "mutation": true, "title": "Consistent delete feedback", "edit": ["INVENTORY", "TEST", "FAKE", "REPORT"] },
+    { "id": "IX4", "context": "all", "kind": "fix", "mutation": true, "title": "Safe search and loading", "edit": ["INVENTORY", "TEST", "FAKE", "REPORT"] },
+    { "id": "IX5", "context": "all", "kind": "fix", "mutation": true, "db": true, "title": "Honest bulk delete", "edit": ["INVENTORY", "ROUTES", "TEST", "FAKE", "REPORT"] },
+    { "id": "IX6", "context": "all", "kind": "fix", "mutation": true, "title": "Small fixes", "edit": ["INVENTORY", "TEST", "FAKE", "REPORT"] },
+
+    { "id": "IW3", "context": "all", "kind": "wrapup", "title": "Merge into dev/ai-refactoring", "edit": [] }
+  ]
+}

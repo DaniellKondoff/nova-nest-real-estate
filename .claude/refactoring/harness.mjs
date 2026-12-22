@@ -62,7 +62,7 @@ const baselineOf = (ctx) => (plan.baseline ? byId(plan.baseline[ctx]) : steps.fi
 
 const BUILT_IN_PHASES = { F: "Phase 1 Features", C: "Phase 2 Categories", N: "Phase 3 Neighborhoods", W: "Phase 4 Wrap-up", X: "After the refactor" };
 const phaseOf = (p, step) =>
-  p.builtIn ? (step.id.startsWith("0") ? "Phase 0" : BUILT_IN_PHASES[step.id[0]]) : p.phases?.[step.id.replace(/[\d.]+$/, "")] ?? "";
+  p.builtIn ? (step.id.startsWith("0") ? "Phase 0" : BUILT_IN_PHASES[step.id[0]]) : p.phases?.[step.id] ?? p.phases?.[step.id.replace(/[\d.]+$/, "")] ?? "";
 
 function status() {
   plans.forEach((p, i) => {
@@ -137,7 +137,9 @@ function start(spec) {
 
   // Refactoring a context needs its characterisation gate: the baseline passed at ≥ 80 %.
   for (const s of range) {
-    if (isCharacterisation(s) || !plan.contexts.includes(s.context)) continue;
+    // (A plan with its own baseline table may also touch a context another plan on the same module built.)
+    const gated = plan.baseline ? s.context in plan.baseline : plan.contexts.includes(s.context);
+    if (isCharacterisation(s) || !gated) continue;
     const base = baselineOf(s.context);
     const rec = progress.steps[base.id];
     if (!rec || rec.status !== "done") fail(`${s.id} refactors ${s.context}, but its characterisation gate ${base.id} isn't done.`);

@@ -35,6 +35,19 @@ const LISTINGS_STATES = {
 };
 for (const [name, state] of Object.entries(LISTINGS_STATES)) writeFileSync(path.join(tmp, `listings-${name}.json`), JSON.stringify(state));
 
+// And for plan 4 (plans/4-admin-properties.json), which shares its module with plan 3.
+const BEFORE_I5 = ["I0.1", "I0.2", "I0.3", "I1", "I2", "I3", "I4"];
+const INVENTORY_STATES = {
+  none: { version: 1, active: null, steps: {} },
+  ...Object.fromEntries(
+    ["I5", "I6", "IN2", "IN9"].map((id) => [
+      id,
+      { version: 1, active: { ids: [id], startedAt: "test", head: "test", gate: {} }, steps: done(BEFORE_I5) },
+    ]),
+  ),
+};
+for (const [name, state] of Object.entries(INVENTORY_STATES)) writeFileSync(path.join(tmp, `inventory-${name}.json`), JSON.stringify(state));
+
 const write = (rel, content) => ({ tool_name: "Write", tool_input: { file_path: P(rel), content } });
 const edit = (rel, old_string, new_string, replace_all = false) => ({ tool_name: "Edit", tool_input: { file_path: P(rel), old_string, new_string, replace_all } });
 const bash = (command) => ({ tool_input: { command } });
@@ -135,6 +148,22 @@ const CASES = [
   ["PH6", "stop", "block", "listings: stop before the gate", { stop_hook_active: false, last_assistant_message: "PH6 is done." }],
   ["none", "edit", "deny", "listings: module edit with no active step", write("src/modules/listings/property/domain/probe.ts", "export const a = 1;\n")],
   ["none", "edit", "deny", "listings: edit the plan 3 progress", write(".claude/refactoring/plans/3-property-form.progress.json", "{}")],
+  // Plan 4: the inventory context, on the same module as plan 3
+  ["IN2", "edit", "allow", "inventory: adapters use property through its index.ts", write("src/modules/listings/inventory/adapters/http/probe.ts", 'import { propertyGateway } from "@/modules/listings/property";\n')],
+  ["IN2", "edit", "allow", "inventory: application uses property/application types", write("src/modules/listings/inventory/application/probe.ts", 'import type { PropertyRepository } from "@/modules/listings/property/application";\n')],
+  ["IN2", "edit", "allow", "inventory: adapters/next composes photos/server.ts", write("src/modules/listings/inventory/adapters/next/probe.ts", 'import { storagePhotoFiles } from "@/modules/listings/photos/server";\n')],
+  ["IN2", "edit", "deny", "inventory: adapters/http imports photos/server.ts", write("src/modules/listings/inventory/adapters/http/probe.ts", 'import { storagePhotoFiles } from "@/modules/listings/photos/server";\n')],
+  ["IN2", "edit", "deny", "inventory: adapters/next imports photos internals", write("src/modules/listings/inventory/adapters/next/probe.ts", 'import { x } from "@/modules/listings/photos/adapters/supabase/supabase-photo-repository";\n')],
+  ["IN2", "edit", "deny", "inventory: ui imports property/server.ts", write("src/modules/listings/inventory/ui/probe.tsx", 'import { makePropertyService } from "@/modules/listings/property/server";\n')],
+  ["IN2", "edit", "deny", "inventory: imports the editor", write("src/modules/listings/inventory/ui/probe.tsx", 'import { PropertyForm } from "@/modules/listings/editor";\n')],
+  ["IN2", "edit", "deny", "inventory: React in inventory/domain", write("src/modules/listings/inventory/domain/probe.ts", 'import { useState } from "react";\n')],
+  ["IN2", "edit", "deny", "inventory: IN2 edits the property context", write("src/modules/listings/property/domain/probe.ts", "export const a = 1;\n")],
+  ["IN2", "edit", "deny", "inventory: IN2 edits a characterisation suite", edit("src/components/admin/__tests__/PropertiesPage.browse.characterisation.test.tsx", "x", "y")],
+  ["IN2", "edit", "deny", "inventory: IN2 edits the fake", edit("src/test/fakes/admin-listings-backend.ts", "x", "y")],
+  ["I5", "edit", "deny", "inventory: property imports inventory", write("src/modules/listings/property/ui/probe.ts", 'import { InventoryScreen } from "@/modules/listings/inventory";\n')],
+  ["I6", "edit", "deny", "inventory: React in photos/domain", write("src/modules/listings/photos/domain/probe.ts", 'import { useState } from "react";\n')],
+  ["IN9", "edit", "deny", "inventory: bulk delete loses inline auth", write("src/app/api/admin/properties/bulk-delete/route.ts", 'import { makeInventoryService } from "@/modules/listings/inventory/server";\nexport async function POST() { return requireAdmin(); }\n')],
+  ["I5", "edit", "deny", "inventory: edit the plan 4 progress", write(".claude/refactoring/plans/4-admin-properties.progress.json", "{}")],
   // Stop
   ["F9", "stop", "block", "stop before the gate", { stop_hook_active: false, last_assistant_message: "F9 is done." }],
   ["F9", "stop", "allow", "second stop attempt", { stop_hook_active: true, last_assistant_message: "F9 is done." }],
@@ -144,6 +173,7 @@ const CASES = [
 
 let failed = 0;
 for (const [state, mode, expected, what, input] of CASES) {
+  const inventory = state !== "none" && state in INVENTORY_STATES;
   const listings = state in LISTINGS_STATES;
   const r = spawnSync(process.execPath, [HOOK, mode], {
     input: JSON.stringify(input),
@@ -151,8 +181,9 @@ for (const [state, mode, expected, what, input] of CASES) {
     env: {
       ...process.env,
       CLAUDE_PROJECT_DIR: PROJECT_DIR,
-      NOVA_REFACTOR_PROGRESS: path.join(tmp, `${(listings ? "idle" : state).replace(/\W/g, "_")}.json`),
+      NOVA_REFACTOR_PROGRESS: path.join(tmp, `${(listings || inventory ? "idle" : state).replace(/\W/g, "_")}.json`),
       NOVA_REFACTOR_PROGRESS_3_property_form: path.join(tmp, `listings-${listings ? state : "none"}.json`),
+      NOVA_REFACTOR_PROGRESS_4_admin_properties: path.join(tmp, `inventory-${inventory ? state : "none"}.json`),
       NOVA_REFACTOR_HARNESS: "",
     },
   });

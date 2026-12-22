@@ -3,7 +3,11 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // Next resolves this name itself, to this empty file on the server.
+      "server-only": "next/dist/compiled/server-only/empty.js",
+    },
   },
   esbuild: { jsx: "automatic" },
   test: {

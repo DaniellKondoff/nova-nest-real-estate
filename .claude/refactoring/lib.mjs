@@ -104,6 +104,31 @@ function loadExtraPlans() {
 export const PLANS = [CATALOGUE_PLAN, ...loadExtraPlans()];
 /** Progress files are bookkeeping: they never count as a change of the step. */
 export const PROGRESS_RELS = [PROGRESS_REL, ...PLANS.slice(1).map((p) => `.claude/refactoring/plans/${p.name}.progress.json`)];
+/**
+ * One view per module root. Plans that share a module (3 and 4: src/modules/listings) are merged for the architecture
+ * rules, so each knows the other's contexts. Steps, progress and edit scopes stay per plan.
+ */
+export const MODULES = [...new Set(PLANS.map((p) => p.module))].map((module) => {
+  const plans = PLANS.filter((p) => p.module === module);
+  const union = (key) => [...new Set(plans.flatMap((p) => p[key] || []))];
+  const mergeEdges = (key) => {
+    const merged = {};
+    for (const p of plans)
+      for (const [context, upstream] of Object.entries(p[key] || {}))
+        merged[context] = [...new Set([...(merged[context] || []), ...upstream])];
+    return merged;
+  };
+  return {
+    module,
+    builtIn: plans.some((p) => p.builtIn),
+    contexts: union("contexts"),
+    edges: mergeEdges("edges"),
+    /** Contexts whose adapters/next/ may import an upstream context's server.ts (composition on the server). */
+    serverEdges: mergeEdges("serverEdges"),
+    uses: union("uses"),
+    routes: union("routes"),
+  };
+});
 /** Every file any plan owns. */
 export const ALL_SCOPES = PLANS.flatMap((p) => p.scope);
 
@@ -296,10 +321,10 @@ export function moduleLocation(rel, plan) {
   return { plan, context, layer: isServerEntry ? "server.ts" : isIndex ? "index.ts" : layer, sub, rest };
 }
 
-/** The same for whichever plan's module the path is in. */
+/** The same for whichever module the path is in; `plan` is then the merged view of the plans on that module. */
 export function locate(rel) {
-  for (const plan of PLANS) {
-    const location = moduleLocation(rel, plan);
+  for (const view of MODULES) {
+    const location = moduleLocation(rel, view);
     if (location) return location;
   }
   return null;
@@ -376,8 +401,14 @@ export function architectureViolations(rel, content, before = "") {
           problems.push(`Rule 4: ui/ must not import server-only adapters (supabase/, next/) or server.ts ("${spec}").`);
         // Rule 5: contexts don't import each other; shared imports no context. A plan's edges allow a downstream
         // context to use an upstream one: its application/ the domain/ and application/ types, the rest its index.ts.
+        // "serverEdges" also let its adapters/next/ compose the upstream context's server.ts.
         if (upstream && !isTest) {
-          if (here.layer !== "application" && there.layer !== "index.ts" && there.rest !== "")
+          const composesOnServer =
+            here.layer === "adapters" &&
+            here.sub === "next" &&
+            there.layer === "server.ts" &&
+            (here.plan.serverEdges[here.context] || []).includes(there.context);
+          if (here.layer !== "application" && there.layer !== "index.ts" && there.rest !== "" && !composesOnServer)
             problems.push(`Rule 5: ${here.context} may use ${there.context} only through its index.ts ("${spec}").`);
         } else if (there.context !== here.context && there.context !== "shared" && !upstream)
           problems.push(

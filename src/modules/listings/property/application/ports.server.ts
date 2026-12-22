@@ -27,6 +27,9 @@ export interface PropertyInput {
 export interface PropertyRepository {
   insert(data: PropertyData, createdBy: string): Promise<{ id: number }>;
   update(id: number, data: PropertyData): Promise<{ id: number }>;
+  exists(id: number): Promise<boolean>;
+  /** Deletes the row for good; the database removes what belongs to it. An id that isn't there is no failure. */
+  delete(id: number): Promise<void>;
 }
 
 /** Which features a property has. */
